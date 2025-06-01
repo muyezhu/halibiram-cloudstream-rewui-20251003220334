@@ -22,7 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -178,6 +180,7 @@ fun HomeScreen(
                                                 .width(100.dp)
                                                 .clickable { onContentItemClick(contentItem.id) }
                                                 .testTag("ContentItem_${contentItem.id}")
+                                                .semantics(mergeDescendants = true) { role = Role.Button }
                                         ) {
                                             AsyncImage(
                                                 model = ImageRequest.Builder(LocalContext.current)
@@ -186,7 +189,7 @@ fun HomeScreen(
                                                     // .placeholder(R.drawable.default_cover) // Add if available
                                                     // .error(R.drawable.default_cover)       // Add if available
                                                     .build(),
-                                                contentDescription = contentItem.title, // Or a more descriptive string
+                                                contentDescription = stringResource(R.string.poster_for_content_item, contentItem.title),
                                                 modifier = Modifier
                                                     .height(150.dp)
                                                     .fillMaxWidth()

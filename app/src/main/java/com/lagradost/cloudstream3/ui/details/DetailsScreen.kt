@@ -20,6 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext // Added for ImageRequest
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage // Changed from rememberAsyncImagePainter
@@ -83,7 +87,7 @@ fun DetailsScreen(
                                 .placeholder(R.drawable.default_cover) // Ensure this drawable exists
                                 .error(R.drawable.default_cover)       // Ensure this drawable exists
                                 .build(),
-                            contentDescription = details.item.name,
+                            contentDescription = stringResource(R.string.poster_for_details_item, details.item.name),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(250.dp),
@@ -168,7 +172,7 @@ fun DetailsScreen(
                                             .fillMaxWidth()
                                             .heightIn(max = 300.dp) // Example max height
                                     ) {
-                                        items(it.episodes) { episode ->
+                                        items(it.episodes, key = { episode -> episode.id }) { episode ->
                                             EpisodeItem(episode = episode, onClick = {
                                                 onPlayEpisode(details.item.id, episode.id)
                                             })
@@ -186,7 +190,7 @@ fun DetailsScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    items(recommendations) { recommendation ->
+                                    items(recommendations, key = { recommendation -> recommendation.id }) { recommendation ->
                                         // Assuming ContentCard is defined in AppNavigation or similar scope
                                         // For now, using a simple Text as a placeholder if ContentCard is not accessible
                                         // If ContentCard is accessible, use:
@@ -242,7 +246,8 @@ fun EpisodeItem(episode: Episode, onClick: () -> Unit) { // Assuming Episode is 
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) { role = Role.Button },
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
