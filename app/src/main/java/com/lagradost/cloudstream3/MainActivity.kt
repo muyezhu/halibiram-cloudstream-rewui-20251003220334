@@ -1,10 +1,8 @@
 package com.lagradost.cloudstream3
 
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
-import android.util.Log // Added for logging
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
@@ -42,13 +40,10 @@ import com.lagradost.cloudstream3.utils.CastHelper
 
 
 class MainActivity : ComponentActivity() {
-    // private lateinit var castContext: CastContext // Managed by CastHelper
-    // private val sessionManagerListener = CastSessionManagerListener() // Replaced by CastHelper
     private lateinit var castHelper: CastHelper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // castContext = CastContext.getSharedInstance(this) // CastHelper will get its own instance
         castHelper = CastHelper(this) // Initialize CastHelper
 
         setContent {
@@ -60,32 +55,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // onResume and onPause are no longer needed for direct listener management, CastHelper handles it.
-    // override fun onResume() {
-    //     super.onResume()
-    //     // It's important that CastSession::class.java is passed here
-    //     // castContext.sessionManager.addSessionManagerListener(sessionManagerListener, CastSession::class.java)
-    // }
-
-    // override fun onPause() {
-    //     super.onPause()
-    //     // castContext.sessionManager.removeSessionManagerListener(sessionManagerListener, CastSession::class.java)
-    // }
-
     override fun onDestroy() {
         super.onDestroy()
         if (::castHelper.isInitialized) {
             castHelper.onCleared() // Clean up CastHelper resources
         }
-    }
-
-    // Example of handling configuration changes if specific non-Compose logic is needed.
-    // UI should adapt via recomposition using LocalConfiguration.current.
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        Log.d("MainActivity", "Configuration changed: $newConfig")
-        // Add any specific logic here that isn't handled by Compose recomposition.
-        // For example, if you need to manually update non-Compose resources or services.
     }
 }
 
