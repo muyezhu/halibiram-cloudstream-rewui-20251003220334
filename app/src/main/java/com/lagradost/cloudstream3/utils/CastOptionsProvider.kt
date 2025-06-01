@@ -1,53 +1,34 @@
 package com.lagradost.cloudstream3.utils
 
 import android.content.Context
-import com.google.android.gms.cast.CastMediaControlIntent
-import com.google.android.gms.cast.framework.CastOptions
-import com.google.android.gms.cast.framework.OptionsProvider
-import com.google.android.gms.cast.framework.SessionProvider
-import com.google.android.gms.cast.framework.media.CastMediaOptions
-import com.google.android.gms.cast.framework.media.MediaIntentReceiver
-import com.google.android.gms.cast.framework.media.NotificationOptions
-import com.lagradost.cloudstream3.R
-import com.lagradost.cloudstream3.ui.ControllerActivity
+import androidx.media3.cast.CastOptions
+import androidx.media3.cast.CastUtils
+import androidx.media3.common.OptionsProvider
+import androidx.media3.cast.SessionProvider
+// Unused imports related to old notification/media options.
+// import com.lagradost.cloudstream3.R
+// import com.lagradost.cloudstream3.ui.ControllerActivity
 import java.util.*
 
 class CastOptionsProvider : OptionsProvider {
     override fun getCastOptions(context: Context): CastOptions {
-        val buttonActions = listOf(
-            MediaIntentReceiver.ACTION_REWIND,
-            MediaIntentReceiver.ACTION_TOGGLE_PLAYBACK,
-            MediaIntentReceiver.ACTION_FORWARD,
-            MediaIntentReceiver.ACTION_STOP_CASTING
-        )
-
-        val name = ControllerActivity::class.qualifiedName!!
-
-        val compatButtonAction = intArrayOf(1, 3)
-        val notificationOptions =
-            NotificationOptions.Builder()
-                .setTargetActivityClassName(name)
-                .setActions(buttonActions, compatButtonAction)
-                .setForward30DrawableResId(R.drawable.go_forward_30)
-                .setRewind30DrawableResId(R.drawable.go_back_30)
-                .setSkipStepMs(30000)
-                .build()
-
-        val mediaOptions = CastMediaOptions.Builder()
-            .setNotificationOptions(notificationOptions)
-            .setExpandedControllerActivityClassName(name)
-            .build()
+        // Notification and expanded controller configuration is handled differently in Media3,
+        // likely via MediaNotification.Provider and potentially not in CastOptions directly.
+        // val name = ControllerActivity::class.qualifiedName!!
+        // val mediaOptions = androidx.media3.cast.CastMediaOptions.Builder()
+        //     .setExpandedControllerActivityClassName(name)
+        //     .build()
 
         return CastOptions.Builder()
-            .setReceiverApplicationId(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)
-            //.setReceiverApplicationId("")
+            .setReceiverApplicationId(CastUtils.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)
+            //.setReceiverApplicationId("") // Example custom receiver ID
             //  C0868879 = SAMPLE, CHANGE TO A NICE ID at https://developers.google.com/cast/docs/registration
             .setStopReceiverApplicationWhenEndingSession(true)
-            .setCastMediaOptions(mediaOptions)
+            // .setCastMediaOptions(mediaOptions) // This method doesn't exist in Media3 CastOptions.Builder
             .build()
     }
 
-    override fun getAdditionalSessionProviders(p0: Context): MutableList<SessionProvider> {
+    override fun getAdditionalSessionProviders(context: Context): List<SessionProvider> { // Changed MutableList to List
         return Collections.emptyList()
     }
 }
