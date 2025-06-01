@@ -342,23 +342,20 @@
                         android:textStyle="bold"
                         tools:text="10" />
 
-                    <ImageButton
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/player_rew"
+                        style="@style/Widget.Material3.Button.IconButton"
                         android:layout_width="70dp"
                         android:layout_height="70dp"
                         android:layout_gravity="center"
-
-                        android:background="@drawable/video_tap_button_skip"
+                        app:icon="@drawable/netflix_skip_forward"
+                        android:scaleX="-1"
+                        app:iconTintMode="src_in"
+                        app:iconTint="?attr/colorOnSurface"
                         android:nextFocusLeft="@id/player_rew"
                         android:nextFocusUp="@id/player_go_back"
                         android:nextFocusDown="@id/player_lock"
-                        android:padding="10dp"
-                        android:scaleType="fitCenter"
-                        android:scaleX="-1"
-                        android:src="@drawable/netflix_skip_forward"
-                        android:tintMode="src_in"
-                        app:tint="@color/white"
-                        tools:ignore="ContentDescription" />
+                        android:contentDescription="@string/exo_controls_rewind_description" />
                 </FrameLayout>
 
                 <FrameLayout
@@ -410,22 +407,20 @@
                         android:textStyle="bold"
                         tools:text="10" />
 
-                    <ImageButton
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/player_ffwd"
+                        style="@style/Widget.Material3.Button.IconButton"
                         android:layout_width="70dp"
                         android:layout_height="70dp"
                         android:layout_gravity="center"
-
                         android:background="@drawable/video_tap_button_skip"
+                        app:icon="@drawable/netflix_skip_forward"
+                        app:iconTintMode="src_in"
+                        app:iconTint="?attr/colorOnSurface"
                         android:nextFocusRight="@id/player_rew"
                         android:nextFocusUp="@id/player_go_back"
                         android:nextFocusDown="@id/player_lock"
-                        android:padding="10dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/netflix_skip_forward"
-                        android:tintMode="src_in"
-                        app:tint="@color/white"
-                        tools:ignore="ContentDescription" />
+                        android:contentDescription="@string/exo_controls_fastforward_description" />
                 </FrameLayout>
 
                 <LinearLayout

@@ -45,31 +45,31 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
-                    <androidx.cardview.widget.CardView
+                    <com.google.android.material.card.MaterialCardView
                         android:layout_width="125dp"
                         android:layout_height="200dp"
                         android:layout_gravity="center"
                         android:layout_margin="@dimen/loading_margin"
-                        android:background="@color/grayShimmer"
-                        android:translationX="-164dp"
-                        app:cardCornerRadius="@dimen/loading_radius" />
+                        app:cardBackgroundColor="@color/grayShimmer"
+                        android:translationX="-164dp" />
+                        <!-- app:cardCornerRadius removed -->
 
-                    <androidx.cardview.widget.CardView
+                    <com.google.android.material.card.MaterialCardView
                         android:layout_width="148dp"
                         android:layout_height="234dp"
                         android:layout_gravity="center"
                         android:layout_margin="@dimen/loading_margin"
-                        android:background="@color/grayShimmer"
-                        app:cardCornerRadius="@dimen/loading_radius" />
+                        app:cardBackgroundColor="@color/grayShimmer" />
+                        <!-- app:cardCornerRadius removed -->
 
-                    <androidx.cardview.widget.CardView
+                    <com.google.android.material.card.MaterialCardView
                         android:layout_width="125dp"
                         android:layout_height="200dp"
                         android:layout_gravity="center"
                         android:layout_margin="@dimen/loading_margin"
-                        android:background="@color/grayShimmer"
-                        android:translationX="164dp"
-                        app:cardCornerRadius="@dimen/loading_radius" />
+                        app:cardBackgroundColor="@color/grayShimmer"
+                        android:translationX="164dp" />
+                        <!-- app:cardCornerRadius removed -->
                 </FrameLayout>
 
                 <include layout="@layout/loading_line_short_center" />

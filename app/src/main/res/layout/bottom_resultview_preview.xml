@@ -21,11 +21,10 @@
             android:orientation="horizontal"
             android:padding="12dp">
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:cardCornerRadius="@dimen/rounded_image_radius">
-
+                android:layout_height="wrap_content">
+                <!-- app:cardCornerRadius removed -->
                 <ImageView
                     android:id="@+id/resultview_preview_poster"
                     android:layout_width="88dp"

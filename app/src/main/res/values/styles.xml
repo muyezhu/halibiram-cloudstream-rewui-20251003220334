@@ -2,21 +2,21 @@
     <!-- Base application theme. Material3 -->
     <style name="AppTheme" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@drawable/splash_background</item>
-        <item name="android:navigationBarColor">?attr/primaryBlackBackground</item>
-        <item name="android:colorEdgeEffect">?attr/textColor</item>
+        <item name="android:navigationBarColor">?attr/colorSurfaceContainerLowest</item>
+        <!--<item name="android:colorEdgeEffect">?attr/textColor</item>--> <!-- M3 uses android:effectColor -->
 
         <!-- Opt out of edgeToEdge enforcement in >= Android 15 -->
         <!-- However this will be deprecated in future (ETA ~ 1.6 years) -->
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
         <!--<item name="android:navigationBarColor">@color/darkBackground</item>-->
-        <item name="android:statusBarColor">?attr/iconGrayBackground</item>
+        <item name="android:statusBarColor">?attr/colorSurfaceContainer</item>
 
         <item name="android:scrollbarThumbVertical">@null</item>
         <item name="android:scrollbarThumbHorizontal">@null</item>
 
         <item name="android:windowTranslucentStatus">true</item> <!--true-->
         <item name="android:windowTranslucentNavigation">false</item>
-        <item name="alertDialogTheme">@style/Theme.AlertDialog</item>
+        <item name="alertDialogTheme">@style/Theme.App.AlertDialog</item>
 
         <item name="android:textViewStyle">@style/AppTextViewStyle</item>
         <item name="android:buttonStyle">@style/AppButtonStyle</item>
@@ -55,18 +55,19 @@
 
         <!-- DEF STYLE -->
         <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
-        <item name="textColor">@color/textColor</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item> <!-- M3 themes handle this, consider removing -->
+        <item name="colorSecondary">@color/colorAccent</item> <!-- Mapped from colorAccent -->
+        <item name="colorOnSurface">@color/textColor</item> <!-- Mapped from textColor -->
         <item name="colorOnPrimary">@color/whiteText</item>
-        <item name="grayTextColor">@color/grayTextColor</item>
-        <item name="primaryGrayBackground">@color/primaryGrayBackground</item>
-        <item name="primaryBlackBackground">@color/primaryBlackBackground</item>
-        <item name="iconGrayBackground">@color/iconGrayBackground</item>
-        <item name="boxItemBackground">@color/boxItemBackground</item>
-        <item name="iconColor">@color/iconColor</item>
-        <item name="white">@color/white</item>
-        <item name="black">@color/black</item>
+        <item name="colorOnSurfaceVariant">@color/grayTextColor</item> <!-- Mapped from grayTextColor -->
+        <item name="colorSurface">@color/primaryGrayBackground</item> <!-- Mapped from primaryGrayBackground -->
+        <item name="android:colorBackground">@color/primaryBlackBackground</item> <!-- Mapped from primaryBlackBackground -->
+        <!-- <item name="colorSurfaceContainerLowest">@color/primaryBlackBackground</item> --> <!-- Alternative for primaryBlackBackground -->
+        <item name="colorSurfaceVariant">@color/iconGrayBackground</item> <!-- Mapped from iconGrayBackground -->
+        <item name="colorSurfaceContainer">@color/boxItemBackground</item> <!-- Mapped from boxItemBackground -->
+        <!-- <item name="iconColor">@color/iconColor</item> --> <!-- Replaced by colorOnSurfaceVariant or specific tinting -->
+        <item name="white">@color/white</item> <!-- Keep for specific use cases -->
+        <item name="black">@color/black</item> <!-- Keep for specific use cases -->
 
         <item name="preferenceTheme">@style/CustomPreferenceThemeOverlay</item>
 
@@ -432,23 +433,23 @@
         <item name="bottomSheetStyle">@style/AppModalStyle</item>
     </style>
 
-    <style name="AppModalStyle">
+    <style name="AppModalStyle" parent="Widget.Material3.BottomSheet.Modal">
         <item name="android:windowCloseOnTouchOutside">true</item>
         <item name="behavior_hideable">true</item>
         <item name="behavior_skipCollapsed">true</item>
-        <item name="shapeAppearance">@null</item>
-        <item name="shapeAppearanceOverlay">@null</item>
-        <item name="backgroundTint">?attr/primaryBlackBackground</item>
-        <item name="android:background">@drawable/rounded_dialog</item>
+        <item name="shapeAppearance">?attr/shapeAppearanceLargeComponent</item>
+        <!-- <item name="shapeAppearanceOverlay">@null</item> --> <!-- Let M3 handle or use specific overlay if needed -->
+        <item name="backgroundTint">?attr/colorSurfaceContainerLowest</item> <!-- M3 Surface Color -->
+        <!-- <item name="android:background">@drawable/rounded_dialog</item> --> <!-- Removed for M3 shape appearance -->
         <item name="behavior_peekHeight">512dp</item>
     </style>
 
     <style name="PreferenceTheme" parent="@style/AppTheme" />
 
-    <style name="Theme.AlertDialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+    <style name="Theme.App.AlertDialog" parent="ThemeOverlay.Material3.Dark.Dialog.Alert"> <!-- M3 Dialog Theme -->
         <item name="android:windowMinWidthMajor">@dimen/abc_dialog_min_width_major</item>
         <item name="android:windowMinWidthMinor">@dimen/abc_dialog_min_width_minor</item>
-        <item name="android:windowBackground">@drawable/dialog__window_background</item>
+        <item name="android:windowBackground">@drawable/dialog__window_background</item> <!-- Needs to be M3 compatible or removed -->
         <item name="textAllCaps">false</item>
     </style>
 
@@ -458,15 +459,15 @@
     </style>
 
     <style name="AppTextViewStyle" parent="android:Widget.TextView">
-        <item name="android:fontFamily">@font/google_sans</item>
+        <!-- <item name="android:fontFamily">@font/google_sans</item> --> <!-- Removed to default to M3 typography -->
     </style>
 
-    <style name="AppButtonStyle" parent="android:Widget.Holo.Button">
-        <item name="android:fontFamily">@font/google_sans</item>
+    <style name="AppButtonStyle" parent="Widget.Material3.Button">
+        <!-- <item name="android:fontFamily">@font/google_sans</item> --> <!-- Removed to default to M3 typography -->
     </style>
 
     <style name="AppEditStyle" parent="android:Widget.EditText">
-        <item name="android:fontFamily">@font/google_sans</item>
+        <!-- <item name="android:fontFamily">@font/google_sans</item> --> <!-- Removed to default to M3 typography -->
     </style>
 
     <style name="ResultInfoText">
@@ -482,8 +483,8 @@
            <item name="android:paddingEnd">5dp</item>-->
     </style>
 
-    <style name="AppMaterialButtonStyle" parent="Widget.MaterialComponents.Button">
-        <item name="android:fontFamily">@font/google_sans</item>
+    <style name="AppMaterialButtonStyle" parent="Widget.Material3.Button">
+        <item name="android:fontFamily">@font/google_sans</item> <!-- Retained as per previous subtask, but M3 buttons generally handle their own font. This might need further review if visual inconsistencies appear. -->
     </style>
 
     <style name="Theme.Widget.Tabs" parent="Widget.MaterialComponents.TabLayout.Colored">
@@ -579,21 +580,20 @@
     <style name="SearchBox">
         <item name="android:textStyle">bold</item>
         <item name="android:minWidth">50dp</item>
-        <item name="android:gravity">center</item>
+        <!-- <item name="android:gravity">center</item> MaterialButton handles gravity -->
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item> <!-- Or specific M3 height like android:minHeight="?attr/minTouchTargetSize" -->
         <item name="android:layout_marginBottom">5dp</item>
-        <item name="android:paddingLeft">7dp</item>
-        <item name="android:paddingRight">7dp</item>
-        <item name="android:paddingTop">3dp</item>
-        <item name="android:paddingBottom">3dp</item>
+        <item name="android:paddingLeft">7dp</item> <!-- M3 Buttons have own padding, review -->
+        <item name="android:paddingRight">7dp</item> <!-- M3 Buttons have own padding, review -->
+        <item name="android:paddingTop">3dp</item> <!-- M3 Buttons have own padding, review -->
+        <item name="android:paddingBottom">3dp</item> <!-- M3 Buttons have own padding, review -->
         <item name="android:textSize">12sp</item>
-        <item name="textColor">@color/textColor</item>
-        <item name="android:textColor">@color/textColor</item>
+        <item name="android:textColor">?attr/colorOnSurface</item> <!-- M3 Theme Color -->
         <item name="android:layout_margin">2dp</item>
     </style>
 
-    <style name="NiceButton">
+    <style name="NiceButton" parent="Widget.Material3.Button">
         <!--removes shadow-->
         <item name="android:stateListAnimator">@null</item>
 
@@ -695,8 +695,8 @@
         <!--<item name="android:layout_height">35dp</item>-->
     </style>
 
-    <style name="ExtendedFloatingActionButton">
-        <item name="elevation">0dp</item>
+    <style name="ExtendedFloatingActionButton" parent="Widget.Material3.ExtendedFloatingActionButton.Primary">
+        <item name="elevation">0dp</item> <!-- M3 FABs have default elevation, 0dp makes it flat -->
         <item name="android:textStyle">bold</item>
         <item name="backgroundTint">?attr/primaryGrayBackground</item>
         <item name="tint">?attr/colorPrimary</item>
@@ -751,7 +751,7 @@
         <item name="rippleColor">@color/selectable_black</item>
     </style>
 
-    <style name="VideoButton">
+    <style name="VideoButton" parent="Widget.Material3.Button.TextButton">
         <item name="android:stateListAnimator">@null</item>
         <item name="strokeColor">@color/transparent</item>
         <item name="backgroundTint">@color/transparent</item>
@@ -786,8 +786,8 @@
         <item name="strokeColor">@color/toggle_button_outline</item>
     </style>
 
-    <style name="Tag" parent="Widget.MaterialComponents.Button.OutlinedButton">
-        <item name="strokeColor">@color/tag_stroke_color</item>
+    <style name="Tag" parent="Widget.Material3.Button.OutlinedButton"> <!-- Updated to M3 OutlinedButton -->
+        <item name="strokeColor">@color/tag_stroke_color</item> <!-- This might need to use an M3 theme attribute for outline color e.g. ?attr/outlineColor -->
     </style>
 
     <style name="ResultButtonTV" parent="@style/RegularButtonTV">
@@ -805,7 +805,7 @@
         <item name="iconTint">@color/button_selector_color</item>
     </style>
 
-    <style name="RegularButtonTV">
+    <style name="RegularButtonTV" parent="Widget.Material3.Button.TextButton">
         <item name="android:tag">@string/tv_no_focus_tag</item>
         <item name="android:stateListAnimator">@null</item>
         <item name="strokeColor">@color/transparent</item>
@@ -861,7 +861,7 @@
         <item name="android:ellipsize">marquee</item>
     </style>
 
-    <style name="VideoButtonTV">
+    <style name="VideoButtonTV" parent="Widget.Material3.Button.TextButton">
         <item name="android:tag">@string/tv_no_focus_tag</item>
         <item name="android:stateListAnimator">@null</item>
         <item name="strokeColor">@color/transparent</item>

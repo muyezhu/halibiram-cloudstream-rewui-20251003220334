@@ -66,7 +66,8 @@ https://developer.android.com/design/ui/tv/samples/jet-fit
                 android:layout_marginBottom="@dimen/loading_margin"
                 android:orientation="horizontal">
 
-                <include layout="@layout/loading_poster" />
+                <!-- loading_poster include already contains MaterialCardView -->
+                <!-- <include layout="@layout/loading_poster" /> -->
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -74,7 +75,7 @@ https://developer.android.com/design/ui/tv/samples/jet-fit
                     android:layout_marginStart="@dimen/loading_margin"
                     android:layout_marginEnd="@dimen/loading_margin"
                     android:orientation="vertical">
-
+                    <!-- The loading_line and loading_line_short also use CardView, they will be handled separately -->
                     <include layout="@layout/loading_line" />
 
                     <include layout="@layout/loading_line" />
@@ -91,7 +92,7 @@ https://developer.android.com/design/ui/tv/samples/jet-fit
                 android:layout_width="match_parent"
                 android:layout_height="20dp"
                 tools:ignore="ContentDescription" />
-
+            <!-- loading_episode also uses CardView, will be handled separately -->
             <include layout="@layout/loading_episode" />
 
             <include layout="@layout/loading_episode" />
@@ -857,14 +858,13 @@ https://developer.android.com/design/ui/tv/samples/jet-fit
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <androidx.cardview.widget.CardView
+                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/result_poster_holder"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="10dp"
-                            android:visibility="gone"
-                            app:cardCornerRadius="@dimen/rounded_image_radius">
-
+                            android:visibility="gone">
+                            <!-- app:cardCornerRadius removed -->
                             <ImageView
                                 android:id="@+id/result_poster"
                                 android:layout_width="100dp"

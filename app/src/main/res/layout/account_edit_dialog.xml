@@ -57,10 +57,10 @@
             android:layout_height="wrap_content"
             android:text="@string/lock_profile" />
 
-        <androidx.cardview.widget.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:cardCornerRadius="@dimen/rounded_image_radius">
+            android:layout_height="match_parent">
+            <!-- app:cardCornerRadius removed to use M3 default -->
 
             <ImageView
                 android:id="@+id/account_image"

@@ -38,7 +38,7 @@
                 android:scaleType="centerCrop"
                 tools:src="@drawable/example_poster" />
 
-            <TextView
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/text_quality"
                 style="@style/TypeButton" />
 
@@ -48,24 +48,24 @@
                 android:layout_gravity="end"
                 android:orientation="vertical">
 
-                <TextView
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/text_is_dub"
                     style="@style/DubButton"
                     android:layout_gravity="end" />
 
-                <TextView
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/text_is_sub"
                     style="@style/SubButton"
                     android:layout_gravity="end" />
 
 
-                <TextView
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/text_rating"
                     style="@style/RatingButton"
                     android:layout_gravity="end"
                     tools:text="7.7" />
 
-                <TextView
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/text_flag"
                     style="@style/SearchBox"
                     android:layout_gravity="end"

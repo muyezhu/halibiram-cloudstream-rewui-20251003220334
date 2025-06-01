@@ -23,25 +23,24 @@
             android:padding="8dp"
             android:visibility="gone">
 
-            <ImageButton
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCancel"
+                style="@style/Widget.Material3.Button.IconButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
-                android:src="@drawable/ic_baseline_close_24"
+                app:icon="@drawable/ic_baseline_close_24"
                 android:contentDescription="@string/cancel"
-                android:padding="8dp"
                 android:layout_gravity="center_vertical"
                 android:nextFocusLeft="@id/nav_rail_view"
-                app:tint="@android:color/white" />
+                app:iconTint="?attr/colorOnPrimary" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDelete"
+                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:text="@string/delete"
-                android:textColor="@android:color/white"
+                android:textColor="?attr/colorOnPrimary"
                 android:layout_gravity="center_vertical" />
 
             <TextView
@@ -59,13 +58,13 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnToggleAll"
+                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:text="@string/select_all"
-                android:textColor="@android:color/white"
+                android:textColor="?attr/colorOnPrimary"
                 android:layout_marginEnd="8dp"
                 android:nextFocusDown="@id/download_child_list" />
         </LinearLayout>

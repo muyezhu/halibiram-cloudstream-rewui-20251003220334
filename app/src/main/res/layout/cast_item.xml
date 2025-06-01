@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-
+    style="@style/Widget.Material3.CardView.Outlined"
     android:id="@+id/episode_holder"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_margin="5dp"
-    android:foreground="@drawable/outline_drawable"
     app:cardBackgroundColor="@color/transparent"
-    android:focusable="true"
-    app:cardCornerRadius="@dimen/rounded_image_radius"
-    app:cardElevation="0dp">
+    android:focusable="true">
+    <!-- app:cardElevation="0dp" is default for Outlined -->
+    <!-- app:cardCornerRadius removed -->
+    <!-- android:foreground removed -->
 
     <LinearLayout
         android:layout_width="100dp"
@@ -24,11 +24,11 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal">
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="70dp"
                 android:layout_height="70dp"
-                android:foreground="@drawable/outline_drawable"
-                app:cardCornerRadius="35dp">
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.FullyRounded">
+                <!-- app:cardCornerRadius removed, foreground removed -->
 
                 <ImageView
 
@@ -39,15 +39,15 @@
                     android:scaleType="centerCrop"
                     tools:src="@drawable/example_poster" />
 
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/voice_actor_image_holder"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_gravity="end|bottom"
-                android:foreground="@drawable/outline_drawable"
-                app:cardCornerRadius="20dp">
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.FullyRounded">
+                <!-- app:cardCornerRadius removed, foreground removed -->
 
                 <ImageView
                     android:id="@+id/voice_actor_image"
@@ -57,7 +57,7 @@
                     android:contentDescription="@string/episode_poster_img_des"
                     android:scaleType="centerCrop"
                     tools:src="@drawable/example_poster" />
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
         </FrameLayout>
 
         <LinearLayout

@@ -319,13 +319,12 @@
                         android:visibility="visible">
 
 
-                        <androidx.cardview.widget.CardView
+                        <com.google.android.material.card.MaterialCardView
                             android:id="@+id/result_poster_holder"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:visibility="gone"
-                            app:cardCornerRadius="@dimen/rounded_image_radius">
-
+                            android:visibility="gone">
+                            <!-- app:cardCornerRadius removed -->
                             <ImageView
                                 android:id="@+id/result_poster"
                                 android:layout_width="100dp"
@@ -912,13 +911,13 @@
 
 
     <!--
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
             android:layout_width="100dp"
             android:layout_height="150dp"
-            app:cardCornerRadius="@dimen/roundedImageRadius"
             android:elevation="10dp"
     >
-        <ImageView
+        --> <!-- app:cardCornerRadius removed -->
+        <!-- <ImageView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
@@ -928,6 +927,6 @@
                 tools:src="@drawable/example_poster"
                 android:foreground="?android:attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/search_poster_descript"/>
-    </androidx.cardview.widget.CardView>-->
+    </com.google.android.material.card.MaterialCardView>-->
 
 </FrameLayout>

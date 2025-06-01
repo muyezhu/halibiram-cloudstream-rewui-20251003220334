@@ -17,11 +17,11 @@
         android:visibility="visible">
 
 
-        <androidx.cardview.widget.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="50dp"
             android:layout_height="50dp"
-            app:cardCornerRadius="25dp">
-
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.FullyRounded">
+            <!-- app:cardCornerRadius removed -->
             <ImageView
                 android:id="@+id/plugin_icon"
                 android:layout_width="match_parent"
