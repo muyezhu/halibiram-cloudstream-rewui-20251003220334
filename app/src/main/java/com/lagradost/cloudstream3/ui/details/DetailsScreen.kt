@@ -90,7 +90,7 @@ fun DetailsScreen(
                             contentDescription = stringResource(R.string.poster_for_details_item, details.item.name),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(250.dp),
+                                .aspectRatio(2 / 3f), // Applied aspect ratio, removed fixed height
                             contentScale = ContentScale.Crop
                         )
 
@@ -119,7 +119,7 @@ fun DetailsScreen(
                         // Action Buttons
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), // Changed arrangement
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Button(
@@ -166,11 +166,10 @@ fun DetailsScreen(
 
                                 val selectedSeason = seasons.find { it.seasonNumber == uiState.selectedSeasonNumber }
                                 selectedSeason?.let {
-                                    LazyColumn( // This LazyColumn should not be nested in another Column if that parent Column is scrollable without a fixed height.
-                                                 // For now, assuming the outer Column is not the primary scroll, or this section is limited in height.
+                                    LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .heightIn(max = 300.dp) // Example max height
+                                        // Removed heightIn(max = 300.dp)
                                     ) {
                                         items(it.episodes, key = { episode -> episode.id }) { episode ->
                                             EpisodeItem(episode = episode, onClick = {

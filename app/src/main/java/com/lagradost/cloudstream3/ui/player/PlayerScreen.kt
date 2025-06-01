@@ -7,7 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 // import androidx.compose.ui.platform.LocalContext // Not directly used in this diff
 // import androidx.compose.ui.platform.LocalLifecycleOwner // Not strictly needed due to ViewModel handling player release
 import androidx.compose.ui.unit.dp
@@ -36,12 +35,12 @@ fun PlayerScreen(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background // Typically black for player screen
+        color = MaterialTheme.colorScheme.background
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black) // Video area should be black
+                .background(MaterialTheme.colorScheme.background) // Use theme background
                 .clickable(onClick = { viewModel.toggleControlsVisibility() })
         ) {
             // Video player area
@@ -65,7 +64,7 @@ fun PlayerScreen(
                 } else {
                     // Player is null, show a loading state or black screen
                     Box(
-                        modifier = Modifier.fillMaxSize().background(Color.Black),
+                        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), // Use theme background
                         contentAlignment = Alignment.Center
                     ) {
                         // Optional: Show a specific loading indicator if desired,
@@ -78,7 +77,11 @@ fun PlayerScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Casting to device...", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                    Text(
+                        "Casting to device...",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground // Use theme color
+                    )
                 }
             }
 
@@ -107,13 +110,13 @@ fun PlayerScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.7f))
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.7f)) // Use theme color
                         .padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Error: $error",
-                        color = Color.Red,
+                        color = MaterialTheme.colorScheme.error, // Use theme error color
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
