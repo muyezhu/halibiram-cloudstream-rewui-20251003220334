@@ -57,7 +57,9 @@ data class PlayerControlsState(
     val showControls: Boolean = true, // Player controls visibility - Kept this one
     val error: String? = null, // Kept this one
     val isFullscreen: Boolean = false, // State for fullscreen mode
-    val resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT // Added resizeMode
+    val resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT, // Added resizeMode
+    val currentVolume: Float = 1.0f,
+    val isMuted: Boolean = false,
 )
 
 class PlayerViewModel(
@@ -67,6 +69,8 @@ class PlayerViewModel(
 ) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(PlayerControlsState())
     val uiState: StateFlow<PlayerControlsState> = _uiState.asStateFlow()
+
+    private var volumeBeforeMute: Float = 0.5f // Stores the volume level before mute was engaged
 
     // _isCasting will be updated by observeCastStatus
     private val _isCasting = MutableStateFlow(false)
@@ -106,6 +110,15 @@ class PlayerViewModel(
             if (playbackState == Player.STATE_READY) {
                 _uiState.value = _uiState.value.copy(durationMs = exoPlayer?.duration ?: 0L)
             }
+        }
+
+        override fun onVolumeChanged(volume: Float) {
+            if (_isCasting.value) return // Ignore ExoPlayer updates when casting
+            val newMutedState = volume == 0f
+            if (!newMutedState && volume > 0f) {
+                volumeBeforeMute = volume // Keep track of last active volume from player changes
+            }
+            _uiState.value = _uiState.value.copy(currentVolume = volume, isMuted = newMutedState)
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -262,6 +275,22 @@ class PlayerViewModel(
         if (exoPlayer == null) {
             exoPlayer = ExoPlayer.Builder(getApplication<Application>().applicationContext).build()
             exoPlayer?.addListener(playerListener)
+
+            // Initialize volume based on persisted state
+            val initialVolume = if (_uiState.value.isMuted) 0f else _uiState.value.currentVolume
+            exoPlayer?.volume = initialVolume
+            if (initialVolume > 0f) {
+                volumeBeforeMute = initialVolume
+            } else {
+                // If initial state is muted or volume is 0, ensure volumeBeforeMute has a sensible default
+                // _uiState.value.currentVolume could be 0 from previous session.
+                // volumeBeforeMute default is 0.5f, which is fine.
+                // If _uiState.value.currentVolume is > 0 but isMuted is true, then initialVolume is 0.
+                // In this case, volumeBeforeMute should be _uiState.value.currentVolume.
+                if (_uiState.value.currentVolume > 0f) {
+                    volumeBeforeMute = _uiState.value.currentVolume
+                }
+            }
         }
     }
 
@@ -584,5 +613,45 @@ class PlayerViewModel(
         castHelper.onCleared() // Added: Clean up CastHelper resources
         // Removed: sessionManagerListener and direct castContext interaction
         // remoteMediaClient and castSession are managed by CastHelper or not needed directly
+    }
+
+    fun setVolume(volume: Float) {
+        if (_isCasting.value) {
+            // TODO: Implement volume control for cast device if possible through CastHelper
+            // For now, local ExoPlayer volume control is handled here.
+            // Cast volume is typically controlled by physical device buttons or Google Home app.
+            return
+        }
+
+        val clampedVolume = volume.coerceIn(0.0f, 1.0f)
+        exoPlayer?.volume = clampedVolume
+        // Listener onVolumeChanged will update the _uiState.
+        // If volume is set to > 0, it implies unmuting.
+        if (clampedVolume > 0f) {
+            volumeBeforeMute = clampedVolume // Store this as the last known non-mute volume
+        }
+    }
+
+    fun toggleMute() {
+        if (_isCasting.value) {
+            // TODO: Implement mute toggle for cast device if possible
+            return
+        }
+
+        val currentVolume = exoPlayer?.volume ?: _uiState.value.currentVolume
+        val isCurrentlyMuted = currentVolume == 0f // More reliable than _uiState.value.isMuted before listener update
+
+        if (isCurrentlyMuted) { // Unmute
+            // Restore to volumeBeforeMute, ensuring it's a non-zero value.
+            val volumeToRestore = if (volumeBeforeMute > 0f) volumeBeforeMute else 0.5f
+            exoPlayer?.volume = volumeToRestore
+            // volumeBeforeMute remains the same, as it's the volume we restored to.
+        } else { // Mute
+            if (currentVolume > 0f) { // Store the current volume before muting
+                volumeBeforeMute = currentVolume
+            }
+            exoPlayer?.volume = 0f
+        }
+        // Listener onVolumeChanged will update the _uiState.
     }
 }

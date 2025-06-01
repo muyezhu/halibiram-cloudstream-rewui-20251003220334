@@ -91,7 +91,9 @@ fun PlayerScreen(
                     onSeek = { positionMs -> viewModel.seekTo(positionMs) },
                     onFullscreenToggle = { viewModel.toggleFullscreen() },
                     onOpenSubtitleSelection = { showSubtitleSelectionDialog = true },
-                    onOpenQualitySelection = { showQualitySelectionDialog = true }
+                    onOpenQualitySelection = { showQualitySelectionDialog = true },
+                    onVolumeChange = { viewModel.setVolume(it) },
+                    onToggleMute = { viewModel.toggleMute() }
                 )
             }
 
