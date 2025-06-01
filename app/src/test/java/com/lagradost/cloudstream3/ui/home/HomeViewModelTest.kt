@@ -57,13 +57,17 @@ class HomeViewModelTest {
 
     private lateinit var viewModel: HomeViewModel
 
+    // Using StandardTestDispatcher for more control over coroutine execution timing
+    private val testDispatcher = StandardTestDispatcher()
+
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
-        Dispatchers.setMain(testDispatcher)
+        Dispatchers.setMain(testDispatcher) // Set the main dispatcher
 
         // Mock Application context
         `when`(mockApplication.applicationContext).thenReturn(mockContext)
+        `when`(mockApplication.getString(anyInt())).thenReturn("Mocked String") // Generic string mock
 
         // Mock getSystemService for ClipboardManager
         `when`(mockContext.getSystemService(Context.CLIPBOARD_SERVICE)).thenReturn(mockClipboardManager)
@@ -75,24 +79,70 @@ class HomeViewModelTest {
         // For Uri.parse, Robolectric handles it.
 
         // Suppress Looper errors from Robolectric if any related to intent creation
-        mockkStatic(android.os.Looper::class)
-        every { android.os.Looper.getMainLooper() } returns mockk(relaxed = true)
-        every { android.os.Looper.myLooper() } returns mockk(relaxed = true)
+        // Mock Looper only if strictly necessary, Robolectric usually handles this.
+        // mockkStatic(android.os.Looper::class)
+        // every { android.os.Looper.getMainLooper() } returns mockk(relaxed = true)
+        // every { android.os.Looper.myLooper() } returns mockk(relaxed = true)
 
-
+        // ViewModel initialized here, init block will run.
         viewModel = HomeViewModel(mockApplication)
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain() // Reset the main dispatcher
-        unmockkStatic(android.os.Looper::class) // Unmock Looper
+        // unmockkStatic(android.os.Looper::class) // Unmock Looper if it was mocked
     }
+
+    // --- UI State Tests ---
+
+    @Test
+    fun `initial uiState is loading then loads data`() = runTest(testDispatcher) {
+        // ViewModel is initialized in setUp, loadHomeScreenData is called in init.
+        // The initial state before delay should be loading=true
+        assertEquals(true, viewModel.uiState.value.isLoading)
+
+        // Advance time to allow the simulated network delay in loadHomeScreenData to complete
+        advanceUntilIdle() // This executes tasks scheduled on the dispatcher
+
+        val state = viewModel.uiState.first()
+        assertEquals(false, state.isLoading)
+        assertNotNull(state.homeLists)
+        assertTrue(state.homeLists.isNotEmpty())
+        assertEquals("Trending Movies", state.homeLists[0].title)
+        assertNull(state.error)
+    }
+
+    @Test
+    fun `refresh updates uiState to loading then reloads data`() = runTest(testDispatcher) {
+        // Initial load
+        advanceUntilIdle()
+        var state = viewModel.uiState.first()
+        assertEquals(false, state.isLoading) // Ensure initial load is complete
+
+        // Trigger refresh
+        viewModel.refresh()
+
+        // State should immediately be loading=true
+        state = viewModel.uiState.first()
+        assertEquals(true, state.isLoading)
+
+        // Advance time for the reload
+        advanceUntilIdle()
+
+        // State should be updated with new data (or same placeholder data in this case)
+        state = viewModel.uiState.first()
+        assertEquals(false, state.isLoading)
+        assertTrue(state.homeLists.isNotEmpty())
+        assertEquals("Trending Movies", state.homeLists[0].title)
+        assertNull(state.error)
+    }
+
 
     // --- playInExternalApp Tests ---
 
     @Test
-    fun `playInExternalApp successfully starts activity`() = runTest {
+    fun `playInExternalApp successfully starts activity`() = runTest(testDispatcher) {
         val contentUriString = "content://media/video.mp4"
         val mockUri = mockk<Uri>() // Mock Uri if its methods are called, else Robolectric can handle simple parse
         mockkStatic(Uri::class)
@@ -115,7 +165,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `playInExternalApp handles ActivityNotFoundException`() = runTest {
+    fun `playInExternalApp handles ActivityNotFoundException`() = runTest(testDispatcher) {
         val contentUriString = "content://error"
         val mockUri = mockk<Uri>()
         mockkStatic(Uri::class)
@@ -132,7 +182,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `resetPlayInExternalAppState resets state to Idle`() = runTest {
+    fun `resetPlayInExternalAppState resets state to Idle`() = runTest(testDispatcher) {
         // First, set a non-idle state
         `when`(mockContext.startActivity(any(Intent::class.java))).thenThrow(ActivityNotFoundException())
         viewModel.playInExternalApp("uri")
@@ -147,7 +197,7 @@ class HomeViewModelTest {
     // --- copyLinkToClipboard Tests ---
 
     @Test
-    fun `copyLinkToClipboard successfully copies link`() = runTest {
+    fun `copyLinkToClipboard successfully copies link`() = runTest(testDispatcher) {
         val linkToCopy = "https://example.com/link"
 
         viewModel.copyLinkToClipboard(linkToCopy)
@@ -162,7 +212,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `resetCopyLinkStatus resets status to false`() = runTest {
+    fun `resetCopyLinkStatus resets status to false`() = runTest(testDispatcher) {
         viewModel.copyLinkToClipboard("link")
         advanceUntilIdle()
         assertTrue(viewModel.copyLinkStatus.first())
@@ -174,7 +224,7 @@ class HomeViewModelTest {
     // --- shareContentLink Tests ---
 
     @Test
-    fun `shareContentLink successfully starts chooser activity`() = runTest {
+    fun `shareContentLink successfully starts chooser activity`() = runTest(testDispatcher) {
         val linkToShare = "https://example.com/share"
         val mockIntent = mockk<Intent>(relaxed = true) // Relaxed mock for the chooser intent itself
 
@@ -207,7 +257,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `shareContentLink handles ActivityNotFoundException`() = runTest {
+    fun `shareContentLink handles ActivityNotFoundException`() = runTest(testDispatcher) {
         val linkToShare = "https://bad_link"
         val mockChooserIntent = mockk<Intent>(relaxed = true)
 
@@ -225,7 +275,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `resetShareContentState resets state to Idle`() = runTest {
+    fun `resetShareContentState resets state to Idle`() = runTest(testDispatcher) {
         val mockChooserIntent = mockk<Intent>(relaxed = true)
         mockkStatic(Intent::class)
         every { Intent.createChooser(any(), null) } returns mockChooserIntent
@@ -240,5 +290,8 @@ class HomeViewModelTest {
     }
 
     // Helper to make sure 'any' is not null with Mockito
-    private fun <T> any(type: Class<T>): T = Mockito.any(type)
+    private fun <T> any(type: Class<T>): T = org.mockito.ArgumentMatchers.any(type)
+
+    // Helper for anyInt() with Mockito
+    private fun anyInt(): Int = org.mockito.ArgumentMatchers.anyInt()
 }
