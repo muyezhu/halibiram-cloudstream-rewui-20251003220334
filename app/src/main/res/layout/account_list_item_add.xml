@@ -24,4 +24,4 @@
         android:scaleType="centerCrop"
         android:contentDescription="@string/add_account" />
 
-</androidx.cardview.widget.CardView>
+</com.google.android.material.card.MaterialCardView>

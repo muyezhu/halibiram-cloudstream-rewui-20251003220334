@@ -73,7 +73,7 @@
                 android:layout_height="60dp"
                 android:layout_gravity="center" />
 
-        </androidx.cardview.widget.CardView>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
     <RelativeLayout
