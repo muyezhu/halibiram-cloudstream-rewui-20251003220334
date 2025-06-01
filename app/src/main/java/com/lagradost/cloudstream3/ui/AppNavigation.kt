@@ -1,16 +1,23 @@
-@file:OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class) // Removed ExperimentalFoundationApi
 
 package com.lagradost.cloudstream3.ui
 
 import android.util.Log
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
+import androidx.compose.animation.* // Keep wildcard
+// From androidx.compose.animation.core:
+// import androidx.compose.animation.core.LinearEasing // No longer used by AppNavigation (moved with ShimmerPlaceholder)
+// import androidx.compose.animation.core.LinearOutSlowInEasing // No longer used by AppNavigation (no animateItemPlacement here)
+// import androidx.compose.animation.core.RepeatMode // No longer used by AppNavigation (moved with ShimmerPlaceholder)
+// import androidx.compose.animation.core.animateFloatAsState // No longer used by AppNavigation (moved with ContentCard)
+// import androidx.compose.animation.core.infiniteRepeatable // No longer used by AppNavigation (moved with ShimmerPlaceholder)
+// import androidx.compose.animation.core.rememberInfiniteTransition // No longer used by AppNavigation (moved with ShimmerPlaceholder)
+import androidx.compose.animation.core.tween // Still used by AnimatedNavHost
+// import androidx.compose.foundation.ExperimentalFoundationApi // Removed from imports as well
+// import androidx.compose.foundation.Image // No longer used by AppNavigation directly (moved with ContentCard)
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
+// import androidx.compose.foundation.gestures.detectTapGestures // This is used by ContentCard, which was moved. Review if any remaining composable uses it. It seems not.
+// import androidx.compose.foundation.interaction.MutableInteractionSource // No longer used by AppNavigation directly
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -24,57 +31,58 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+// import androidx.compose.ui.geometry.Offset // No longer used by AppNavigation directly (moved with ShimmerPlaceholder)
+// import androidx.compose.ui.graphics.Brush // No longer used by AppNavigation directly (moved with ShimmerPlaceholder)
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLifecycleOwner // Still used by DetailsScreen's potential effects, keep for now
+// import androidx.compose.ui.res.painterResource // No longer used by AppNavigation directly (moved with ContentCard)
+import androidx.compose.ui.res.stringResource // Used by HomeScreen, SettingsScreen, SelectionDialog
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.SavedStateHandle
+// import androidx.compose.ui.viewinterop.AndroidView // No longer used by AppNavigation directly
+// import androidx.lifecycle.Lifecycle // No longer used by AppNavigation directly
+// import androidx.lifecycle.LifecycleEventObserver // No longer used by AppNavigation directly
+import androidx.lifecycle.SavedStateHandle // Still needed for PlayerViewModelFactory
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.media3.common.C
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.StyledPlayerView
-import androidx.mediarouter.app.MediaRouteButton
+// import androidx.media3.common.C // No longer used by AppNavigation
+// import androidx.media3.ui.AspectRatioFrameLayout // No longer used by AppNavigation
+// import androidx.media3.ui.StyledPlayerView // No longer used by AppNavigation
+// import androidx.mediarouter.app.MediaRouteButton // No longer used by AppNavigation
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
-import coil.compose.AsyncImage
-import coil.compose.AsyncImagePainter // Added
-import coil.request.ImageRequest
+// import coil.compose.AsyncImage // No longer used by AppNavigation directly (moved with ContentCard)
+// import coil.compose.AsyncImagePainter // No longer used by AppNavigation directly (moved with ContentCard)
+// import coil.request.ImageRequest // No longer used by AppNavigation directly (moved with ContentCard)
 import com.google.accompanist.navigation.animation.AnimatedNavHost
 import com.google.accompanist.navigation.animation.composable
 import com.lagradost.cloudstream3.PlayerViewModelFactory
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ui.details.DetailsScreen // Assuming this exists
 import com.lagradost.cloudstream3.ui.details.DetailsViewModel
-import com.lagradost.cloudstream3.ui.details.Episode // Assuming this exists
+// import com.lagradost.cloudstream3.ui.details.Episode // No longer used by AppNavigation directly
 import com.lagradost.cloudstream3.ui.home.ContentItem // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.HomePageList // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.HomeViewModel
 import com.lagradost.cloudstream3.ui.library.LibraryScreen // Added import
+import com.lagradost.cloudstream3.ui.player.PlayerScreen // Import the new PlayerScreen
 import com.lagradost.cloudstream3.ui.player.PlayerViewModel
 import com.lagradost.cloudstream3.ui.search.SearchScreen // Assuming this exists
 import com.lagradost.cloudstream3.ui.search.SearchViewModel
 import com.lagradost.cloudstream3.ui.settings.SettingsScreen
 import com.lagradost.cloudstream3.ui.settings.SettingsViewModel
-import com.lagradost.cloudstream3.utils.CastHelper
+import com.lagradost.cloudstream3.utils.CastHelper // Still needed for PlayerViewModelFactory
 import com.lagradost.cloudstream3.utils.ShareUtils
-import java.util.concurrent.TimeUnit
+// import java.util.concurrent.TimeUnit // No longer used by AppNavigation
 
 // AppNavigation NavHost definition
 @Composable
@@ -132,8 +140,23 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
                 navArgument("contentId") { type = NavType.StringType },
                 navArgument("episodeId") { type = NavType.StringType; nullable = true }
             )
-        ) {
-            PlayerScreen(onNavigateBack = { navController.popBackStack() })
+        ) { navBackStackEntry -> // navBackStackEntry provides access to arguments & SavedStateHandle
+            val context = LocalContext.current
+            // Correctly initialize CastHelper for PlayerViewModelFactory
+            val castHelper = remember { CastHelper(context.applicationContext) }
+
+            val playerViewModel: PlayerViewModel = viewModel(
+                factory = PlayerViewModelFactory(
+                    context.applicationContext as android.app.Application,
+                    navBackStackEntry.savedStateHandle, // Get SavedStateHandle from navBackStackEntry
+                    castHelper
+                )
+            )
+            // Call the imported PlayerScreen
+            com.lagradost.cloudstream3.ui.player.PlayerScreen(
+                playerViewModel = playerViewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
         }
     }
 }
@@ -202,189 +225,7 @@ fun EmptyStateView(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun HomeScreen(
-    homeViewModel: HomeViewModel = viewModel(),
-    onContentClick: (ContentItem) -> Unit
-) {
-    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("Cloudstream") }) // TODO: stringResource
-        }
-    ) { paddingValues ->
-        if (homeState.isLoading) {
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else if (homeState.error != null) {
-            ErrorStateView(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                errorMessage = homeState.error!!,
-                onRetry = homeViewModel::loadHomeScreen
-            )
-        } else if (homeState.homeLists.isEmpty()) {
-            EmptyStateView(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                message = "No content available at the moment.", // TODO: stringResource
-                icon = Icons.Filled.MovieFilter
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                items(homeState.homeLists, key = { it.title }) { list ->
-                    HomePageCategory(
-                        homePageList = list,
-                        onContentClick = onContentClick,
-                        modifier = Modifier.animateItemPlacement(
-                            animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
-                        )
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun HomePageCategory(
-    homePageList: HomePageList,
-    onContentClick: (ContentItem) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier.padding(vertical = 8.dp)) {
-        Text(
-            text = homePageList.title,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(homePageList.items, key = { it.id }) { item ->
-                ContentCard(
-                    item = item,
-                    onClick = { onContentClick(item) },
-                    modifier = Modifier.animateItemPlacement(
-                        animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
-                    )
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun ContentCard(
-    item: ContentItem,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var isPressed by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.98f else 1f,
-        animationSpec = tween(durationMillis = 100),
-        label = "ContentCardScale"
-    )
-
-    Card(
-        onClick = onClick,
-        modifier = modifier
-            .width(150.dp)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        isPressed = true
-                        tryAwaitRelease()
-                        isPressed = false
-                    }
-                )
-            }
-    ) {
-        Column {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(item.posterUrl)
-                    .crossfade(true)
-                    .error(R.drawable.default_cover) // Ensure this drawable exists
-                    .placeholder(R.drawable.default_cover) // Ensure this drawable exists
-                    .build(),
-                contentDescription = item.title,
-                modifier = Modifier
-                    .height(200.dp)
-                    .fillMaxWidth(),
-                contentScale = ContentScale.Crop
-            ) { state ->
-                when (state) {
-                    is AsyncImagePainter.State.Loading -> {
-                        ShimmerPlaceholder(modifier = Modifier.fillMaxSize())
-                    }
-                    is AsyncImagePainter.State.Error -> {
-                        Image(
-                            painter = painterResource(id = R.drawable.default_cover),
-                            contentDescription = item.title,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                    else -> {
-                        Image(
-                             painter = state.painter,
-                             contentDescription = item.title,
-                             modifier = Modifier.fillMaxSize(),
-                             contentScale = ContentScale.Crop
-                        )
-                    }
-                }
-            }
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.bodyMedium, // Changed from titleSmall for potentially better fit
-                modifier = Modifier.padding(8.dp),
-                maxLines = 2
-            )
-        }
-    }
-}
-
-@Composable
-fun ShimmerPlaceholder(modifier: Modifier = Modifier) {
-    val baseColor = MaterialTheme.colorScheme.surfaceVariant
-    val shimmerColors = listOf(
-        baseColor.copy(alpha = 0.9f),
-        baseColor.copy(alpha = 0.2f),
-        baseColor.copy(alpha = 0.9f)
-    )
-
-    val transition = rememberInfiniteTransition(label = "ShimmerTransition")
-    val translateAnimation = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "ShimmerTranslateAnimation"
-    )
-
-    val brush = Brush.linearGradient(
-        colors = shimmerColors,
-        start = Offset(translateAnimation.value - 500f, translateAnimation.value - 500f),
-        end = Offset(translateAnimation.value + 500f, translateAnimation.value + 500f)
-    )
-
-    Box(modifier = modifier.background(brush))
-}
+// HomeScreen, HomePageCategory, ContentCard, ShimmerPlaceholder have been moved to ui/home/HomeScreen.kt
 
 // Assuming SearchScreen composable is defined elsewhere or use this basic one
 /* @Composable
@@ -404,203 +245,10 @@ fun DetailsScreen(detailsViewModel: DetailsViewModel, onNavigateBack: () -> Unit
     Text("Details Screen Placeholder for ID: ${detailsViewModel.itemId}")
 } */
 
+// EpisodeItem has been removed from AppNavigation.kt. DetailsScreen.kt maintains its own version.
 
-@Composable
-fun EpisodeItem(episode: Episode, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier.padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "E${episode.episodeNumber}: ${episode.title ?: "Episode ${episode.episodeNumber}"}",
-                    style = MaterialTheme.typography.titleSmall
-                )
-                episode.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2) }
-            }
-            // More options menu can be added here if needed
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PlayerScreen(
-    savedStateHandle: SavedStateHandle = SavedStateHandle(), // Provide default for preview
-    onNavigateBack: () -> Unit
-) {
-    val context = LocalContext.current
-    // Correctly initialize CastHelper
-    val castHelper = remember { CastHelper(context.applicationContext) }
-
-    val playerViewModel: PlayerViewModel = viewModel(
-        factory = PlayerViewModelFactory(
-            context.applicationContext as android.app.Application,
-            savedStateHandle,
-            castHelper
-        )
-    )
-    val uiState by playerViewModel.uiState.collectAsStateWithLifecycle()
-
-    val exoPlayer = remember(uiState.isCasting) {
-        if (!uiState.isCasting) playerViewModel.getExoPlayerInstance() else null
-    }
-
-    DisposableEffect(exoPlayer, LocalLifecycleOwner.current) {
-        val lifecycleOwner = LocalLifecycleOwner.current
-        val observer = LifecycleEventObserver { _, event ->
-            if (!uiState.isCasting) {
-                when (event) {
-                    Lifecycle.Event.ON_START -> exoPlayer?.play()
-                    Lifecycle.Event.ON_STOP -> exoPlayer?.pause()
-                    else -> {}
-                }
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = playerViewModel::toggleControlsVisibility
-            )
-    ) {
-        if (uiState.isCasting) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.CastConnected, contentDescription = "Casting", tint = Color.White, modifier = Modifier.size(100.dp))
-                    Text(
-                        text = "Casting to ${uiState.castDeviceName ?: "device"}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White,
-                        modifier = Modifier.padding(top = 16.dp)
-                    )
-                }
-            }
-        } else {
-            exoPlayer?.let { player ->
-                AndroidView(
-                    factory = { ctx ->
-                        StyledPlayerView(ctx).apply {
-                            this.player = player
-                            useController = false
-                            resizeMode = uiState.resizeMode
-                        }
-                    },
-                    update = { view ->
-                        view.player = player
-                        view.resizeMode = uiState.resizeMode
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-
-        AnimatedVisibility(
-            visible = uiState.showControls,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Box(modifier = Modifier.background(Color.Black.copy(alpha = 0.4f))) {
-                // Top Controls
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .padding(8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-                    }
-                    Text(uiState.title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    Row {
-                        AndroidView(
-                            factory = { ctx -> MediaRouteButton(ctx) },
-                            update = { button -> castHelper.setUpMediaRouteButton(context, button) },
-                            modifier = Modifier.size(48.dp)
-                        )
-                        IconButton(onClick = { /* TODO: show subtitle dialog */ }) {
-                            Icon(Icons.Filled.ClosedCaption, contentDescription = "Subtitles", tint = Color.White)
-                        }
-                        IconButton(onClick = { /* TODO: show quality dialog */ }) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
-                        }
-                    }
-                }
-
-                // Middle Controls
-                Row(
-                    modifier = Modifier.align(Alignment.Center).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = { playerViewModel.seekTo(uiState.currentPositionMs - 10000) }) {
-                        Icon(Icons.Filled.Replay10, contentDescription = "Rewind 10s", tint = Color.White, modifier = Modifier.size(48.dp))
-                    }
-                    IconButton(onClick = playerViewModel::togglePlayPause) {
-                        Icon(
-                            if (uiState.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (uiState.isPlaying) "Pause" else "Play",
-                            tint = Color.White,
-                            modifier = Modifier.size(64.dp)
-                        )
-                    }
-                    IconButton(onClick = { playerViewModel.seekTo(uiState.currentPositionMs + 30000) }) {
-                        Icon(Icons.Filled.Forward30, contentDescription = "Forward 30s", tint = Color.White, modifier = Modifier.size(48.dp))
-                    }
-                }
-                if(uiState.isBuffering && uiState.error.isNullOrBlank()) {
-                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                 }
-
-                // Bottom Controls
-                Column(
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-                ) {
-                    Slider(
-                        value = uiState.currentPositionMs.toFloat(),
-                        onValueChange = { playerViewModel.seekTo(it.toLong()) },
-                        valueRange = 0f..(uiState.durationMs.toFloat().coerceAtLeast(1f)),
-                        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.White, inactiveTrackColor = Color.Gray)
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(formatDuration(uiState.currentPositionMs), color = Color.White, style = MaterialTheme.typography.bodySmall)
-                        Text(formatDuration(uiState.durationMs), color = Color.White, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-        }
-
-        uiState.error?.let { errorMsg ->
-             ErrorStateView(
-                 modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f)),
-                 errorMessage = errorMsg,
-                 onRetry = playerViewModel::loadMedia
-             )
-        }
-    }
-}
-
+// PlayerScreen composable has been moved to app/src/main/java/com/lagradost/cloudstream3/ui/player/PlayerScreen.kt
+// formatDuration function has been moved to app/src/main/java/com/lagradost/cloudstream3/ui/player/PlayerScreen.kt
 
 @Composable
 fun SelectionDialog(
@@ -634,18 +282,6 @@ fun SelectionDialog(
             }
         }
     )
-}
-
-fun formatDuration(ms: Long): String {
-    if (ms == C.TIME_UNSET || ms < 0) return "00:00"
-    val hours = TimeUnit.MILLISECONDS.toHours(ms)
-    val minutes = TimeUnit.MILLISECONDS.toMinutes(ms) % TimeUnit.HOURS.toMinutes(1)
-    val seconds = TimeUnit.MILLISECONDS.toSeconds(ms) % TimeUnit.MINUTES.toSeconds(1)
-    return if (hours > 0) {
-        String.format("%02d:%02d:%02d", hours, minutes, seconds)
-    } else {
-        String.format("%02d:%02d", minutes, seconds)
-    }
 }
 
 // FullScreenErrorState and other duplicated composables from the original file should be reviewed and merged/removed.

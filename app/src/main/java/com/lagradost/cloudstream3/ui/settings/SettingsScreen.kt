@@ -16,7 +16,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable // Specifically import Composable
+import androidx.compose.runtime.getValue // Specifically import getValue
+import androidx.compose.runtime.mutableStateOf // Specifically import mutableStateOf
+import androidx.compose.runtime.remember // Specifically import remember
+import androidx.compose.runtime.setValue // Specifically import setValue
+// import androidx.compose.runtime.collectAsState // Replaced by collectAsStateWithLifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle // Added import
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,8 +34,8 @@ fun SettingsScreen(
     navController: NavHostController,
     viewModel: SettingsViewModel
 ) {
-    val appTheme by viewModel.appTheme.collectAsState()
-    val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsState()
+    val appTheme by viewModel.appTheme.collectAsStateWithLifecycle()
+    val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsStateWithLifecycle()
 
     var showThemeDialog by remember { mutableStateOf(false) }
 
