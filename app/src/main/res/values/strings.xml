@@ -580,7 +580,7 @@ NOTA: ¡Si la suma es 10 o más el reproductor saltará automáticamente la carg
     <string name="action_subscribe">Suscríbase</string>
     <string name="action_remove_from_favorites">Eliminar de favoritos</string>
     <string name="select_an_account">Seleccione una cuenta</string>
-    <string name="duplicate_message_single">Parece que ya existe un elemento potencialmente duplicado en su biblioteca: '%s.'
+    <string name="duplicate_message_single">Parece que ya existe un elemento potencialmente duplicado en su biblioteca: &apos;%s.&apos;
 
 
 
