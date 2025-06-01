@@ -2,7 +2,7 @@
 # Core Build and Language Versions
 kotlin = "2.0.0"
 androidGradlePlugin = "8.10.1"
-composeBom = "2024.06.00"
+composeBom = "2024.12.00"
 # SDK Versions
 compileSdk = "35"
 minSdk = "26" # Updated from 21 as per plan for app/library consistency
