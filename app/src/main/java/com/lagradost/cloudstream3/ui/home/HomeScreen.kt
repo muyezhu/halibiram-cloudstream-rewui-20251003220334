@@ -175,7 +175,7 @@ fun HomeScreen(
                                     items(homePageList.items, key = { it.id }) { contentItem ->
                                         Column(
                                             modifier = Modifier
-                                                .width(100.dp)
+                                                .width(120.dp) // Changed width
                                                 .clickable { onContentItemClick(contentItem.id) }
                                                 .testTag("ContentItem_${contentItem.id}")
                                         ) {
@@ -188,9 +188,9 @@ fun HomeScreen(
                                                     .build(),
                                                 contentDescription = contentItem.title, // Or a more descriptive string
                                                 modifier = Modifier
-                                                    .height(150.dp)
-                                                    .fillMaxWidth()
-                                                    .testTag("ContentItem_Image_${contentItem.id}"), // Keep existing testTag
+                                                    .fillMaxWidth() // Fill the width of 120.dp Column
+                                                    .aspectRatio(2 / 3f) // Apply aspect ratio
+                                                    .testTag("ContentItem_Image_${contentItem.id}"),
                                                 contentScale = ContentScale.Crop
                                                 // Add .background(Color.Gray) if no placeholder/error drawable and want a background
                                             )
