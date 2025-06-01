@@ -152,10 +152,6 @@ android {
     }
 
     namespace = "com.lagradost.cloudstream3"
-    // Remove composeOptions if they exist, as per new plugin usage
-    // composeOptions {
-    //     kotlinCompilerExtensionVersion = libs.versions.kotlinCompilerExtensionVersion.get() // This property was removed from libs.versions.toml
-    // }
 }
 
 dependencies {

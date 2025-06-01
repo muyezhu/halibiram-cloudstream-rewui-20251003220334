@@ -2,7 +2,7 @@
 # Core Build and Language Versions
 kotlin = "2.0.0"
 androidGradlePlugin = "8.10.1"
-composeBom = "2024.06.00"
+composeBom = "2025.05.01"
 # SDK Versions
 compileSdk = "35"
 minSdk = "26" # Updated from 21 as per plan for app/library consistency
@@ -10,9 +10,9 @@ targetSdk = "35"
 jvmTarget = "17" # Updated from 1.8
 
 # Compose specific versions (managed by BOM or explicit)
-activityCompose = "1.10.1" # Updated
-lifecycleViewmodelCompose = "2.8.5" # Updated
-navigationCompose = "2.7.7" # Added for explicit versioning
+activityCompose = "1.9.0" # Updated
+lifecycleViewmodelCompose = "2.8.0" # Updated
+navigationCompose = "2.7.6" # Added for explicit versioning
 
 # Existing library versions (to be reviewed later, kept for now)
 acraCore = "5.12.0"
@@ -21,7 +21,7 @@ appcompat = "1.7.0"
 biometric = "1.4.0-alpha03"
 buildkonfigGradlePlugin = "0.15.2"
 
-coil = "3.0.0-alpha09" # coilCompose version will also use this
+coil = "3.0.0-rc01" # coilCompose version will also use this
 composeMaterialIconsExtended = "1.6.7"
 
 
