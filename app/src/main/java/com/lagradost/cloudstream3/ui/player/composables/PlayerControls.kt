@@ -9,6 +9,10 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.VolumeDown
+import androidx.compose.material.icons.filled.VolumeMute
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +31,8 @@ fun PlayerControls(
     onFullscreenToggle: () -> Unit,
     onOpenSubtitleSelection: () -> Unit,
     onOpenQualitySelection: () -> Unit,
+    onVolumeChange: (Float) -> Unit,
+    onToggleMute: () -> Unit,
     // TODO: Add parameters for title, episode title if needed directly here
 ) {
     // Helper function to format time from milliseconds to HH:MM:SS or MM:SS
@@ -107,7 +113,34 @@ fun PlayerControls(
                 )
             }
 
-            // Spacer - could add other buttons like skip forward/backward here
+            // Mute Toggle Button
+            IconButton(onClick = onToggleMute) {
+                val volumeIcon = when {
+                    state.isMuted || state.currentVolume == 0f -> Icons.Filled.VolumeOff
+                    state.currentVolume < 0.5f -> Icons.Filled.VolumeDown
+                    else -> Icons.Filled.VolumeUp
+                }
+                Icon(
+                    imageVector = volumeIcon,
+                    contentDescription = "Toggle Mute",
+                    tint = Color.White
+                )
+            }
+
+            // Volume Slider
+            Slider(
+                value = state.currentVolume,
+                onValueChange = { onVolumeChange(it) },
+                valueRange = 0f..1f,
+                modifier = Modifier
+                    .weight(1f) // Takes available space
+                    .padding(horizontal = 8.dp),
+                colors = SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = Color.White,
+                    inactiveTrackColor = Color.Gray.copy(alpha = 0.5f) // Make inactive track slightly transparent
+                )
+            )
 
             // Subtitle Selection Button
             IconButton(onClick = onOpenSubtitleSelection) {
