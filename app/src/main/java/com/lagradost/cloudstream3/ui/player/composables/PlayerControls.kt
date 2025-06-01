@@ -1,7 +1,16 @@
 package com.lagradost.cloudstream3.ui.player.composables
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow // Added import for FlowRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Fullscreen
@@ -17,7 +26,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import com.lagradost.cloudstream3.ui.player.PlayerControlsState
 import java.util.concurrent.TimeUnit
@@ -47,14 +56,19 @@ fun PlayerControls(
         }
     }
 
+    val controlColor = MaterialTheme.colorScheme.onSurface
+    // Use a slightly darker background for controls for better contrast against video content
+    val controlsBackground = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f).compositeOver(MaterialTheme.colorScheme.background)
+
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.Black.copy(alpha = 0.6f)) // Semi-transparent background
+            .background(controlsBackground) // Use theme-aware semi-transparent background
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Top Row: Title / Episode Title (Placeholder for now)
+        // Top Row: Title / Episode Title
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Start,
@@ -63,7 +77,7 @@ fun PlayerControls(
             Text(
                 text = state.title + (state.episodeTitle?.let { " - $it" } ?: ""),
                 style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
+                color = controlColor, // Use theme color
                 maxLines = 1
             )
         }
@@ -77,19 +91,24 @@ fun PlayerControls(
         ) {
             Text(
                 text = formatMinSec(state.currentPositionMs),
-                color = Color.White,
+                color = controlColor, // Use theme color
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(end = 8.dp)
             )
             Slider(
                 value = state.currentPositionMs.toFloat(),
                 onValueChange = { onSeek(it.toLong()) },
-                valueRange = 0f..(state.durationMs.toFloat().coerceAtLeast(0f)), // Ensure duration is not negative
-                modifier = Modifier.weight(1f)
+                valueRange = 0f..(state.durationMs.toFloat().coerceAtLeast(0f)),
+                modifier = Modifier.weight(1f),
+                colors = SliderDefaults.colors(
+                    thumbColor = controlColor, // Use theme color
+                    activeTrackColor = controlColor, // Use theme color
+                    inactiveTrackColor = controlColor.copy(alpha = 0.3f) // Use theme color with alpha
+                )
             )
             Text(
                 text = formatMinSec(state.durationMs),
-                color = Color.White,
+                color = controlColor, // Use theme color
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(start = 8.dp)
             )
@@ -98,7 +117,7 @@ fun PlayerControls(
         Spacer(modifier = Modifier.height(8.dp))
 
         // Bottom Row: Controls (Play/Pause, Fullscreen, Subtitles, Quality)
-        Row(
+        FlowRow( // Changed Row to FlowRow
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
@@ -108,7 +127,7 @@ fun PlayerControls(
                 Icon(
                     imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                     contentDescription = if (state.isPlaying) "Pause" else "Play",
-                    tint = Color.White,
+                    tint = controlColor, // Use theme color
                     modifier = Modifier.size(40.dp)
                 )
             }
@@ -123,7 +142,7 @@ fun PlayerControls(
                 Icon(
                     imageVector = volumeIcon,
                     contentDescription = "Toggle Mute",
-                    tint = Color.White
+                    tint = controlColor // Use theme color
                 )
             }
 
@@ -133,12 +152,13 @@ fun PlayerControls(
                 onValueChange = { onVolumeChange(it) },
                 valueRange = 0f..1f,
                 modifier = Modifier
-                    .weight(1f) // Takes available space
+                    .weight(1f, fill = false) // Allow flexible width but don't force fill
+                    .widthIn(min = 80.dp) // Ensure a minimum usable width
                     .padding(horizontal = 8.dp),
                 colors = SliderDefaults.colors(
-                    thumbColor = Color.White,
-                    activeTrackColor = Color.White,
-                    inactiveTrackColor = Color.Gray.copy(alpha = 0.5f) // Make inactive track slightly transparent
+                    thumbColor = controlColor, // Use theme color
+                    activeTrackColor = controlColor, // Use theme color
+                    inactiveTrackColor = controlColor.copy(alpha = 0.3f) // Use theme color with alpha
                 )
             )
 
@@ -147,7 +167,7 @@ fun PlayerControls(
                 Icon(
                     imageVector = Icons.Filled.Subtitles,
                     contentDescription = "Subtitles",
-                    tint = Color.White
+                    tint = controlColor // Use theme color
                 )
             }
 
@@ -156,7 +176,7 @@ fun PlayerControls(
                 Icon(
                     imageVector = Icons.Filled.Settings, // Placeholder, consider a more specific icon
                     contentDescription = "Video Quality",
-                    tint = Color.White
+                    tint = controlColor // Use theme color
                 )
             }
 
@@ -165,7 +185,7 @@ fun PlayerControls(
                 Icon(
                     imageVector = if (state.isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
                     contentDescription = if (state.isFullscreen) "Exit Fullscreen" else "Enter Fullscreen",
-                    tint = Color.White
+                    tint = controlColor // Use theme color
                 )
             }
         }
