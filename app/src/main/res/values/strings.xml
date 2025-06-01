@@ -2,4 +2,6 @@
     <string name="app_name">Oxygen Updater</string>
     <string name="screen_home">Home</string>
     <string name="screen_search">Search</string>
+    <string name="poster_for_content_item">Poster for %s</string>
+    <string name="poster_for_details_item">Poster for %s</string>
 </resources>

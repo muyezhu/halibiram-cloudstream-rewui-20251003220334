@@ -74,7 +74,10 @@ import com.lagradost.cloudstream3.ui.home.ContentItem // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.HomePageList // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.HomeViewModel
 import com.lagradost.cloudstream3.ui.library.LibraryScreen // Added import
+
 import com.lagradost.cloudstream3.ui.player.PlayerScreen // Import the new PlayerScreen
+
+
 import com.lagradost.cloudstream3.ui.player.PlayerViewModel
 import com.lagradost.cloudstream3.ui.search.SearchScreen // Assuming this exists
 import com.lagradost.cloudstream3.ui.search.SearchViewModel
@@ -105,10 +108,10 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
             )
         }
         composable(Screen.Search.route) {
-            SearchScreen( // Assuming SearchScreen composable exists
+            SearchScreen(
                 searchViewModel = viewModel(),
-                onContentClick = { item ->
-                     navController.navigate(Screen.Details.createDetailsRoute(item.id))
+                onContentClick = { contentId -> // contentId is the String ID from search result
+                     navController.navigate(Screen.Details.createDetailsRoute(contentId))
                 }
             )
         }
@@ -227,17 +230,7 @@ fun EmptyStateView(
 
 // HomeScreen, HomePageCategory, ContentCard, ShimmerPlaceholder have been moved to ui/home/HomeScreen.kt
 
-// Assuming SearchScreen composable is defined elsewhere or use this basic one
-/* @Composable
-fun SearchScreen(searchViewModel: SearchViewModel, onResultClick: (String) -> Unit) {
-    Text("Search Screen Placeholder")
-} */
-
-// Assuming LibraryScreen composable is defined elsewhere or use this basic one
-/* @Composable
-fun LibraryScreen() {
-    Text("Library Screen Placeholder")
-} */
+// Removed Commented out SearchScreen and LibraryScreen placeholders
 
 // Assuming DetailsScreen composable is defined elsewhere
 /* @Composable
@@ -295,3 +288,5 @@ fun FullScreenErrorState(
 ) {
     ErrorStateView(modifier, errorMessage, onRetry) // Just re-using for now
 }
+
+[end of app/src/main/java/com/lagradost/cloudstream3/ui/AppNavigation.kt]

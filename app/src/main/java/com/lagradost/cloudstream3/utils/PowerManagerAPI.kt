@@ -10,6 +10,18 @@ import android.provider.Settings
 import android.util.Log
 import android.widget.Toast // Added for showToast
 import androidx.appcompat.app.AlertDialog
+import androidx.compose.material3.AlertDialog as ComposeAlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.preference.PreferenceManager
 import com.lagradost.cloudstream3.BuildConfig
 import com.lagradost.cloudstream3.R
@@ -37,22 +49,73 @@ object BatteryOptimizationChecker {
     }
 
     fun Context.showBatteryOptimizationDialog() {
-        val settingsManager = PreferenceManager.getDefaultSharedPreferences(this)
+        // val settingsManager = PreferenceManager.getDefaultSharedPreferences(this) // Now passed to Composable
 
         try {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.battery_dialog_title)
-                .setIcon(R.drawable.ic_battery)
-                .setMessage(R.string.battery_dialog_message)
-                .setPositiveButton(R.string.ok) { _, _ -> showRequestIgnoreBatteryOptDialog() }
-                .setNegativeButton(R.string.cancel) { _, _ ->
-                    settingsManager.edit()
-                        .putBoolean(getString(R.string.battery_optimisation_key), false)
-                        .apply()
+            // Instead of AlertDialog.Builder, we'll show a Dialog hosting our Composable
+            val dialog = android.app.Dialog(this)
+            dialog.setContentView(ComposeView(this).apply {
+                setContent {
+                    BatteryOptimizationComposeDialog(
+                        context = this@showBatteryOptimizationDialog,
+                        onDismiss = {
+                            // This lambda now handles what the negative button used to do
+                            val settingsManager = PreferenceManager.getDefaultSharedPreferences(this@showBatteryOptimizationDialog)
+                            settingsManager.edit()
+                                .putBoolean(getString(R.string.battery_optimisation_key), false)
+                                .apply()
+                            dialog.dismiss()
+                        },
+                        onConfirm = {
+                            // This lambda now handles what the positive button used to do
+                            this@showBatteryOptimizationDialog.showRequestIgnoreBatteryOptDialog()
+                            dialog.dismiss()
+                        }
+                    )
                 }
-                .show()
+            })
+            dialog.show()
         } catch (t: Throwable) {
             Log.e(TAG, "Error showing battery optimization dialog", t)
+        }
+    }
+
+    @Composable
+    private fun BatteryOptimizationComposeDialog(
+        context: Context, // Keep context for resources
+        onDismiss: () -> Unit,
+        onConfirm: () -> Unit
+    ) {
+        var showDialog by remember { mutableStateOf(true) } // Dialog is shown by default when this composable is called
+
+        if (showDialog) {
+            ComposeAlertDialog(
+                onDismissRequest = {
+                    // This is for external dismiss (e.g. back press, click outside)
+                    // We'll treat it like a cancel.
+                    showDialog = false
+                    onDismiss()
+                },
+                icon = { Icon(painterResource(id = R.drawable.ic_battery), contentDescription = null) },
+                title = { Text(stringResource(id = R.string.battery_dialog_title)) },
+                text = { Text(stringResource(id = R.string.battery_dialog_message)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDialog = false // Hide the Compose dialog part
+                        onConfirm()      // Execute the confirm action (which will dismiss the android.app.Dialog)
+                    }) {
+                        Text(stringResource(id = R.string.ok))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        showDialog = false // Hide the Compose dialog part
+                        onDismiss()      // Execute the dismiss action (which will dismiss the android.app.Dialog)
+                    }) {
+                        Text(stringResource(id = R.string.cancel))
+                    }
+                }
+            )
         }
     }
 
