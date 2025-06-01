@@ -110,7 +110,7 @@ fun SearchScreen() {
         } else {
             if (debouncedQuery.isNotBlank() && filteredItems.isEmpty()) {
                 Text(
-                    text = "No results found for "$debouncedQuery"",
+                    text = "No results found for ${debouncedQuery}",
                     modifier = Modifier.padding(16.dp)
                 )
             }
