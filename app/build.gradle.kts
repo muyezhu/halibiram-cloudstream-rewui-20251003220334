@@ -181,11 +181,15 @@ dependencies {
     implementation(libs.junit.ktx)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4) // Added for Compose UI tests
 
     // Android Core & Lifecycle
     implementation(libs.coreKtx) // Updated alias
     implementation(libs.lifecycle.livedata.ktx)
     implementation(libs.lifecycle.viewmodel.ktx)
+
+    // Debugging tools for Compose
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     // Design & UI
     implementation(libs.preference.ktx)
