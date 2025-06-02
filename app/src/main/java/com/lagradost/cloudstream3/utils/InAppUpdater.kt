@@ -22,20 +22,9 @@ import androidx.core.content.FileProvider
 import androidx.preference.PreferenceManager
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.*
-// import com.lagradost.cloudstream3.MainActivity.Companion.deleteFileOnExit // To be replaced
+import com.lagradost.cloudstream3.MainActivity.Companion.deleteFileOnExit
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.services.PackageInstallerService
-import android.text.TextUtils // Added import
-// Assuming UpdateDialog is in a composables package
-// import com.lagradost.cloudstream3.ui.composables.UpdateDialog
-// Ktor imports
-import io.ktor.client.call.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
-import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is here
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import kotlinx.coroutines.sync.Mutex
@@ -114,17 +103,13 @@ class InAppUpdater {
         private suspend fun Activity.getReleaseUpdate(): Update {
             val url = "https://api.github.com/repos/$GITHUB_USER_NAME/$GITHUB_REPO/releases"
             val headers = mapOf("Accept" to "application/vnd.github.v3+json")
-            // val response =
-            //     parseJson<List<GithubRelease>>(
-            //         app.get(
-            //             url,
-            //             headers = headers
-            //         ).text
-            //     )
-            val httpResponse = ktorClient.get(url) { // ktorClient placeholder
-                headers { append("Accept", "application/vnd.github.v3+json") }
-            }
-            val response = httpResponse.body<List<GithubRelease>>()
+            val response =
+                parseJson<List<GithubRelease>>(
+                    app.get(
+                        url,
+                        headers = headers
+                    ).text
+                )
 
             val versionRegex = Regex("""(.*?((\d+)\.(\d+)\.(\d+))\.apk)""")
             val versionRegexLocal = Regex("""(.*?((\d+)\.(\d+)\.(\d+)).*)""")
@@ -187,13 +172,9 @@ class InAppUpdater {
             val tagUrl =
                 "https://api.github.com/repos/$GITHUB_USER_NAME/$GITHUB_REPO/git/ref/tags/pre-release"
             val releaseUrl = "https://api.github.com/repos/$GITHUB_USER_NAME/$GITHUB_REPO/releases"
-            // val headers = mapOf("Accept" to "application/vnd.github.v3+json") // Defined below for Ktor
-            // val response =
-            //     parseJson<List<GithubRelease>>(app.get(releaseUrl, headers = headers).text)
-            val httpResponseReleases = ktorClient.get(releaseUrl) { // ktorClient placeholder
-                headers { append("Accept", "application/vnd.github.v3+json") }
-            }
-            val response = httpResponseReleases.body<List<GithubRelease>>()
+            val headers = mapOf("Accept" to "application/vnd.github.v3+json")
+            val response =
+                parseJson<List<GithubRelease>>(app.get(releaseUrl, headers = headers).text)
 
             val found =
                 response.lastOrNull { rel ->
@@ -203,12 +184,8 @@ class InAppUpdater {
                 it.contentType == "application/vnd.android.package-archive"
             }?.getOrNull(0)
 
-            // val tagResponse =
-            //     parseJson<GithubTag>(app.get(tagUrl, headers = headers).text)
-            val httpResponseTag = ktorClient.get(tagUrl) { // ktorClient placeholder
-                headers { append("Accept", "application/vnd.github.v3+json") }
-            }
-            val tagResponse = httpResponseTag.body<GithubTag>()
+            val tagResponse =
+                parseJson<GithubTag>(app.get(tagUrl, headers = headers).text)
 
             Log.d(LOG_TAG, "Fetched GitHub tag: ${tagResponse.githubObject.sha.take(7)}")
 
@@ -247,25 +224,15 @@ class InAppUpdater {
                 this.cacheDir.listFiles()?.filter {
                     it.name.startsWith(appUpdateName) && it.extension == appUpdateSuffix
                 }?.forEach {
-                    it.delete() // Replaced deleteFileOnExit
+                    deleteFileOnExit(it)
                 }
 
                 val downloadedFile = File.createTempFile(appUpdateName, ".$appUpdateSuffix")
-                // val sink: BufferedSink = downloadedFile.sink().buffer() // Not needed directly with Ktor bodyStream
+                val sink: BufferedSink = downloadedFile.sink().buffer()
 
                 updateLock.withLock {
-                    // sink.writeAll(app.get(url).body.source())
-                    val httpResponse = ktorClient.get(url) // ktorClient placeholder
-                    val bodyStream = httpResponse.body<InputStream>() // Get as stream
-
-                    withContext(Dispatchers.IO) { // Ensure file operations are on IO dispatcher
-                        downloadedFile.sink().buffer().use { sink ->
-                            bodyStream.use { input ->
-                                input.copyTo(sink.outputStream())
-                            }
-                        }
-                    }
-                    // sink.close() // Handled by use block
+                    sink.writeAll(app.get(url).body.source())
+                    sink.close()
                     openApk(this, Uri.fromFile(downloadedFile))
                 }
                 return true

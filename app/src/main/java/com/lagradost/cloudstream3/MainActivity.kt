@@ -27,7 +27,7 @@ import androidx.mediarouter.app.MediaRouteButton
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
-import coil.Coil
+import coil.ImageLoader // Added
 import coil.compose.AsyncImage // Added for Coil image loading
 import coil.compose.LocalImageLoader
 import com.google.accompanist.navigation.animation.rememberAnimatedNavController
@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             // Retrieve the singleton ImageLoader
-            val imageLoader = Coil.imageLoader(LocalContext.current)
+            val imageLoader = ImageLoader(LocalContext.current) // Changed Coil.imageLoader to ImageLoader
             CompositionLocalProvider(LocalImageLoader provides imageLoader) {
                 CloudstreamApp(castHelper) // Pass CastHelper to Composable if needed, or use a ViewModel
             }

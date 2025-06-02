@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "392577769509",
+    "project_id": "rewrite-ui",
+    "storage_bucket": "rewrite-ui.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:392577769509:android:4e395f2033615b8e089fcc",
+        "android_client_info": {
+          "package_name": "com.lagradost.cloudstream3"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCdQcXInStcbcMa-JyDOr7KVZzvgZB3-V8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

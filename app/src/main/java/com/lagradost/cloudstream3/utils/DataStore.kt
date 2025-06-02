@@ -36,33 +36,28 @@ class PreferenceDelegate<T : Any>(
     // that ONLY this changes the key
     private var cache: T? = null
 
-    operator fun getValue(self: Any?, property: KProperty<*>): T {
-        // Check cache first
-        cache?.let { return it }
+    operator fun getValue(self: Any?, property: KProperty<*>) =
 
-        // If cache is null, try to load from DataStore using AcraApplication.context
-        val loadedValue = AcraApplication.context?.getKey(key, klass.java) as? T
-        if (loadedValue != null) {
-            cache = loadedValue
-            return loadedValue
-        }
-        // Return default if nothing found or context is null
-        return default
-    }
+        cache ?: getKeyClass(key, klass.java).also { newCache -> cache = newCache } ?: default
+
 
     operator fun setValue(
         self: Any?,
         property: KProperty<*>,
-        t: T? // Value can be null to remove the key
+        t: T?
     ) {
-        cache = t // Update cache regardless of context availability for immediate consistency
+        cache = t
 
+        // Ensure AcraApplication.context is not null before trying to use it.
         AcraApplication.context?.let { ctx ->
             if (t == null) {
-                ctx.removeKey(key) // Uses DataStore.Context.removeKey extension
+                ctx.removeKey(key)
             } else {
-                ctx.setKey(key, t) // Uses DataStore.Context.setKey<T> extension
+                // Need to ensure setKey can handle generic type T directly with klass.java if that's the intent.
+                // The existing DataStore.setKey<T>(path: String, value: T) should work.
+                ctx.setKey(key, t)
             }
+
         }
     }
 }
@@ -175,12 +170,11 @@ object DataStore {
     }
 
     fun <T> Context.getKey(path: String, valueType: Class<T>): T? {
-        return try {
+        try {
             val json: String = getSharedPrefs().getString(path, null) ?: return null
-            json.toKotlinObject(valueType)
+            return json.toKotlinObject(valueType)
         } catch (e: Exception) {
-            logError(e) // Log error
-            null
+            return null
         }
     }
 
@@ -188,10 +182,7 @@ object DataStore {
         setKey(getFolderName(folder, path), value)
     }
 
-    // It's good practice to make these reified T: Any for non-nullable types,
-    // but if used with nullable, they should be reified T.
-    // Assuming T is intended to be Any (includes nullables for return types of getKey)
-    inline fun <reified T> String.toKotlinObject(): T {
+    inline fun <reified T : Any> String.toKotlinObject(): T {
         return mapper.readValue(this, T::class.java)
     }
 
@@ -200,25 +191,24 @@ object DataStore {
     }
 
     // GET KEY GIVEN PATH AND DEFAULT VALUE, NULL IF ERROR
-    inline fun <reified T> Context.getKey(path: String, defVal: T?): T? {
-        return try {
+    inline fun <reified T : Any> Context.getKey(path: String, defVal: T?): T? {
+        try {
             val json: String = getSharedPrefs().getString(path, null) ?: return defVal
-            json.toKotlinObject<T>() // Use reified version
+            return json.toKotlinObject()
         } catch (e: Exception) {
-            logError(e) // Log error
-            defVal // Return defVal on error
+            return null
         }
     }
 
-    inline fun <reified T> Context.getKey(path: String): T? {
-        return getKey(path, null as T?) // Pass null with explicit T? type for defVal
+    inline fun <reified T : Any> Context.getKey(path: String): T? {
+        return getKey(path, null)
     }
 
-    inline fun <reified T> Context.getKey(folder: String, path: String): T? {
-        return getKey(getFolderName(folder, path), null as T?)
+    inline fun <reified T : Any> Context.getKey(folder: String, path: String): T? {
+        return getKey(getFolderName(folder, path), null)
     }
 
-    inline fun <reified T> Context.getKey(folder: String, path: String, defVal: T?): T? {
-        return getKey(getFolderName(folder, path), defVal) // Removed redundant ?: defVal here as getKey already handles it
+    inline fun <reified T : Any> Context.getKey(folder: String, path: String, defVal: T?): T? {
+        return getKey(getFolderName(folder, path), defVal) ?: defVal
     }
 }

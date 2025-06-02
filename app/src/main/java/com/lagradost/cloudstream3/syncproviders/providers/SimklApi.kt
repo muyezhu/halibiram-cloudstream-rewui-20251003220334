@@ -477,7 +477,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                                 ))
                             }.status.isSuccess()
                         } ?: true
-
+                        
                         val shouldRate = score != null && status != SimklListStatusType.Planning.value
                         val realScore = if (shouldRate) score else null
 

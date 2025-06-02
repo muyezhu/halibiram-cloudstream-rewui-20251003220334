@@ -4,7 +4,7 @@ import androidx.annotation.WorkerThread
 import androidx.core.net.toUri
 import com.lagradost.cloudstream3.APIHolder.unixTime
 import com.lagradost.cloudstream3.ErrorLoadingException
-// Removed: import com.lagradost.cloudstream3.MainActivity.Companion.deleteFileOnExit
+import com.lagradost.cloudstream3.MainActivity.Companion.deleteFileOnExit
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mvvm.Resource
 import com.lagradost.cloudstream3.mvvm.safeApiCall
@@ -138,7 +138,7 @@ class SubRepository(val api: AbstractSubProvider) {
 class SubtitleResource {
     fun downloadFile(source: BufferedSource): File {
         val file = File.createTempFile("temp-subtitle", ".tmp").apply {
-            delete() // Changed from deleteFileOnExit(this)
+            deleteFileOnExit(this)
         }
         val sink = file.sink().buffer()
         sink.writeAll(source)
@@ -156,7 +156,7 @@ class SubtitleResource {
 
             while (zipEntry != null) {
                 val tempFile = File.createTempFile("unzipped-subtitle", ".tmp").apply {
-                    delete() // Changed from deleteFileOnExit(this)
+                    deleteFileOnExit(this)
                 }
                 entries.add(zipEntry.name to tempFile)
 
@@ -193,7 +193,7 @@ class SubtitleResource {
         this.resources.add(
             SingleSubtitleResource(name, file.toUri().toString(), SubtitleOrigin.DOWNLOADED_FILE)
         )
-        file.delete() // Changed from deleteFileOnExit(file)
+        deleteFileOnExit(file)
     }
 
     suspend fun addZipUrl(

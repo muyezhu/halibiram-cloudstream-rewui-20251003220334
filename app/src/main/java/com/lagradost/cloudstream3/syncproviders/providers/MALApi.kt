@@ -88,7 +88,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     override suspend fun search(name: String): List<SyncAPI.SyncSearchResult> {
         val url = "$apiUrl/v2/anime?q=$name&limit=$MAL_MAX_SEARCH_LIMIT"
         val auth = getAuth() ?: return emptyList()
-
+        
         val response = ktorClient.get(url) {
             headers {
                 append(HttpHeaders.Authorization, "Bearer $auth")
@@ -352,7 +352,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
                     // MAL might also require redirect_uri here, check their docs if issues arise.
                     // append("redirect_uri", redirectUrl) // example: might be needed by MAL
                 }
-            )
+            ) 
             // No need to call .text explicitly, Ktor can parse JSON directly if response is JSON
             // However, token responses are often JSON, so .body<ResponseToken>() might be better if applicable
             val res = response.bodyAsText() // Assuming storeToken parses the raw string
@@ -422,7 +422,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
                 }
             )
             // Similar to handleRedirect, storeToken expects a string.
-            storeToken(response.bodyAsText())
+            storeToken(response.bodyAsText()) 
         } catch (e: Exception) {
             logError(e)
         }

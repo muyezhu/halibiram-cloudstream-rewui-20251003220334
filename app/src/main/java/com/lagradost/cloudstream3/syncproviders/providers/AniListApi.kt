@@ -17,7 +17,7 @@ import com.lagradost.cloudstream3.ui.SyncWatchType
 import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
 // Remove AppUtils.toJson if Ktor's content negotiation handles serialization
-// import com.lagradost.cloudstream3.utils.AppUtils.toJson
+// import com.lagradost.cloudstream3.utils.AppUtils.toJson 
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson // Keep for non-network parsing if any, though Ktor can often replace this too
 import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson // Keep for non-network parsing if any
 // Ktor imports
@@ -312,7 +312,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                     // or using HttpStatement with execute block for per-request timeout.
                     // For simplicity, relying on global client config here.
                 }
-                return response.body()
+                return response.body() 
             } catch (e: Exception) {
                 logError(e)
             }
@@ -497,7 +497,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
             // For cacheTime = 0, add Cache-Control: no-cache header
             // headers { append(HttpHeaders.CacheControl, "no-cache") } // Example, if cacheTime logic needs to be ported
         }
-        return response.body()
+        return response.body() 
         }
     }
 
@@ -583,7 +583,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                     contentType(ContentType.Application.Json)
                     setBody(mapOf("query" to q)) // GraphQL query in the body
                 }
-                response.bodyAsText().replace("\\/", "/")
+                response.bodyAsText().replace("\\/", "/") 
             } else {
                 // This branch implies token is invalid or expired (checkToken() returned true for expired)
                 // Consider throwing an exception or returning a more specific error if token refresh fails.
@@ -807,7 +807,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 			}"""
         val data = postApi(q)
         // Consider checking response content for actual success if API provides more than non-empty string.
-        return !data.isNullOrBlank()
+        return !data.isNullOrBlank() 
     }
 
     /** Used to query a saved MediaItem on the list to get the id for removal */
@@ -848,7 +848,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                 val variables = mutableMapOf<String, Any>("id" to id, "status" to aniListStatusString[maxOf(0, type.value)])
                 if (score != null) variables["scoreRaw"] = score * 10 // AniList uses score * 10 for POINT_100
                 if (progress != null) variables["progress"] = progress
-
+                
                 // The query string should refer to variables, not embed them directly for cleaner GraphQL
                 // However, the original code embeds them. For minimal changes, keeping that structure.
                 // A better way:
@@ -897,7 +897,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         val data = postApi(q) // postApi returns String?
         if (data.isNullOrBlank()) return null
         // Assuming parseJson is a robust String to Object parser (like jacksonObjectMapper().readValue)
-        val userData = parseJson<AniListRoot>(data)
+        val userData = parseJson<AniListRoot>(data) 
         val u = userData.data?.viewer
         val user = AniListUser(
             u?.id,

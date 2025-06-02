@@ -77,8 +77,8 @@ import java.io.OutputStream
 import java.util.*
 
 const val DOWNLOAD_CHANNEL_ID = "cloudstream3.general"
-const val DOWNLOAD_CHANNEL_NAME = "Downloads"
-const val DOWNLOAD_CHANNEL_DESCRIPT = "The download notification channel"
+// const val DOWNLOAD_CHANNEL_NAME = "Downloads" // Replaced by R.string.download_channel_name
+// const val DOWNLOAD_CHANNEL_DESCRIPT = "The download notification channel" // Replaced by R.string.download_channel_description
 
 object VideoDownloadManager {
     var maxConcurrentDownloads = 3
@@ -216,8 +216,8 @@ object VideoDownloadManager {
         // Create the NotificationChannel, but only on API 26+ because
         // the NotificationChannel class is new and not in the support library
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = DOWNLOAD_CHANNEL_NAME //getString(R.string.channel_name)
-            val descriptionText = DOWNLOAD_CHANNEL_DESCRIPT//getString(R.string.channel_description)
+            val name = context.getString(R.string.download_channel_name)
+            val descriptionText = context.getString(R.string.download_channel_description)
             val importance = NotificationManager.IMPORTANCE_DEFAULT
             val channel = NotificationChannel(DOWNLOAD_CHANNEL_ID, name, importance).apply {
                 description = descriptionText
