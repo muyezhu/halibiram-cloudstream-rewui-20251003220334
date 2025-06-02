@@ -27,9 +27,9 @@ import androidx.mediarouter.app.MediaRouteButton
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
-import coil.Coil
-import coil.compose.AsyncImage // Added for Coil image loading
-import coil.compose.LocalImageLoader
+import coil3.Coil
+import coil3.compose.AsyncImage
+import coil3.compose.LocalImageLoader
 import com.google.accompanist.navigation.animation.rememberAnimatedNavController
 import com.google.android.gms.cast.framework.CastContext
 // Removed CastSession import as CastHelper manages session details internally.

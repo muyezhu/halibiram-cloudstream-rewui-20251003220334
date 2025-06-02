@@ -27,8 +27,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage // Changed from rememberAsyncImagePainter
-import coil.request.ImageRequest // Added for AsyncImage
+import coil3.compose.AsyncImage // Changed from rememberAsyncImagePainter
+import coil3.request.ImageRequest // Added for AsyncImage
 import com.lagradost.cloudstream3.R // For placeholder/error drawables
 
 // Assuming these are defined in DetailsViewModel or related data classes

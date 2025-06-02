@@ -23,7 +23,7 @@ appcompat = "1.7.0"
 biometric = "1.4.0-alpha03"
 buildkonfigGradlePlugin = "0.15.2"
 
-coil = "3.0.0-alpha09" # coilCompose version will also use this
+coil = "3.2.0" # coilCompose version will also use this
 composeMaterialIconsExtended = "1.6.7"
 
 
