@@ -300,14 +300,16 @@ class PlayerViewModel(
     fun togglePlayPause() {
         if (_isCasting.value) {
             castHelper.getCastSession()?.remoteMediaClient?.togglePlayback()
-        } else if (exoPlayer != null) {
-            if (exoPlayer!!.isPlaying) {
-                exoPlayer!!.pause()
-            } else {
-                exoPlayer!!.play()
+        } else {
+            exoPlayer?.let { player ->
+                if (player.isPlaying) {
+                    player.pause()
+                } else {
+                    player.play()
+                }
+                // Local player listener will update UI state.
+                if (player.isPlaying) startControlsVisibilityTimer() else cancelControlsVisibilityTimer()
             }
-            // Local player listener will update UI state.
-             if (exoPlayer?.isPlaying == true) startControlsVisibilityTimer() else cancelControlsVisibilityTimer()
         }
     }
 
@@ -315,8 +317,8 @@ class PlayerViewModel(
         val safePosition = positionMs.coerceAtLeast(0L)
         if (_isCasting.value) {
             castHelper.getCastSession()?.remoteMediaClient?.seek(MediaSeekOptions.Builder().setPosition(safePosition).build())
-        } else if (exoPlayer != null) {
-            exoPlayer!!.seekTo(safePosition.coerceIn(0, exoPlayer?.duration ?: Long.MAX_VALUE))
+        } else {
+            exoPlayer?.seekTo(safePosition.coerceIn(0, exoPlayer?.duration ?: Long.MAX_VALUE))
         }
         // For local, progress job or listener updates UI. For cast, onStatusUpdated will.
         _uiState.value = _uiState.value.copy(currentPositionMs = safePosition) // Update UI immediately for responsiveness
@@ -328,12 +330,11 @@ class PlayerViewModel(
 
     fun selectSubtitleTrack(trackId: String?) {
         if (_isCasting.value) return // Subtitle selection on cast device is handled differently (e.g., via Cast SDK UI components or custom messages)
-        if (exoPlayer == null) return
+        val player = exoPlayer ?: return
 
-        val textGroup = exoPlayer?.currentTracks?.groups?.find { it.type == C.TRACK_TYPE_TEXT }
-        val currentTrackSelectionParameters = exoPlayer!!.trackSelectionParameters
+        val textGroup = player.currentTracks.groups.find { it.type == C.TRACK_TYPE_TEXT }
+        val currentTrackSelectionParameters = player.trackSelectionParameters
         val newParametersBuilder = currentTrackSelectionParameters.buildUpon()
-
 
         if (textGroup == null) { // Should not happen if availableSubtitles is populated, but good for safety
             newParametersBuilder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
@@ -371,16 +372,16 @@ class PlayerViewModel(
                 _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = _uiState.value.selectedSubtitleTrackId)
             }
         }
-        exoPlayer!!.trackSelectionParameters = newParametersBuilder.build()
+        player.trackSelectionParameters = newParametersBuilder.build()
         startControlsVisibilityTimer()
     }
 
     fun selectVideoQuality(trackId: String?) {
         if (_isCasting.value) return
-        if (exoPlayer == null) return
+        val player = exoPlayer ?: return
 
-        val videoGroup = exoPlayer?.currentTracks?.groups?.find { it.type == C.TRACK_TYPE_VIDEO }
-        val currentTrackSelectionParameters = exoPlayer!!.trackSelectionParameters
+        val videoGroup = player.currentTracks.groups.find { it.type == C.TRACK_TYPE_VIDEO }
+        val currentTrackSelectionParameters = player.trackSelectionParameters
         val newParametersBuilder = currentTrackSelectionParameters.buildUpon()
 
         if (videoGroup == null) {
@@ -417,7 +418,7 @@ class PlayerViewModel(
                 _uiState.value = _uiState.value.copy(selectedQualityTrackId = _uiState.value.selectedQualityTrackId)
             }
         }
-        exoPlayer!!.trackSelectionParameters = newParametersBuilder.build()
+        player.trackSelectionParameters = newParametersBuilder.build()
         startControlsVisibilityTimer()
     }
 

@@ -86,8 +86,8 @@ class CastHelper(private val context: Context) {
     }
 
     private fun updateCastStatus() {
-        if (castSession != null && castSession!!.isConnected) {
-            onConnected(castSession!!)
+        if (castSession != null && castSession.isConnected) {
+            onConnected(castSession)
         } else {
             onDisconnected()
         }

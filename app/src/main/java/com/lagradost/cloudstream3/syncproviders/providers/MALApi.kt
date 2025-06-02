@@ -108,7 +108,8 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     override fun getIdFromUrl(url: String): String {
-        return Regex("""/anime/((.*)/|(.*))""").find(url)!!.groupValues.first()
+        return Regex("""/anime/((.*)/|(.*))""").find(url)?.groupValues?.firstOrNull()
+            ?: throw com.lagradost.cloudstream3.ErrorLoadingException("Invalid MAL URL format: $url")
     }
 
     override suspend fun score(id: String, status: SyncAPI.AbstractSyncStatus): Boolean {
