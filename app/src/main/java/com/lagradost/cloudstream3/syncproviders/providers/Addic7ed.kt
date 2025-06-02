@@ -1,10 +1,15 @@
 package com.lagradost.cloudstream3.syncproviders.providers
 
 import com.lagradost.cloudstream3.TvType
-import com.lagradost.cloudstream3.app
+// import com.lagradost.cloudstream3.app // Replaced with APIHolder.ktorClient
 import com.lagradost.cloudstream3.subtitles.AbstractSubApi
 import com.lagradost.cloudstream3.subtitles.AbstractSubtitleEntities
 import com.lagradost.cloudstream3.utils.SubtitleHelper
+import com.lagradost.cloudstream3.APIHolder.ktorClient
+import io.ktor.client.request.get
+import io.ktor.client.request.headers
+import io.ktor.client.statement.bodyAsText
+import org.jsoup.Jsoup
 
 class Addic7ed : AbstractSubApi {
     override val name = "Addic7ed"
@@ -63,32 +68,38 @@ class Addic7ed : AbstractSubApi {
 
         val title = queryText.substringBefore("(").trim()
         val url = "$HOST/search.php?search=${title}&Submit=Search"
-        val hostDocument = app.get(url).document
+
+        val hostDocumentText = ktorClient.get(url).bodyAsText()
+        val hostDocument = Jsoup.parse(hostDocumentText)
+
         var searchResult = ""
-        if (!hostDocument.select("span:contains($title)").isNullOrEmpty()) searchResult = url
-        else if (!hostDocument.select("table.tabel")
-                .isNullOrEmpty()
-        ) searchResult = hostDocument.select("a:contains($title)").attr("href").toString()
-        else {
-            val show =
-                hostDocument.selectFirst("#sl button")?.attr("onmouseup")?.substringAfter("(")
-                    ?.substringBefore(",")
-            val doc = app.get(
-                "$HOST/ajax_loadShow.php?show=$show&season=$seasonNum&langs=&hd=undefined&hi=undefined",
-                referer = "$HOST/"
-            ).document
-            doc.select("#season tr:contains($queryLang)").mapNotNull { node ->
-                if (node.selectFirst("td")?.text()
-                        ?.toIntOrNull() == seasonNum && node.select("td:eq(1)")
-                        .text()
-                        .toIntOrNull() == epNum
-                ) searchResult = fixUrl(node.select("a").attr("href"))
+        if (!hostDocument.select("span:contains($title)").isNullOrEmpty()) {
+            searchResult = url
+        } else if (!hostDocument.select("table.tabel").isNullOrEmpty()) {
+            searchResult = hostDocument.select("a:contains($title)").attr("href").toString()
+        } else {
+            val show = hostDocument.selectFirst("#sl button")?.attr("onmouseup")?.substringAfter("(")?.substringBefore(",")
+            if (show != null) {
+                val ajaxUrl = "$HOST/ajax_loadShow.php?show=$show&season=$seasonNum&langs=&hd=undefined&hi=undefined"
+                val docText = ktorClient.get(ajaxUrl) {
+                    headers { append("Referer", "$HOST/") }
+                }.bodyAsText()
+                val doc = Jsoup.parse(docText)
+
+                doc.select("#season tr:contains($queryLang)").mapNotNull { node ->
+                    if (node.selectFirst("td")?.text()?.toIntOrNull() == seasonNum &&
+                        node.select("td:eq(1)").text().toIntOrNull() == epNum) {
+                        searchResult = fixUrl(node.select("a").attr("href"))
+                    }
+                }
             }
         }
+
         val results = mutableListOf<AbstractSubtitleEntities.SubtitleEntity>()
-        val document = app.get(
-            url = fixUrl(searchResult),
-        ).document
+        if (searchResult.isBlank()) return results // Avoid trying to fetch an empty URL
+
+        val documentText = ktorClient.get(fixUrl(searchResult)).bodyAsText()
+        val document = Jsoup.parse(documentText)
 
         document.select(".tabel95 .tabel95 tr:contains($queryLang)").mapNotNull { node ->
             val name = if (seasonNum > 0) "${document.select(".titulo").text().replace("Subtitle","").trim()}${

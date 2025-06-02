@@ -8,10 +8,13 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.AcraApplication // Main import
 import com.lagradost.cloudstream3.BuildConfig
 import com.lagradost.cloudstream3.LoadResponse.Companion.readIdFromString
-import android.content.Intent // Added for openBrowser
-import android.net.Uri // Added for openBrowser
+import android.content.Intent
+import android.net.Uri
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.SimklSyncServices
+import com.lagradost.cloudstream3.CommonActivity.Companion.APP_STRING
+import com.lagradost.cloudstream3.utils.AppUtils.unixTime
+import com.lagradost.cloudstream3.ErrorLoadingException // Added for potential use if app.get/post used it
 import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mapper
@@ -34,9 +37,8 @@ import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
-import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is here
-import okhttp3.Interceptor
-import okhttp3.Response
+import com.lagradost.cloudstream3.APIHolder.ktorClient
+// Removed okhttp3.Interceptor and okhttp3.Response as HeaderInterceptor is now Ktor-based conceptually
 import java.math.BigInteger
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
@@ -44,9 +46,11 @@ import java.time.Instant
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import kotlin.time.Duration
+import kotlin.time.Duration // Main Duration import
+import kotlin.time.Duration.Companion.parse // For Duration.parse()
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
+
 
 class SimklApi(index: Int) : AccountManager(index), SyncAPI {
     override var name = "Simkl"
@@ -426,14 +430,11 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
 
                 suspend fun execute(): Boolean {
                     val time = getDateTime(unixTime)
-                    // Fetch token for header - assumes this builder is used in a context where accountId is set for AcraApplication.getKey
-                    // This is a simplification; ideally, token is passed to execute or Builder.
-                    val currentToken = AcraApplication.getKey<String>(AccountManager.accountId, SIMKL_TOKEN_KEY) ?: return false
-
+                    // Token is now retrieved from the class member `token`
+                    val currentToken = this@SimklApi.token ?: return false
 
                     return if (this.status == SimklListStatusType.None.value) {
-                        // app.post(...)
-                        val response = ktorClient.post("$url/sync/history/remove") { // ktorClient placeholder
+                        ktorClient.post("$url/sync/history/remove") {
                             headers {
                                 append("Authorization", "Bearer $currentToken")
                                 append("simkl-api-key", CLIENT_ID)
@@ -441,41 +442,47 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                             contentType(ContentType.Application.Json)
                             setBody(StatusRequest(
                                 shows = listOf(HistoryMediaObject(ids = ids)),
-                                movies = emptyList()
+                                movies = emptyList() // Assuming movies are handled similarly if applicable
                             ))
-                        }
-                        response.status.isSuccess()
+                        }.status.isSuccess()
                     } else {
                         val statusResponse = this.status?.let { setStatus ->
-                            val newStatus =
-                                SimklListStatusType.entries
-                                    .firstOrNull { it.value == setStatus }?.originalName
-                                    ?: SimklListStatusType.Watching.originalName!!
+                            val newStatus = SimklListStatusType.entries
+                                .firstOrNull { it.value == setStatus }?.originalName
+                                ?: SimklListStatusType.Watching.originalName!!
 
-                            // app.post(...)
-                            val response = ktorClient.post("${this.url}/sync/add-to-list") { // ktorClient placeholder
+                            ktorClient.post("${this.url}/sync/add-to-list") {
                                 headers {
                                     append("Authorization", "Bearer $currentToken")
                                     append("simkl-api-key", CLIENT_ID)
                                 }
                                 contentType(ContentType.Application.Json)
                                 setBody(StatusRequest(
-                                    shows = listOf(
-                                        StatusMediaObject(
-                                            null,
-                                            null,
-                                            ids,
-                                            newStatus,
-                                        )
-                                    ), movies = emptyList()
+                                    shows = listOf(StatusMediaObject(ids = ids, to = newStatus)),
+                                    movies = emptyList() // Assuming movies are handled similarly
                                 ))
-                            }
-                            response.status.isSuccess()
+                            }.status.isSuccess()
                         } ?: true
 
                         val episodeRemovalResponse = removeEpisodes?.let { (seasons, episodes) ->
-                            // app.post(...)
-                            val response = ktorClient.post("${this.url}/sync/history/remove") { // ktorClient placeholder
+                            ktorClient.post("${this.url}/sync/history/remove") {
+                                headers {
+                                    append("Authorization", "Bearer $currentToken")
+                                    append("simkl-api-key", CLIENT_ID)
+                                }
+                                contentType(ContentType.Application.Json)
+                                setBody(StatusRequest(
+                                    shows = listOf(HistoryMediaObject(ids = ids, seasons = seasons, episodes = episodes)),
+                                    movies = emptyList()
+                                ))
+                            }.status.isSuccess()
+                        } ?: true
+                        
+                        val shouldRate = score != null && status != SimklListStatusType.Planning.value
+                        val realScore = if (shouldRate) score else null
+
+                        val historyResponse = if (addEpisodes != null || shouldRate) {
+                            ktorClient.post("${this.url}/sync/history") {
                                 headers {
                                     append("Authorization", "Bearer $currentToken")
                                     append("simkl-api-key", CLIENT_ID)
@@ -485,48 +492,20 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                                     shows = listOf(
                                         HistoryMediaObject(
                                             ids = ids,
-                                            seasons = seasons,
-                                            episodes = episodes
+                                            seasons = addEpisodes?.first,
+                                            episodes = addEpisodes?.second,
+                                            rating = realScore,
+                                            ratedAt = realScore?.let { time }
                                         )
                                     ),
                                     movies = emptyList()
                                 ))
-                            }
-                            response.status.isSuccess()
-                        } ?: true
+                            }.status.isSuccess()
+                        } else {
+                            true
+                        }
 
-                        // You cannot rate if you are planning to watch it.
-                        val shouldRate =
-                            score != null && status != SimklListStatusType.Planning.value
-                        val realScore = if (shouldRate) score else null
-
-                        val historyResponse =
-                            // Only post if there are episodes or score to upload
-                            if (addEpisodes != null || shouldRate) {
-                                // app.post(...)
-                                val response = ktorClient.post("${this.url}/sync/history") { // ktorClient placeholder
-                                    headers {
-                                        append("Authorization", "Bearer $currentToken")
-                                        append("simkl-api-key", CLIENT_ID)
-                                    }
-                                    contentType(ContentType.Application.Json)
-                                    setBody(StatusRequest(
-                                        shows = listOf(
-                                            HistoryMediaObject(
-                                                null,
-                                                null,
-                                                ids,
-                                                addEpisodes?.first,
-                                                addEpisodes?.second,
-                                                realScore,
-                                                realScore?.let { time },
-                                            )
-                                        ), movies = emptyList()
-                                    ))
-                                }
-                                response.status.isSuccess()
-                            } else {
-                                true
+                        statusResponse && episodeRemovalResponse && historyResponse
                             }
 
                         statusResponse && episodeRemovalResponse && historyResponse
@@ -569,18 +548,13 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
             }
 
             debugPrint { "Requesting episodes from $url" }
-            // return app.get(url, params = mapOf("client_id" to CLIENT_ID))
-            //     .parsedSafe<Array<EpisodeMetadata>>()?.also {
-            //         val cacheTime =
-            return ktorClient.get(url) { // ktorClient placeholder
+            return ktorClient.get(url) {
                 url { parameters.append("client_id", CLIENT_ID) }
             }.body<Array<EpisodeMetadata>>().also {
-                val cacheTime =
-                        if (hasEnded == true) SimklCache.CacheTimes.OneMonth.value else SimklCache.CacheTimes.ThirtyMinutes.value
-
-                    // 1 Month cache
-                    SimklCache.setKey(cacheKey, it, Duration.parse(cacheTime))
-                }
+                val cacheTimeString = if (hasEnded == true) SimklCache.CacheTimes.OneMonth.value else SimklCache.CacheTimes.ThirtyMinutes.value
+                // Duration.parse should be available with correct import
+                SimklCache.setKey(cacheKey, it, Duration.parse(cacheTimeString))
+            }
         }
 
         @JsonInclude(JsonInclude.Include.NON_EMPTY)
@@ -777,35 +751,23 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
     /**
      * Appends api keys to the requests
      **/
-    private inner class HeaderInterceptor : Interceptor {
-        override fun intercept(chain: Interceptor.Chain): Response {
-            debugPrint { "${this@SimklApi.name} made request to ${chain.request().url}" }
-            return chain.proceed(
-                chain.request()
-                    .newBuilder()
-                    .addHeader("Authorization", "Bearer $token")
-                    .addHeader("simkl-api-key", CLIENT_ID)
-                    .build()
-            )
-        }
-    }
+    // HeaderInterceptor is no longer needed as headers are applied directly in Ktor requests or via client features.
+    // private inner class HeaderInterceptor : Interceptor { ... }
 
     private suspend fun getUser(): SettingsResponse.User? {
         return suspendSafeApiCall {
-            // app.post("$mainUrl/users/settings", interceptor = interceptor)
-            //     .parsedSafe<SettingsResponse>()?.user
-            ktorClient.post("$mainUrl/users/settings") { // ktorClient placeholder
+            ktorClient.post("$mainUrl/users/settings") {
+                // Headers are applied via the class member `interceptor` logic, now directly.
+                // For Ktor, this means adding them here or through a client feature.
+                // The `token` getter is used for Authorization.
                 headers {
-                    append("Authorization", "Bearer $token")
+                    this@SimklApi.token?.let { append(HttpHeaders.Authorization, "Bearer $it") }
                     append("simkl-api-key", CLIENT_ID)
                 }
-                contentType(ContentType.Application.Json) // Assuming POSTs to Simkl are JSON by default unless specified
+                contentType(ContentType.Application.Json)
             }.body<SettingsResponse>().user
         }
     }
-
-    // Note: SimklScoreBuilder methods use app.post internally, will need separate refactoring if builder is kept.
-    // For now, focusing on direct app.get/post calls in SimklApi class methods.
 
     /**
      * Useful to get episodes on demand to prevent unnecessary requests.

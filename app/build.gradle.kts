@@ -9,7 +9,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
     alias(libs.plugins.org.jetbrains.kotlin.plugin.compose)
-    alias(libs.plugins.google.gms.services) apply true // Explicitly apply, though true is default
+    id("com.android.application")
+    id("com.google.gms.google-services")
 }
 
 val tmpFilePath = System.getProperty("user.home") + "/work/_temp/keystore/"
@@ -153,10 +154,6 @@ android {
     }
 
     namespace = "com.lagradost.cloudstream3"
-    // Remove composeOptions if they exist, as per new plugin usage
-    // composeOptions {
-    //     kotlinCompilerExtensionVersion = libs.versions.kotlinCompilerExtensionVersion.get() // This property was removed from libs.versions.toml
-    // }
 }
 
 dependencies {
@@ -170,7 +167,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.accompanist.navigation.animation)
+    //implementation(libs.accompanist.navigation.animation)
 
     // Material Components (for older XML themes/styles if still used or by transitive dependencies)
     implementation(libs.material)
@@ -234,6 +231,17 @@ dependencies {
     implementation(libs.biometric) // Fingerprint Authentication
     implementation(libs.previewseekbar.media3) // SeekBar Preview
     implementation(libs.qrcode.kotlin) // QR Code for PIN Auth on TV
+    // Import the Firebase BoM
+    implementation(platform("com.google.firebase:firebase-bom:33.14.0"))
+
+
+    // TODO: Add the dependencies for Firebase products you want to use
+    // When using the BoM, don't specify versions in Firebase dependencies
+    implementation("com.google.firebase:firebase-analytics")
+
+
+    // Add the dependencies for any other desired Firebase products
+    // https://firebase.google.com/docs/android/setup#available-libraries
 
     // Extensions & Other Libs
     implementation(libs.rhino) // Run JavaScript

@@ -16,8 +16,9 @@ import com.lagradost.cloudstream3.syncproviders.SyncIdName
 import com.lagradost.cloudstream3.ui.SyncWatchType
 import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
-import com.lagradost.cloudstream3.utils.AppUtils.parseJson // Keep for non-network parsing if any
-import com.lagradost.cloudstream3.utils.AppUtils.toJson // Keep for creating JSON bodies
+// Remove AppUtils.toJson if Ktor's content negotiation handles serialization
+// import com.lagradost.cloudstream3.utils.AppUtils.toJson 
+import com.lagradost.cloudstream3.utils.AppUtils.parseJson // Keep for non-network parsing if any, though Ktor can often replace this too
 import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson // Keep for non-network parsing if any
 // Ktor imports
 import io.ktor.client.call.*
@@ -28,6 +29,13 @@ import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import com.lagradost.cloudstream3.utils.DataStore.toKotlinObject
 import com.lagradost.cloudstream3.utils.DataStoreHelper.toYear
+import com.lagradost.cloudstream3.CommonActivity.Companion.APP_STRING // Added import
+import com.lagradost.cloudstream3.utils.AppUtils.unixTime // Added import
+import com.lagradost.cloudstream3.ErrorLoadingException // Added import
+import com.lagradost.cloudstream3.syncproviders.SyncAPI.SyncResult.Companion.NextAiring // Added import
+import com.lagradost.cloudstream3.ActorData // Added import
+import com.lagradost.cloudstream3.Actor // Added import
+import com.lagradost.cloudstream3.ActorRole // Added import
 import java.net.URL
 import java.net.URLDecoder // Added for splitQuery
 import java.net.URLEncoder
@@ -285,33 +293,26 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                     }
                 }
                 """
-                val data =
-                    mapOf(
-                        "query" to query,
-                        "variables" to
-                                mapOf(
-                                    "search" to name,
-                                    "page" to 1,
-                                    "type" to "ANIME"
-                                ).toJson()
-                    )
-
-                val res = app.post(
-                    "https://graphql.anilist.co/",
-                    //headers = mapOf(),
-                    data = data,//(if (vars == null) mapOf("query" to q) else mapOf("query" to q, "variables" to vars))
-                    timeout = 5000 // REASONABLE TIMEOUT
+                // Variables should be a map, Ktor's JSON feature will serialize it.
+                val variables = mapOf(
+                    "search" to name,
+                    "page" to 1,
+                    "type" to "ANIME"
                 )
-                // return res.text.replace("\\", "")
-                // .toKotlinObject()
-                // Ktor replacement:
-                val response = ktorClient.post("https://graphql.anilist.co/") { // ktorClient placeholder
+                val requestBody = mapOf(
+                    "query" to query,
+                    "variables" to variables
+                )
+
+                // Replace app.post with ktorClient.post
+                val response = ktorClient.post("https://graphql.anilist.co/") {
                     contentType(ContentType.Application.Json)
-                    setBody(data)
-                    // Ktor timeouts are typically configured on the client or per-request block
-                    // requestTimeoutMillis = 5000
+                    setBody(requestBody) // Ktor serializes this map to JSON
+                    // Timeouts are typically configured on the HttpClient instance itself
+                    // or using HttpStatement with execute block for per-request timeout.
+                    // For simplicity, relying on global client config here.
                 }
-                return response.body() // Ktor parses to the specified type directly
+                return response.body() 
             } catch (e: Exception) {
                 logError(e)
             }
@@ -489,19 +490,14 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                    }
                }
         """
-        // val data = app.post(
-        //     "https://graphql.anilist.co",
-        //     data = mapOf("query" to q),
-        //     cacheTime = 0,
-        // ).text
-        // return tryParseJson(data) ?: throw ErrorLoadingException("Error parsing $data")
-        // Ktor replacement:
-        val response = ktorClient.post("https://graphql.anilist.co") { // ktorClient placeholder
+        // Replace app.post with ktorClient.post
+        val response = ktorClient.post("https://graphql.anilist.co") {
             contentType(ContentType.Application.Json)
             setBody(mapOf("query" to q))
-            // headers { if (cacheTime == 0) append(HttpHeaders.CacheControl, "no-cache") } // Example cache control
+            // For cacheTime = 0, add Cache-Control: no-cache header
+            // headers { append(HttpHeaders.CacheControl, "no-cache") } // Example, if cacheTime logic needs to be ported
         }
-        return response.body() // Ktor parses to SeasonResponse directly
+        return response.body() 
         }
     }
 
@@ -577,24 +573,21 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         return suspendSafeApiCall {
             if (!checkToken()) {
                 val token = getAuth() ?: return@suspendSafeApiCall null
-                // app.post(...)
-                // Ktor replacement:
-                val response = ktorClient.post("https://graphql.anilist.co/") { // ktorClient placeholder
+                val response = ktorClient.post("https://graphql.anilist.co/") {
                     headers {
                         append(HttpHeaders.Authorization, "Bearer $token")
-                        if (cache) append(HttpHeaders.CacheControl, "max-stale=$MAX_STALE") else append(HttpHeaders.CacheControl, "no-cache")
+                        // TODO: Re-evaluate MAX_STALE logic if needed, or rely on Ktor's default caching if configured.
+                        // For simplicity, only adding no-cache for explicit non-caching.
+                        if (!cache) append(HttpHeaders.CacheControl, HttpHeaders.CacheControlValues.NoCache)
                     }
-                    contentType(ContentType.Application.Json) // Assuming GraphQL queries are sent as JSON
-                    // GraphQL queries are typically sent in the body, not URL encoded in a form parameter.
-                    // The original code URLEncodes q and puts it in a map, which is unusual for GraphQL.
-                    // Standard GraphQL sends: {"query": "query {...}", "variables": {...}}
-                    // Assuming 'q' is the query string.
-                    setBody(mapOf("query" to q)) // Standard GraphQL JSON body
-                    // requestTimeoutMillis = 5000
+                    contentType(ContentType.Application.Json)
+                    setBody(mapOf("query" to q)) // GraphQL query in the body
                 }
-                // return response.text.replace("\\/", "/") Ktor's body<String>() would give the text
-                response.bodyAsText().replace("\\/", "/") // Get raw text
+                response.bodyAsText().replace("\\/", "/") 
             } else {
+                // This branch implies token is invalid or expired (checkToken() returned true for expired)
+                // Consider throwing an exception or returning a more specific error if token refresh fails.
+                // For now, keeping original behavior of returning null.
                 null
             }
         }
@@ -613,9 +606,9 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class CompletedAt(
-        @JsonProperty("year") val year: Int,
-        @JsonProperty("month") val month: Int,
-        @JsonProperty("day") val day: Int
+        @JsonProperty("year") val year: Int?, // Made nullable for safety if date parts can be missing
+        @JsonProperty("month") val month: Int?, // Made nullable for safety
+        @JsonProperty("day") val day: Int? // Made nullable for safety
     )
 
     data class StartedAt(
@@ -652,33 +645,34 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 
     data class Entries(
         @JsonProperty("status") val status: String?,
-        @JsonProperty("completedAt") val completedAt: CompletedAt,
-        @JsonProperty("startedAt") val startedAt: StartedAt,
-        @JsonProperty("updatedAt") val updatedAt: Int,
-        @JsonProperty("progress") val progress: Int,
-        @JsonProperty("score") val score: Int,
-        @JsonProperty("private") val private: Boolean,
-        @JsonProperty("media") val media: Media
+        @JsonProperty("completedAt") val completedAt: CompletedAt?, // Nullable
+        @JsonProperty("startedAt") val startedAt: StartedAt?, // Nullable
+        @JsonProperty("updatedAt") val updatedAt: Int?, // Nullable, though less likely for timestamps
+        @JsonProperty("progress") val progress: Int?, // Nullable
+        @JsonProperty("score") val score: Int?, // Nullable
+        @JsonProperty("private") val private: Boolean?, // Nullable
+        @JsonProperty("media") val media: Media? // Nullable, though core data
     ) {
-        fun toLibraryItem(): SyncAPI.LibraryItem {
+        fun toLibraryItem(): SyncAPI.LibraryItem? { // Return type changed to nullable
+            if (media == null) return null // Guard against null media
             return SyncAPI.LibraryItem(
                 // English title first
-                this.media.title.english ?: this.media.title.romaji
-                ?: this.media.synonyms.firstOrNull()
-                ?: "",
+                this.media.title?.english ?: this.media.title?.romaji // Safe call for title
+                ?: this.media.synonyms?.firstOrNull() // Safe call for synonyms
+                ?: return null, // If no title, cannot create a valid item
                 "https://anilist.co/anime/${this.media.id}/",
                 this.media.id.toString(),
-                this.progress,
+                this.progress ?: 0, // Default if progress is null
                 this.media.episodes,
-                this.score,
-                this.updatedAt.toLong(),
+                this.score ?: 0, // Default if score is null
+                this.updatedAt?.toLong() ?: 0L, // Default if updatedAt is null
                 "AniList",
                 TvType.Anime,
-                this.media.coverImage.extraLarge ?: this.media.coverImage.large
-                ?: this.media.coverImage.medium,
+                this.media.coverImage?.extraLarge ?: this.media.coverImage?.large // Safe call
+                ?: this.media.coverImage?.medium,
                 null,
                 null,
-                this.media.seasonYear.toYear(),
+                this.media.seasonYear?.toYear(), // Safe call
                 null,
                 plot = this.media.description,
             )
@@ -691,14 +685,14 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class MediaListCollection(
-        @JsonProperty("lists") val lists: List<Lists>
+        @JsonProperty("lists") val lists: List<Lists?>? // List elements can be null
     )
 
     data class Data(
-        @JsonProperty("MediaListCollection") val mediaListCollection: MediaListCollection
+        @JsonProperty("MediaListCollection") val mediaListCollection: MediaListCollection? // Nullable
     )
 
-    private fun getAniListListCached(): Array<Lists>? {
+    private fun getAniListListCached(): Array<Lists?>? { // Array elements can be null
         return AcraApplication.getKey(ANILIST_CACHED_LIST) as? Array<Lists>
     }
 
@@ -707,7 +701,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 
         if (checkToken()) return null
         return if (requireLibraryRefresh) {
-            val list = getFullAniListList()?.data?.mediaListCollection?.lists?.toTypedArray()
+        val list = getFullAniListList()?.data?.mediaListCollection?.lists?.filterNotNull()?.toTypedArray() // filterNotNull before toTypedArray
             if (list != null) {
                 AcraApplication.setKey(ANILIST_CACHED_LIST, list)
             }
@@ -718,10 +712,10 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     override suspend fun getPersonalLibrary(): SyncAPI.LibraryMetadata {
-        val list = getAniListAnimeListSmart()?.groupBy {
+    val list = getAniListAnimeListSmart()?.filterNotNull()?.groupBy { // filterNotNull for lists
             convertAniListStringToStatus(it.status ?: "").stringRes
         }?.mapValues { group ->
-            group.value.map { it.entries.map { entry -> entry.toLibraryItem() } }.flatten()
+        group.value.mapNotNull { it.entries?.mapNotNull { entry -> entry.toLibraryItem() } }.flatten() // mapNotNull for entries and toLibraryItem
         } ?: emptyMap()
 
         // To fill empty lists when AniList does not return them
@@ -791,7 +785,10 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                     }
                     }
             """
-        val text = postApi(query)
+        val text = postApi(query) // postApi now returns String?
+        // Assuming toKotlinObject is a String extension method that parses JSON.
+        // If Ktor is configured with Jackson/Gson, postApi could directly return FullAnilistList?
+        // For now, keeping existing toKotlinObject if it's robust.
         return text?.toKotlinObject()
     }
 
@@ -809,7 +806,8 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 				}
 			}"""
         val data = postApi(q)
-        return data != ""
+        // Consider checking response content for actual success if API provides more than non-empty string.
+        return !data.isNullOrBlank() 
     }
 
     /** Used to query a saved MediaItem on the list to get the id for removal */
@@ -837,7 +835,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                 """
                 val response = postApi(idQuery)
                 val listId =
-                    tryParseJson<MediaListItemRoot>(response)?.data?.mediaList?.id ?: return false
+                    tryParseJson<MediaListItemRoot>(response)?.data?.mediaList?.id ?: return false // Keep tryParseJson for this specific parsing logic
                 """
                     mutation(${'$'}id: Int = $listId) {
                         DeleteMediaListEntry(id: ${'$'}id) {
@@ -846,7 +844,20 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                     }
                 """
             } else {
-                """mutation (${'$'}id: Int = $id, ${'$'}status: MediaListStatus = ${
+                // Construct variables map for SaveMediaListEntry
+                val variables = mutableMapOf<String, Any>("id" to id, "status" to aniListStatusString[maxOf(0, type.value)])
+                if (score != null) variables["scoreRaw"] = score * 10 // AniList uses score * 10 for POINT_100
+                if (progress != null) variables["progress"] = progress
+                
+                // The query string should refer to variables, not embed them directly for cleaner GraphQL
+                // However, the original code embeds them. For minimal changes, keeping that structure.
+                // A better way:
+                // query = """mutation SaveMediaListEntry(${'$'}mediaId: Int!, ${'$'}status: MediaListStatus, ${'$'}scoreRaw: Int, ${'$'}progress: Int) {
+                //   SaveMediaListEntry (mediaId: ${'$'}mediaId, status: ${'$'}status, scoreRaw: ${'$'}scoreRaw, progress: ${'$'}progress) { id status progress score }
+                // }"""
+                // And then pass 'variables' to postApi.
+                // For now, sticking to the original query construction method.
+                 """mutation (${'$'}id: Int = $id, ${'$'}status: MediaListStatus = ${
                     aniListStatusString[maxOf(
                         0,
                         type.value
@@ -862,7 +873,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
             }
 
         val data = postApi(q)
-        return data != ""
+        return !data.isNullOrBlank()
     }
 
     private suspend fun getUser(setSettings: Boolean = true): AniListUser? {
@@ -883,9 +894,10 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                         }
   					}
 				}"""
-        val data = postApi(q)
+        val data = postApi(q) // postApi returns String?
         if (data.isNullOrBlank()) return null
-        val userData = parseJson<AniListRoot>(data)
+        // Assuming parseJson is a robust String to Object parser (like jacksonObjectMapper().readValue)
+        val userData = parseJson<AniListRoot>(data) 
         val u = userData.data?.viewer
         val user = AniListUser(
             u?.id,
@@ -924,11 +936,11 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     data class SeasonResponse(
-        @JsonProperty("data") val data: SeasonData,
+        @JsonProperty("data") val data: SeasonData?, // Nullable
     )
 
     data class SeasonData(
-        @JsonProperty("Media") val media: SeasonMedia,
+        @JsonProperty("Media") val media: SeasonMedia?, // Nullable
     )
 
     data class SeasonMedia(
@@ -941,8 +953,8 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         @JsonProperty("coverImage") val coverImage: MediaCoverImage?,
         @JsonProperty("duration") val duration: Int?,
         @JsonProperty("episodes") val episodes: Int?,
-        @JsonProperty("genres") val genres: List<String>?,
-        @JsonProperty("synonyms") val synonyms: List<String>?,
+        @JsonProperty("genres") val genres: List<String?>?, // List elements can be null
+        @JsonProperty("synonyms") val synonyms: List<String?>?, // List elements can be null
         @JsonProperty("averageScore") val averageScore: Int?,
         @JsonProperty("isAdult") val isAdult: Boolean?,
         @JsonProperty("trailer") val trailer: MediaTrailer?,
@@ -952,18 +964,18 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class RecommendationConnection(
-        @JsonProperty("edges") val edges: List<RecommendationEdge> = emptyList(),
-        @JsonProperty("nodes") val nodes: List<Recommendation> = emptyList(),
+        @JsonProperty("edges") val edges: List<RecommendationEdge?>? = emptyList(), // List elements can be null
+        @JsonProperty("nodes") val nodes: List<Recommendation?>? = emptyList(), // List elements can be null
         //@JsonProperty("pageInfo") val pageInfo: PageInfo,
     )
 
     data class RecommendationEdge(
         //@JsonProperty("rating") val rating: Int,
-        @JsonProperty("node") val node: Recommendation,
+        @JsonProperty("node") val node: Recommendation?, // Nullable
     )
 
     data class Recommendation(
-        val id: Long,
+        val id: Long?, // Nullable
         @JsonProperty("mediaRecommendation") val mediaRecommendation: SeasonMedia?,
     )
 
