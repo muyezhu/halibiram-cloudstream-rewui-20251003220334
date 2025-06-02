@@ -14,9 +14,8 @@ import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.SimklSyncServices
 import com.lagradost.cloudstream3.CommonActivity.Companion.APP_STRING
 import com.lagradost.cloudstream3.utils.AppUtils.unixTime
-import com.lagradost.cloudstream3.ErrorLoadingException // Added for potential use if app.get/post used it
 import com.lagradost.cloudstream3.TvType
-import com.lagradost.cloudstream3.app
+// import com.lagradost.cloudstream3.app // Replaced by ktorClient
 import com.lagradost.cloudstream3.mapper
 import com.lagradost.cloudstream3.mvvm.debugAssert
 import com.lagradost.cloudstream3.mvvm.debugPrint
@@ -47,7 +46,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.time.Duration // Main Duration import
-import kotlin.time.Duration.Companion.parse // For Duration.parse()
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
@@ -372,7 +370,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         class SimklScoreBuilder private constructor() {
             data class Builder(
                 private var url: String? = null,
-                private var interceptor: Interceptor? = null,
+                // private var interceptor: Interceptor? = null, // Removed
                 private var ids: MediaObject.Ids? = null,
                 private var score: Int? = null,
                 private var status: Int? = null,
@@ -428,13 +426,12 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                     }
                 }
 
-                suspend fun execute(): Boolean {
+                suspend fun execute(apiToken: String): Boolean {
                     val time = getDateTime(unixTime)
-                    // Token is now retrieved from the class member `token`
-                    val currentToken = this@SimklApi.token ?: return false
+                    val currentToken = apiToken // Use passed token
 
                     return if (this.status == SimklListStatusType.None.value) {
-                        ktorClient.post("$url/sync/history/remove") {
+                        ktorClient.post("${this.url}/sync/history/remove") { // Use this.url set by apiUrl
                             headers {
                                 append("Authorization", "Bearer $currentToken")
                                 append("simkl-api-key", CLIENT_ID)
@@ -465,7 +462,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                         } ?: true
 
                         val episodeRemovalResponse = removeEpisodes?.let { (seasons, episodes) ->
-                            ktorClient.post("${this.url}/sync/history/remove") {
+                            ktorClient.post("${this.url}/sync/history/remove") { // Use this.url
                                 headers {
                                     append("Authorization", "Bearer $currentToken")
                                     append("simkl-api-key", CLIENT_ID)
@@ -477,12 +474,12 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                                 ))
                             }.status.isSuccess()
                         } ?: true
-                        
+
                         val shouldRate = score != null && status != SimklListStatusType.Planning.value
                         val realScore = if (shouldRate) score else null
 
                         val historyResponse = if (addEpisodes != null || shouldRate) {
-                            ktorClient.post("${this.url}/sync/history") {
+                            ktorClient.post("${this.url}/sync/history") { // Use this.url
                                 headers {
                                     append("Authorization", "Bearer $currentToken")
                                     append("simkl-api-key", CLIENT_ID)
@@ -504,12 +501,8 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                         } else {
                             true
                         }
-
                         statusResponse && episodeRemovalResponse && historyResponse
-                            }
-
-                        statusResponse && episodeRemovalResponse && historyResponse
-                    }
+                    } // Corrected closing brace
                 }
             }
         }
@@ -552,8 +545,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                 url { parameters.append("client_id", CLIENT_ID) }
             }.body<Array<EpisodeMetadata>>().also {
                 val cacheTimeString = if (hasEnded == true) SimklCache.CacheTimes.OneMonth.value else SimklCache.CacheTimes.ThirtyMinutes.value
-                // Duration.parse should be available with correct import
-                SimklCache.setKey(cacheKey, it, Duration.parse(cacheTimeString))
+                SimklCache.setKey(cacheKey, it, kotlin.time.Duration.parse(cacheTimeString)) // Use fully qualified name
             }
         }
 
@@ -811,7 +803,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
             ?: (searchByIds(realIds)?.firstOrNull()?.also { result ->
                 val cacheTime =
                     if (result.hasEnded()) SimklCache.CacheTimes.OneMonth.value else SimklCache.CacheTimes.ThirtyMinutes.value
-                SimklCache.setKey(idKey, result, Duration.parse(cacheTime))
+                SimklCache.setKey(idKey, result, kotlin.time.Duration.parse(cacheTime)) // Use fully qualified name
             }) ?: return null
 
         val episodeConstructor = SimklEpisodeConstructor(
@@ -876,7 +868,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                         it.originalName == oldStatus
                     }?.value
                 })
-            .interceptor(interceptor)
+            // .interceptor(interceptor) // Removed interceptor call
             .ids(MediaObject.Ids.fromMap(parsedId))
 
 
@@ -893,7 +885,9 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         builder.episodes(episodes?.toList(), watchedEpisodes, simklStatus?.oldEpisodes)
 
         requireLibraryRefresh = true
-        return builder.execute()
+        val currentToken = token // Get token from SimklApi instance field
+            ?: return false // Ensure token is not null before passing
+        return builder.execute(currentToken)
     }
 
 

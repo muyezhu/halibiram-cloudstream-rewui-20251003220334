@@ -159,8 +159,8 @@ object DataStoreHelper {
     }
 
     const val TAG = "data_store_helper"
-    var accounts by PreferenceDelegate("$TAG/account", arrayOf<Account>())
-    var selectedKeyIndex by PreferenceDelegate("$TAG/account_key_index", 0)
+    var accounts by UserPreferenceDelegate("$TAG/account", arrayOf<Account>())
+    var selectedKeyIndex by UserPreferenceDelegate("$TAG/account_key_index", 0)
     val currentAccount: String get() = selectedKeyIndex.toString()
 
     /**

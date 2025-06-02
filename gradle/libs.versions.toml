@@ -13,6 +13,7 @@ jvmTarget = "17" # Updated from 1.8
 activityCompose = "1.9.0" # Updated
 lifecycleViewmodelCompose = "2.8.0" # Updated
 navigationCompose = "2.7.6" # Added for explicit versioning
+accompanistNavigationAnimation = "0.32.0" # Added for rememberAnimatedNavController
 
 # Existing library versions (to be reviewed later, kept for now)
 acraCore = "5.12.0"
@@ -89,6 +90,7 @@ androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+accompanist-navigation-animation = { group = "com.google.accompanist", name = "accompanist-navigation-animation", version.ref = "accompanistNavigationAnimation" }
 
 # Kept existing libraries (versions might need review)
 acra-core = { module = "ch.acra:acra-core", version.ref = "acraCore" }
