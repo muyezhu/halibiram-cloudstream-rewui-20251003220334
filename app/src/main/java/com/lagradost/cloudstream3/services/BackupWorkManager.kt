@@ -12,10 +12,13 @@ import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.lagradost.cloudstream3.R
-import com.lagradost.cloudstream3.utils.AppContextUtils.createNotificationChannel
+// import com.lagradost.cloudstream3.utils.AppContextUtils.createNotificationChannel // Replaced with direct implementation
 import com.lagradost.cloudstream3.utils.BackupUtils
-import com.lagradost.cloudstream3.utils.UIHelper.colorFromAttribute
+import com.lagradost.cloudstream3.utils.AttributeHelper.colorFromAttribute // Changed import
 import java.util.concurrent.TimeUnit
+import android.app.NotificationManager // Added for createNotificationChannel
+import android.app.NotificationChannel // Added for createNotificationChannel
+import android.os.Build // Added for createNotificationChannel
 
 const val BACKUP_CHANNEL_ID = "cloudstream3.backups"
 const val BACKUP_WORK_NAME = "work_backup"
@@ -74,15 +77,22 @@ class BackupWorkManager(val context: Context, workerParams: WorkerParameters) :
             .setAutoCancel(true)
             .setContentTitle(context.getString(R.string.pref_category_backup))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setColor(context.colorFromAttribute(R.attr.colorPrimary))
+            .setColor(colorFromAttribute(context, R.attr.colorPrimary)) // Changed call
             .setSmallIcon(R.drawable.ic_cloudstream_monochrome_big)
 
     override suspend fun doWork(): Result {
-        context.createNotificationChannel(
-            BACKUP_CHANNEL_ID,
-            BACKUP_CHANNEL_NAME,
-            BACKUP_CHANNEL_DESCRIPTION
-        )
+        // Create notification channel directly
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val name = BACKUP_CHANNEL_NAME
+            val descriptionText = BACKUP_CHANNEL_DESCRIPTION
+            val importance = NotificationManager.IMPORTANCE_DEFAULT
+            val channel = NotificationChannel(BACKUP_CHANNEL_ID, name, importance).apply {
+                description = descriptionText
+            }
+            val notificationManager: NotificationManager =
+                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.createNotificationChannel(channel)
+        }
 
         val foregroundInfo = if (SDK_INT >= 29)
             ForegroundInfo(

@@ -36,8 +36,7 @@ import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.APIHolder.getApiFromNameNull
-import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
+import com.lagradost.cloudstream3.AcraApplication // Main import
 import com.lagradost.cloudstream3.BuildConfig
 import com.lagradost.cloudstream3.IDownloadableMinimum
 import com.lagradost.cloudstream3.MainActivity
@@ -53,7 +52,7 @@ import com.lagradost.cloudstream3.utils.Coroutines.main
 import com.lagradost.cloudstream3.utils.DataStore.getKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.utils.SubtitleUtils.deleteMatchingSubtitles
-import com.lagradost.cloudstream3.utils.UIHelper.colorFromAttribute
+import com.lagradost.cloudstream3.utils.AttributeHelper.colorFromAttribute // Changed import
 import com.lagradost.safefile.MediaFileContentType
 import com.lagradost.safefile.SafeFile
 import com.lagradost.safefile.closeQuietly
@@ -78,8 +77,8 @@ import java.io.OutputStream
 import java.util.*
 
 const val DOWNLOAD_CHANNEL_ID = "cloudstream3.general"
-const val DOWNLOAD_CHANNEL_NAME = "Downloads"
-const val DOWNLOAD_CHANNEL_DESCRIPT = "The download notification channel"
+// const val DOWNLOAD_CHANNEL_NAME = "Downloads" // Replaced by R.string.download_channel_name
+// const val DOWNLOAD_CHANNEL_DESCRIPT = "The download notification channel" // Replaced by R.string.download_channel_description
 
 object VideoDownloadManager {
     var maxConcurrentDownloads = 3
@@ -217,8 +216,8 @@ object VideoDownloadManager {
         // Create the NotificationChannel, but only on API 26+ because
         // the NotificationChannel class is new and not in the support library
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = DOWNLOAD_CHANNEL_NAME //getString(R.string.channel_name)
-            val descriptionText = DOWNLOAD_CHANNEL_DESCRIPT//getString(R.string.channel_description)
+            val name = context.getString(R.string.download_channel_name)
+            val descriptionText = context.getString(R.string.download_channel_description)
             val importance = NotificationManager.IMPORTANCE_DEFAULT
             val channel = NotificationChannel(DOWNLOAD_CHANNEL_ID, name, importance).apply {
                 description = descriptionText
@@ -300,7 +299,7 @@ object VideoDownloadManager {
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .setColor(context.colorFromAttribute(R.attr.colorPrimary))
+                .setColor(colorFromAttribute(context, R.attr.colorPrimary)) // Changed call
                 .setContentTitle(ep.mainName)
                 .setSmallIcon(
                     when (state) {
@@ -684,7 +683,7 @@ object VideoDownloadManager {
 
                     DownloadActionType.Stop -> {
                         type = DownloadType.IsStopped
-                        removeKey(KEY_RESUME_PACKAGES, event.first.toString())
+                        AcraApplication.removeKey(KEY_RESUME_PACKAGES, event.first.toString())
                         saveQueue()
                         stopListener?.invoke()
                         stopListener = null
@@ -700,7 +699,7 @@ object VideoDownloadManager {
         private fun updateFileInfo() {
             if (id == null) return
             downloadFileInfoTemplate?.let { template ->
-                setKey(
+                AcraApplication.setKey(
                     KEY_DOWNLOAD_INFO,
                     id.toString(),
                     template.copy(
@@ -1750,7 +1749,7 @@ object VideoDownloadManager {
                 val link = item.links[index]
                 val resume = pkg.linkIndex == index
 
-                setKey(
+                AcraApplication.setKey(
                     KEY_RESUME_PACKAGES,
                     id.toString(),
                     DownloadResumePackage(item, index)
@@ -1780,7 +1779,7 @@ object VideoDownloadManager {
                 }
 
                 if (connectionResult.success) { // SUCCESS
-                    removeKey(KEY_RESUME_PACKAGES, id.toString())
+                    AcraApplication.removeKey(KEY_RESUME_PACKAGES, id.toString())
                     break
                 } else if (!connectionResult.tryNext || index >= item.links.lastIndex) {
                     downloadStatusEvent.invoke(Pair(id, DownloadType.IsFailed))
@@ -1936,7 +1935,7 @@ object VideoDownloadManager {
                 downloadQueue.toList()
                     .mapIndexed { index, any -> DownloadQueueResumePackage(index, any) }
                     .toTypedArray()
-            setKey(KEY_RESUME_QUEUE_PACKAGES, dQueue)
+            AcraApplication.setKey(KEY_RESUME_QUEUE_PACKAGES, dQueue)
         } catch (t: Throwable) {
             logError(t)
         }
@@ -1996,7 +1995,7 @@ object VideoDownloadManager {
         pkg: DownloadResumePackage,
     ) {
         val key = pkg.item.ep.id.toString()
-        setKey(WORK_KEY_PACKAGE, key, pkg)
+        AcraApplication.setKey(WORK_KEY_PACKAGE, key, pkg)
         startWork(context, key)
     }
 
@@ -2016,7 +2015,7 @@ object VideoDownloadManager {
         )
 
         val key = info.ep.id.toString()
-        setKey(WORK_KEY_INFO, key, info)
+        AcraApplication.setKey(WORK_KEY_INFO, key, info)
         startWork(context, key)
     }
 

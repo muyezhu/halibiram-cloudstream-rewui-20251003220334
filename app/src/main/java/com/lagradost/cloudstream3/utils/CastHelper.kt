@@ -1,151 +1,121 @@
 package com.lagradost.cloudstream3.utils
 
-import android.net.Uri
-import androidx.media3.common.MimeTypes
-import com.google.android.gms.cast.*
+import android.content.Context
+import androidx.mediarouter.app.MediaRouteButton
+import com.google.android.gms.cast.framework.CastButtonFactory
+import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
-import com.google.android.gms.cast.framework.media.RemoteMediaClient
-import com.google.android.gms.common.api.PendingResult
-import com.google.android.gms.common.images.WebImage
-import com.lagradost.cloudstream3.mvvm.logError
-import com.lagradost.cloudstream3.ui.MetadataHolder
-import com.lagradost.cloudstream3.ui.player.SubtitleData
-import com.lagradost.cloudstream3.ui.result.ResultEpisode
-import com.lagradost.cloudstream3.utils.AppUtils.toJson
-import com.lagradost.cloudstream3.utils.Coroutines.main
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
+import com.google.android.gms.cast.framework.SessionManager
+import com.google.android.gms.cast.framework.SessionManagerListener
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-object CastHelper {
-    fun getMediaInfo(
-        epData: ResultEpisode,
-        holder: MetadataHolder,
-        index: Int,
-        data: JSONObject?,
-        subtitles: List<SubtitleData>
-    ): MediaInfo {
-        val link = holder.currentLinks[index]
-        val movieMetadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE)
-        movieMetadata.putString(
-            MediaMetadata.KEY_SUBTITLE,
-            if (holder.isMovie)
-                "${link.name} ${Qualities.getStringByInt(link.quality)}"
-            else
-                (epData.name ?: "Episode ${epData.episode}") + " - ${link.name} ${Qualities.getStringByInt(link.quality)}"
-        )
+data class CastStatus(
+    val isConnected: Boolean = false,
+    val deviceName: String? = null
+)
 
-        holder.title?.let {
-            movieMetadata.putString(MediaMetadata.KEY_TITLE, it)
+class CastHelper(private val context: Context) {
+
+    private var castContext: CastContext? = null
+    private var sessionManager: SessionManager? = null
+    private var castSession: CastSession? = null
+
+    private val _castStatus = MutableStateFlow(CastStatus())
+    val castStatus: StateFlow<CastStatus> = _castStatus.asStateFlow()
+
+    private val sessionManagerListener = object : SessionManagerListener<CastSession> {
+        override fun onSessionEnded(session: CastSession, error: Int) {
+            onDisconnected()
         }
 
-        val srcPoster = epData.poster ?: holder.poster
-        if (srcPoster != null) {
-            movieMetadata.addImage(WebImage(Uri.parse(srcPoster)))
+        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
+            onConnected(session)
         }
 
-        var subIndex = 0
-        val tracks = subtitles.map {
-            MediaTrack.Builder(subIndex++.toLong(), MediaTrack.TYPE_TEXT)
-                .setName(it.name)
-                .setSubtype(MediaTrack.SUBTYPE_SUBTITLES)
-                .setContentId(it.url)
-                .build()
+        override fun onSessionResumeFailed(session: CastSession, error: Int) {
+            onDisconnected()
         }
 
-        val builder = MediaInfo.Builder(link.url)
-            .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
-            .setContentType(when(link.type) {
-                ExtractorLinkType.M3U8 -> MimeTypes.APPLICATION_M3U8
-                ExtractorLinkType.DASH -> MimeTypes.APPLICATION_MPD
-                else -> MimeTypes.VIDEO_MP4
-            })
-            .setMetadata(movieMetadata)
-            .setMediaTracks(tracks)
-        data?.let {
-            builder.setCustomData(data)
+        override fun onSessionStarted(session: CastSession, sessionId: String) {
+            onConnected(session)
         }
 
-        return builder.build()
-    }
+        override fun onSessionStartFailed(session: CastSession, error: Int) {
+            onDisconnected()
+        }
 
-    fun awaitLinks(
-        pending: PendingResult<RemoteMediaClient.MediaChannelResult>?,
-        callback: (Boolean) -> Unit
-    ) {
-        if (pending == null) return
-        main {
-            val res = withContext(Dispatchers.IO) { pending.await() }
-            when (res.status.statusCode) {
-                CastStatusCodes.FAILED -> {
-                    callback.invoke(true)
-                    println("FAILED AND LOAD NEXT")
-                }
-                else -> Unit //IDK DO SMTH HERE
-            }
+        override fun onSessionStarting(session: CastSession) {
+            _castStatus.value = CastStatus(isConnected = false, deviceName = session.castDevice.friendlyName)
+        }
+
+        override fun onSessionSuspended(session: CastSession, reason: Int) {
+            onDisconnected() // Treat suspension as disconnection for simplicity for now
+        }
+
+        override fun onSessionEnding(session: CastSession) {}
+        override fun onSessionResuming(session: CastSession, sessionId: String) {
+            _castStatus.value = CastStatus(isConnected = false, deviceName = session.castDevice.friendlyName)
         }
     }
 
-    fun CastSession?.startCast(
-        apiName: String,
-        isMovie: Boolean,
-        title: String?,
-        poster: String?,
-        currentEpisodeIndex: Int,
-        episodes: List<ResultEpisode>,
-        currentLinks: List<ExtractorLink>,
-        subtitles: List<SubtitleData>,
-        startIndex: Int? = null,
-        startTime: Long? = null,
-    ): Boolean {
+    init {
         try {
-            if (this == null) return false
-            if (episodes.isEmpty()) return false
-            if (currentEpisodeIndex >= episodes.size) return false
-
-            val epData = episodes[currentEpisodeIndex]
-
-            val holder =
-                MetadataHolder(
-                    apiName,
-                    isMovie,
-                    title,
-                    poster,
-                    currentEpisodeIndex,
-                    episodes,
-                    currentLinks,
-                    subtitles
-                )
-
-            val index = if (startIndex == null || startIndex < 0) 0 else startIndex
-
-            val mediaItem =
-                getMediaInfo(epData, holder, index, JSONObject(holder.toJson()), subtitles)
-
-            awaitLinks(
-                this.remoteMediaClient?.load(
-                    MediaLoadRequestData.Builder().setMediaInfo(mediaItem)
-                        .setCurrentTime(startTime ?: 0L).build()
-                )
-            ) {
-                if (currentLinks.size > index + 1)
-                    startCast(
-                        apiName,
-                        isMovie,
-                        title,
-                        poster,
-                        currentEpisodeIndex,
-                        episodes,
-                        currentLinks,
-                        subtitles,
-                        index + 1,
-                        startTime
-                    )
-            }
-            return true
+            // Initialize CastContext lazily or ensure it's called on the main thread.
+            // For now, assuming it's safe here or handled by the SDK.
+            castContext = CastContext.getSharedInstance(context.applicationContext)
+            sessionManager = castContext?.sessionManager
+            castSession = sessionManager?.currentCastSession
+            sessionManager?.addSessionManagerListener(sessionManagerListener, CastSession::class.java)
+            updateCastStatus()
         } catch (e: Exception) {
-            logError(e)
-            return false
+            // Handle CastContext initialization errors, e.g., Google Play services not available
+            _castStatus.value = CastStatus(isConnected = false, deviceName = "Error initializing Cast")
         }
+    }
+
+    private fun onConnected(session: CastSession) {
+        castSession = session
+        _castStatus.value = CastStatus(isConnected = true, deviceName = session.castDevice.friendlyName)
+    }
+
+    private fun onDisconnected() {
+        castSession = null
+        _castStatus.value = CastStatus(isConnected = false, deviceName = null)
+    }
+
+    private fun updateCastStatus() {
+        if (castSession != null && castSession!!.isConnected) {
+            onConnected(castSession!!)
+        } else {
+            onDisconnected()
+        }
+    }
+
+    fun getCastContext(): CastContext? = castContext
+
+    fun getCastSession(): CastSession? = castSession
+
+    fun setUpMediaRouteButton(context: Context, mediaRouteButton: MediaRouteButton) {
+        castContext?.let {
+            try {
+                CastButtonFactory.setUpMediaRouteButton(context.applicationContext, mediaRouteButton)
+            } catch (e: Exception) {
+                // Log error or handle cases where Cast SDK might not be fully initialized
+                // For example, if Google Play Services are missing or outdated.
+                // It's also possible for CastContext.getSharedInstance to throw an exception
+                // if called at the wrong time or if Play Services are unavailable.
+                // Consider logging e.printStackTrace() or using a proper logger.
+            }
+        }
+    }
+
+    // Call this when the lifecycle of the component using CastHelper ends
+    fun onCleared() {
+        sessionManager?.removeSessionManagerListener(sessionManagerListener, CastSession::class.java)
+        castSession = null
+        sessionManager = null
+        castContext = null
     }
 }

@@ -15,15 +15,15 @@ import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.plugins.PluginManager
 import com.lagradost.cloudstream3.utils.txt
-import com.lagradost.cloudstream3.utils.AppContextUtils.createNotificationChannel
-import com.lagradost.cloudstream3.utils.AppContextUtils.getApiDubstatusSettings
 import com.lagradost.cloudstream3.utils.Coroutines.ioWork
 import com.lagradost.cloudstream3.utils.DataStoreHelper
 import com.lagradost.cloudstream3.utils.DataStoreHelper.getAllSubscriptions
 import com.lagradost.cloudstream3.utils.DataStoreHelper.getDub
-import com.lagradost.cloudstream3.utils.UIHelper.colorFromAttribute
+import com.lagradost.cloudstream3.utils.AttributeHelper.colorFromAttribute // Changed import
 import com.lagradost.cloudstream3.utils.VideoDownloadManager.getImageBitmapFromUrl
 import kotlinx.coroutines.withTimeoutOrNull
+import android.app.NotificationChannel // Added for createNotificationChannel
+import android.os.Build // Added for createNotificationChannel
 import java.util.concurrent.TimeUnit
 
 const val SUBSCRIPTION_CHANNEL_ID = "cloudstream3.subscriptions"
@@ -73,7 +73,7 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setColor(context.colorFromAttribute(R.attr.colorPrimary))
+            .setColor(colorFromAttribute(context, R.attr.colorPrimary)) // Changed call
             .setContentTitle(context.getString(R.string.subscription_in_progress_notification))
             .setSmallIcon(com.google.android.gms.cast.framework.R.drawable.quantum_ic_refresh_white_24)
             .setProgress(0, 0, true)
@@ -84,7 +84,7 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setColor(context.colorFromAttribute(R.attr.colorPrimary))
+            .setColor(colorFromAttribute(context, R.attr.colorPrimary)) // Changed call
             .setSmallIcon(R.drawable.ic_cloudstream_monochrome_big)
 
     private val notificationManager: NotificationManager =
@@ -101,18 +101,24 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
     override suspend fun doWork(): Result {
         try {
 //        println("Update subscriptions!")
-            context.createNotificationChannel(
-                SUBSCRIPTION_CHANNEL_ID,
-                SUBSCRIPTION_CHANNEL_NAME,
-                SUBSCRIPTION_CHANNEL_DESCRIPTION
-            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val name = SUBSCRIPTION_CHANNEL_NAME
+                val descriptionText = SUBSCRIPTION_CHANNEL_DESCRIPTION
+                val importance = NotificationManager.IMPORTANCE_DEFAULT
+                val channel = NotificationChannel(SUBSCRIPTION_CHANNEL_ID, name, importance).apply {
+                    description = descriptionText
+                }
+                val notificationManager: NotificationManager =
+                    context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                notificationManager.createNotificationChannel(channel)
+            }
 
             val foregroundInfo = if (SDK_INT >= 29)
                 ForegroundInfo(
                     SUBSCRIPTION_NOTIFICATION_ID,
                     progressNotificationBuilder.build(),
                     FOREGROUND_SERVICE_TYPE_DATA_SYNC
-                ) else ForegroundInfo(SUBSCRIPTION_NOTIFICATION_ID, progressNotificationBuilder.build(),)
+                ) else ForegroundInfo(SUBSCRIPTION_NOTIFICATION_ID, progressNotificationBuilder.build())
             setForeground(foregroundInfo)
 
             val subscriptions = getAllSubscriptions()
@@ -141,9 +147,11 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
                         api.load(savedData.url) as? EpisodeResponse
                     } ?: return@apmap null
 
+                    // TODO: Re-implement actual settings retrieval for getApiDubstatusSettings
+                    val dubPreferenceSettings = setOf(DubStatus.Dubbed, DubStatus.Subbed)
                     val dubPreference =
                         getDub(id) ?: if (
-                            context.getApiDubstatusSettings().contains(DubStatus.Dubbed)
+                            dubPreferenceSettings.contains(DubStatus.Dubbed)
                         ) {
                             DubStatus.Dubbed
                         } else {

@@ -16,11 +16,12 @@ import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.utils.ApkInstaller
-import com.lagradost.cloudstream3.utils.AppContextUtils.createNotificationChannel
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
-import com.lagradost.cloudstream3.utils.UIHelper.colorFromAttribute
+import com.lagradost.cloudstream3.utils.AttributeHelper.colorFromAttribute // Changed import
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
+import android.app.NotificationChannel // Added for createNotificationChannel
+import android.os.Build // Added for createNotificationChannel
 import kotlinx.coroutines.sync.withLock
 import kotlin.math.roundToInt
 
@@ -39,18 +40,25 @@ class PackageInstallerService : Service() {
             .setSilent(true)
             // If low priority then the notification might not show :(
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setColor(this.colorFromAttribute(R.attr.colorPrimary))
+            .setColor(colorFromAttribute(this, R.attr.colorPrimary)) // Changed call
             .setContentTitle(getString(R.string.update_notification_downloading))
             .setContentIntent(pendingIntent)
             .setSmallIcon(R.drawable.rdload)
     }
 
     override fun onCreate() {
-        this.createNotificationChannel(
-            UPDATE_CHANNEL_ID,
-            UPDATE_CHANNEL_NAME,
-            UPDATE_CHANNEL_DESCRIPTION
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val name = UPDATE_CHANNEL_NAME
+            val descriptionText = UPDATE_CHANNEL_DESCRIPTION
+            val importance = NotificationManager.IMPORTANCE_DEFAULT
+            val channel = NotificationChannel(UPDATE_CHANNEL_ID, name, importance).apply {
+                description = descriptionText
+            }
+            val notificationManager: NotificationManager =
+                getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.createNotificationChannel(channel)
+        }
+
         if (SDK_INT >= 29)
         startForeground(UPDATE_NOTIFICATION_ID, baseNotification.build(), FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         else startForeground(UPDATE_NOTIFICATION_ID, baseNotification.build())

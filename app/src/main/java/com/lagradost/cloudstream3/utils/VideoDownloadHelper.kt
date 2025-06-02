@@ -1,7 +1,7 @@
 package com.lagradost.cloudstream3.utils
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.lagradost.cloudstream3.TvType
+import com.lagradost.api.TvType // Changed to use TvType from com.lagradost.api
 object VideoDownloadHelper {
     abstract class DownloadCached(
         @JsonProperty("id") open val id: Int,

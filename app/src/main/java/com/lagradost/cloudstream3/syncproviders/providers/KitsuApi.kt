@@ -1,26 +1,30 @@
 package com.lagradost.cloudstream3.syncproviders.providers
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mvvm.logError
+// Ktor imports
+import com.lagradost.cloudstream3.APIHolder.ktorClient
+import io.ktor.client.call.body
+import io.ktor.client.request.headers
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 
 // modified code from from https://github.com/saikou-app/saikou/blob/main/app/src/main/java/ani/saikou/others/Kitsu.kt
 // GNU General Public License v3.0 https://github.com/saikou-app/saikou/blob/main/LICENSE.md
 object Kitsu {
     private suspend fun getKitsuData(query: String): KitsuResponse {
-        val headers = mapOf(
-            "Content-Type" to "application/json",
-            "Accept" to "application/json",
-            "Connection" to "keep-alive",
-            "DNT" to "1",
-            "Origin" to "https://kitsu.io"
-        )
-
-        return app.post(
-            "https://kitsu.io/api/graphql",
-            headers = headers,
-            data = mapOf("query" to query)
-        ).parsed()
+        return ktorClient.post("https://kitsu.io/api/graphql") {
+            headers {
+                append("Accept", "application/json")
+                //append("Connection", "keep-alive") // Ktor manages connections
+                append("DNT", "1")
+                append("Origin", "https://kitsu.io")
+            }
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("query" to query))
+        }.body()
     }
 
     private val cache: MutableMap<Pair<String, String>, Map<Int, KitsuResponse.Node>> =

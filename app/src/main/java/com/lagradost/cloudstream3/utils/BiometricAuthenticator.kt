@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.getString
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
-import com.lagradost.cloudstream3.CommonActivity.showToast
+import android.widget.Toast // Added for showToast
 import com.lagradost.cloudstream3.R
 
 object BiometricAuthenticator {
@@ -39,7 +39,7 @@ object BiometricAuthenticator {
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
-                    showToast("$errString")
+                    Toast.makeText(activity, "$errString", Toast.LENGTH_SHORT).show()
                     Log.e(TAG, "$errorCode")
                     authCallback?.onAuthenticationError()
                         //activity.finish()
@@ -153,7 +153,7 @@ object BiometricAuthenticator {
                 promptInfo?.let { biometricPrompt?.authenticate(it) }
 
             } else {
-                showToast(R.string.biometric_unsupported)
+                Toast.makeText(activity, R.string.biometric_unsupported, Toast.LENGTH_SHORT).show()
             }
         }
     }

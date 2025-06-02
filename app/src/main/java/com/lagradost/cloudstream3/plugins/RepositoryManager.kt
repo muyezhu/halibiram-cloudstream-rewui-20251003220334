@@ -2,9 +2,7 @@ package com.lagradost.cloudstream3.plugins
 
 import android.content.Context
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.lagradost.cloudstream3.AcraApplication.Companion.context
-import com.lagradost.cloudstream3.AcraApplication.Companion.getKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
+import com.lagradost.cloudstream3.AcraApplication
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.amap
 import com.lagradost.cloudstream3.app
@@ -71,13 +69,13 @@ data class SitePlugin(
 object RepositoryManager {
     const val ONLINE_PLUGINS_FOLDER = "Extensions"
     val PREBUILT_REPOSITORIES: Array<RepositoryData> by lazy {
-        getKey("PREBUILT_REPOSITORIES") ?: emptyArray()
+        AcraApplication.getKey<Array<RepositoryData>>("PREBUILT_REPOSITORIES") ?: emptyArray()
     }
     private val GH_REGEX = Regex("^https://raw.githubusercontent.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/(.*)$")
 
     /* Convert raw.githubusercontent.com urls to cdn.jsdelivr.net if enabled in settings */
     fun convertRawGitUrl(url: String): String {
-        if (getKey<Boolean>(context!!.getString(R.string.jsdelivr_proxy_key)) != true) return url
+        if (AcraApplication.getKey<Boolean>(AcraApplication.context?.getString(R.string.jsdelivr_proxy_key)) != true) return url
         val match = GH_REGEX.find(url) ?: return url
         val (user, repo, rest) = match.destructured
         return "https://cdn.jsdelivr.net/gh/$user/$repo@$rest"
@@ -91,15 +89,24 @@ object RepositoryManager {
             fixedUrl.replace("^(cloudstreamrepo://)|(https://cs\\.repo/\\??)".toRegex(), "").let {
                 return@let if (!it.contains("^https?://".toRegex()))
                     "https://${it}"
-                else fixedUrl
+                else it // Logic fix: Return 'it' not 'fixedUrl'
             }
         } else if (fixedUrl.matches("^[a-zA-Z0-9!_-]+$".toRegex())) {
             suspendSafeApiCall {
-                app.get("https://cutt.ly/${fixedUrl}", allowRedirects = false).let { it2 ->
-                    it2.headers["Location"]?.let { url ->
-                        if (url.startsWith("https://cutt.ly/404")) return@suspendSafeApiCall null
-                        if (url.removeSuffix("/") == "https://cutt.ly") return@suspendSafeApiCall null
-                        return@suspendSafeApiCall url
+                app.get("https://cutt.ly/${fixedUrl}", allowRedirects = false).let { response ->
+                    // Ensure the lambda for suspendSafeApiCall explicitly returns String?
+                    // Explicitly handle the Location header, ensuring it's a String.
+                    val locationHeaderValue = response.headers["Location"]
+
+                    if (locationHeaderValue is String) {
+                        // Now we are sure locationHeaderValue is a String.
+                        if (locationHeaderValue.startsWith("https://cutt.ly/404")) return@suspendSafeApiCall null
+                        if (locationHeaderValue.removeSuffix("/") == "https://cutt.ly") return@suspendSafeApiCall null
+                        return@suspendSafeApiCall locationHeaderValue
+                    } else {
+                        // If Location header is null, or not a String (less likely with Ktor but defensive),
+                        // treat as no valid redirect found.
+                        return@suspendSafeApiCall null
                     }
                 }
             }
@@ -158,7 +165,7 @@ object RepositoryManager {
     }
 
     fun getRepositories(): Array<RepositoryData> {
-        return getKey(REPOSITORIES_KEY) ?: emptyArray()
+        return AcraApplication.getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()
     }
 
     // Don't want to read before we write in another thread
@@ -167,7 +174,7 @@ object RepositoryManager {
         repoLock.withLock {
             val currentRepos = getRepositories()
             // No duplicates
-            setKey(REPOSITORIES_KEY, (currentRepos + repository).distinctBy { it.url })
+            AcraApplication.setKey<Array<RepositoryData>>(REPOSITORIES_KEY, (currentRepos + repository).distinctBy { it.url }.toTypedArray())
         }
     }
 
@@ -178,10 +185,10 @@ object RepositoryManager {
         val extensionsDir = File(context.filesDir, ONLINE_PLUGINS_FOLDER)
 
         repoLock.withLock {
-            val currentRepos = getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()
+            val currentRepos = AcraApplication.getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()
             // No duplicates
             val newRepos = currentRepos.filter { it.url != repository.url }
-            setKey(REPOSITORIES_KEY, newRepos)
+            AcraApplication.setKey<Array<RepositoryData>>(REPOSITORIES_KEY, newRepos.toTypedArray())
         }
 
         val file = File(

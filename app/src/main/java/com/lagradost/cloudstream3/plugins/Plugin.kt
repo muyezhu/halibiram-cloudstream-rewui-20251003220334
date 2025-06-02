@@ -5,6 +5,10 @@ import android.content.res.Resources
 import android.util.Log
 import com.lagradost.cloudstream3.actions.VideoClickAction
 import com.lagradost.cloudstream3.actions.VideoClickActionHolder
+// Import BasePlugin from the library module
+import com.lagradost.cloudstream3.plugins.BasePlugin
+// Import PLUGIN_TAG from the library module
+import com.lagradost.cloudstream3.plugins.PLUGIN_TAG
 import kotlin.Throws
 
 

@@ -165,7 +165,7 @@ class ApkInstaller(private val service: PackageInstallerService) {
                 addAction(INSTALL_ACTION)
             }
             Log.d(TAG, "Registering install action event receiver")
-            context?.registerBroadcastReceiver(installActionReceiver, intentFilter)
+            context?.get()?.registerReceiver(installActionReceiver, intentFilter) // Use .get()
             isReceiverRegistered = true
         }
     }
@@ -174,7 +174,7 @@ class ApkInstaller(private val service: PackageInstallerService) {
         if (isReceiverRegistered) {
             Log.d(TAG, "Unregistering install action event receiver")
             try {
-                context?.unregisterReceiver(installActionReceiver)
+                context?.get()?.unregisterReceiver(installActionReceiver) // Use .get()
             } catch (e: Exception) {
                 logError(e)
             }

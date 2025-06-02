@@ -549,7 +549,6 @@
     </style>
 
     <style name="CustomPreferenceThemeOverlay" parent="@style/PreferenceThemeOverlay">
-        <item name="android:layout">@layout/settings_title_top</item>
     </style>
 
     <style name="SettingsItem">
@@ -924,7 +923,7 @@
         <item name="castBackground">@color/transparent
         </item> <!--CHECK bitDarkerGrayBackground darkBackground-->
         <item name="castProgressBarColor">?attr/colorPrimary</item>
-        <item name="castStopButtonDrawable">@drawable/cast_ic_mini_controller_stop</item>'
+        <item name="castStopButtonDrawable">@drawable/cast_ic_mini_controller_stop</item>'''
         <item name="castLargeStopButtonDrawable">@drawable/cast_ic_mini_controller_stop_large</item>
         <item name="castSkipPreviousButtonDrawable">@drawable/cast_ic_mini_controller_skip_prev
         </item>

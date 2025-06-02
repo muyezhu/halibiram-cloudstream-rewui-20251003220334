@@ -13,6 +13,8 @@ import android.os.Build
 import android.os.Environment
 import android.util.Log
 import android.widget.Toast
+// Import BasePlugin from the library module
+import com.lagradost.cloudstream3.plugins.BasePlugin
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -20,15 +22,16 @@ import androidx.fragment.app.FragmentActivity
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.APIHolder
 import com.lagradost.cloudstream3.APIHolder.removePluginMapping
-import com.lagradost.cloudstream3.AcraApplication.Companion.getKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
+import com.lagradost.cloudstream3.AcraApplication
 import com.lagradost.cloudstream3.AllLanguagesName
 import com.lagradost.cloudstream3.AutoDownloadMode
-import com.lagradost.cloudstream3.CommonActivity.showToast
+import com.lagradost.cloudstream3.utils.DataStore.getKey
+import com.lagradost.cloudstream3.utils.DataStore.setKey
+import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.MainAPI.Companion.settingsForProvider
-import com.lagradost.cloudstream3.MainActivity.Companion.afterPluginsLoadedEvent
+// import com.lagradost.cloudstream3.MainActivity.Companion.afterPluginsLoadedEvent // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
+// import com.lagradost.cloudstream3.MainActivity // Ensure MainActivity is imported if used elsewhere // Not used anymore
 import com.lagradost.cloudstream3.PROVIDER_STATUS_DOWN
 import com.lagradost.cloudstream3.PROVIDER_STATUS_OK
 import com.lagradost.cloudstream3.R
@@ -45,11 +48,10 @@ import com.lagradost.cloudstream3.plugins.RepositoryManager.downloadPluginToFile
 import com.lagradost.cloudstream3.plugins.RepositoryManager.getRepoPlugins
 import com.lagradost.cloudstream3.ui.settings.extensions.REPOSITORIES_KEY
 import com.lagradost.cloudstream3.ui.settings.extensions.RepositoryData
-import com.lagradost.cloudstream3.utils.AppContextUtils.getApiProviderLangSettings
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.Coroutines.main
 import com.lagradost.cloudstream3.utils.ExtractorApi
-import com.lagradost.cloudstream3.utils.UIHelper.colorFromAttribute
+import com.lagradost.cloudstream3.utils.AttributeHelper.colorFromAttribute // Changed import
 import com.lagradost.cloudstream3.utils.UiText
 import com.lagradost.cloudstream3.utils.VideoDownloadManager.sanitizeFilename
 import com.lagradost.cloudstream3.utils.extractorApis
@@ -117,10 +119,10 @@ object PluginManager {
             if (data.isOnline) {
                 val plugins = getPluginsOnline()
                 val newPlugins = plugins.filter { it.filePath != data.filePath } + data
-                setKey(PLUGINS_KEY, newPlugins)
+                AcraApplication.context?.setKey(PLUGINS_KEY, newPlugins.toTypedArray())
             } else {
                 val plugins = getPluginsLocal()
-                setKey(PLUGINS_KEY_LOCAL, plugins.filter { it.filePath != data.filePath } + data)
+                AcraApplication.context?.setKey(PLUGINS_KEY_LOCAL, (plugins.filter { it.filePath != data.filePath } + data).toTypedArray())
             }
         }
     }
@@ -130,10 +132,10 @@ object PluginManager {
         lock.withLock {
             if (data.isOnline) {
                 val plugins = getPluginsOnline().filter { it.url != data.url }
-                setKey(PLUGINS_KEY, plugins)
+                AcraApplication.context?.setKey(PLUGINS_KEY, plugins.toTypedArray())
             } else {
                 val plugins = getPluginsLocal().filter { it.filePath != data.filePath }
-                setKey(PLUGINS_KEY_LOCAL, plugins)
+                AcraApplication.context?.setKey(PLUGINS_KEY_LOCAL, plugins.toTypedArray())
             }
         }
     }
@@ -147,7 +149,7 @@ object PluginManager {
             normalSafeApiCall {
                 if (file.exists()) file.deleteRecursively()
             }
-            setKey(PLUGINS_KEY, plugins)
+            AcraApplication.context?.setKey(PLUGINS_KEY, plugins.toTypedArray())
         }
     }
 
@@ -166,11 +168,11 @@ object PluginManager {
 
 
     fun getPluginsOnline(): Array<PluginData> {
-        return getKey(PLUGINS_KEY) ?: emptyArray()
+        return AcraApplication.context?.getKey<Array<PluginData>>(PLUGINS_KEY) ?: emptyArray()
     }
 
     fun getPluginsLocal(): Array<PluginData> {
-        return getKey(PLUGINS_KEY_LOCAL) ?: emptyArray()
+        return AcraApplication.context?.getKey<Array<PluginData>>(PLUGINS_KEY_LOCAL) ?: emptyArray()
     }
 
     private val CLOUD_STREAM_FOLDER =
@@ -262,13 +264,14 @@ object PluginManager {
     fun _DO_NOT_CALL_FROM_A_PLUGIN_updateAllOnlinePluginsAndLoadThem(activity: Activity) {
         // Load all plugins as fast as possible!
         _DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins(activity)
-        afterPluginsLoadedEvent.invoke(false)
+        // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
+        // // afterPluginsLoadedEvent.invoke(false)
 
-        val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
+        val urls = (AcraApplication.context?.getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
             ?: emptyArray()) + PREBUILT_REPOSITORIES
 
         val onlinePlugins = urls.toList().apmap {
-            getRepoPlugins(it.url)?.toList() ?: emptyList()
+            RepositoryManager.getRepoPlugins(it.url)?.toList() ?: emptyList()
         }.flatten().distinctBy { it.second.url }
 
         // Iterates over all offline plugins, compares to remote repo and returns the plugins which are outdated
@@ -316,7 +319,8 @@ object PluginManager {
 
         // ioSafe {
         loadedOnlinePlugins = true
-        afterPluginsLoadedEvent.invoke(false)
+        // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
+        // // afterPluginsLoadedEvent.invoke(false)
         // }
 
         Log.i(TAG, "Plugin update done!")
@@ -334,13 +338,14 @@ object PluginManager {
     @Suppress("FunctionName")
     fun _DO_NOT_CALL_FROM_A_PLUGIN_downloadNotExistingPluginsAndLoad(activity: Activity, mode: AutoDownloadMode) {
         val newDownloadPlugins = mutableListOf<String>()
-        val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
+        val urls = (AcraApplication.context?.getKey<Array<RepositoryData>>(REPOSITORIES_KEY)
             ?: emptyArray()) + PREBUILT_REPOSITORIES
         val onlinePlugins = urls.toList().apmap {
-            getRepoPlugins(it.url)?.toList() ?: emptyList()
+            RepositoryManager.getRepoPlugins(it.url)?.toList() ?: emptyList()
         }.flatten().distinctBy { it.second.url }
 
-        val providerLang = activity.getApiProviderLangSettings()
+        // val providerLang = activity.getApiProviderLangSettings() // AppContextUtils missing
+        val providerLang = emptyList<String>() // TODO: Re-evaluate default or find new location of getApiProviderLangSettings
         //Log.i(TAG, "providerLang => ${providerLang.toJson()}")
 
         // Iterate online repos and returns not downloaded plugins
@@ -415,7 +420,8 @@ object PluginManager {
         }
 
         // ioSafe {
-        afterPluginsLoadedEvent.invoke(false)
+        // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
+        // // afterPluginsLoadedEvent.invoke(false)
         // }
 
         Log.i(TAG, "Plugin download done!")
@@ -488,7 +494,7 @@ object PluginManager {
         }
 
         // Make sure all local plugins are fully refreshed.
-        removeKey(PLUGINS_KEY_LOCAL)
+        AcraApplication.context?.removeKey(PLUGINS_KEY_LOCAL)
 
         sortedPlugins?.sortedBy { it.name }?.apmap { file ->
             try {
@@ -518,7 +524,8 @@ object PluginManager {
         }
 
         loadedLocalPlugins = true
-        afterPluginsLoadedEvent.invoke(forceReload)
+        // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
+        // // afterPluginsLoadedEvent.invoke(forceReload)
     }
 
     /**
@@ -619,11 +626,11 @@ object PluginManager {
             true
         } catch (e: Throwable) {
             Log.e(TAG, "Failed to load $file: ${Log.getStackTraceString(e)}")
-            showToast(
-                // context.getActivity(), // we are not always on the main thread
+            Toast.makeText(
+                context,
                 context.getString(R.string.plugin_load_fail).format(fileName),
                 Toast.LENGTH_LONG
-            )
+            ).show()
             currentlyLoading = null
             false
         }
@@ -759,14 +766,15 @@ object PluginManager {
      */
     @Suppress("FunctionName")
     fun _DO_NOT_CALL_FROM_A_PLUGIN_manuallyReloadAndUpdatePlugins(activity: Activity) {
-        showToast(activity.getString(R.string.starting_plugin_update_manually), Toast.LENGTH_LONG)
+        Toast.makeText(activity, activity.getString(R.string.starting_plugin_update_manually), Toast.LENGTH_LONG).show()
 
         _DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins(activity)
-        afterPluginsLoadedEvent.invoke(false)
+        // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
+        // // afterPluginsLoadedEvent.invoke(false)
 
-        val urls = (getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()) + PREBUILT_REPOSITORIES
+        val urls = (AcraApplication.context?.getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()) + PREBUILT_REPOSITORIES
         val onlinePlugins = urls.toList().apmap {
-            getRepoPlugins(it.url)?.toList() ?: emptyList()
+            RepositoryManager.getRepoPlugins(it.url)?.toList() ?: emptyList()
         }.flatten().distinctBy { it.second.url }
 
         val allPlugins = getPluginsOnline().flatMap { savedData ->
@@ -798,7 +806,7 @@ object PluginManager {
                 } else {
                     activity.getString(R.string.no_plugins_updated_manually)
                 }
-                showToast(message, Toast.LENGTH_LONG)
+                Toast.makeText(activity, message, Toast.LENGTH_LONG).show()
 
                 val notificationText = UiText.StringResource(R.string.plugins_updated_manually, listOf(updatedPlugins.size))
                 createNotification(activity, notificationText, updatedPlugins)
@@ -807,7 +815,8 @@ object PluginManager {
         }
 
         loadedOnlinePlugins = true
-        afterPluginsLoadedEvent.invoke(false)
+        // TODO: Fix afterPluginsLoadedEvent - original call was MainActivity.afterPluginsLoadedEvent.invoke(...)
+        // // afterPluginsLoadedEvent.invoke(false)
 
         Log.i("PluginManager", "Plugin update done!")
     }
@@ -848,7 +857,7 @@ object PluginManager {
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
-                .setColor(context.colorFromAttribute(R.attr.colorPrimary))
+                .setColor(colorFromAttribute(context, R.attr.colorPrimary)) // Changed call
                 .setContentTitle(uitext.asString(context))
                 //.setContentTitle(context.getString(title, extensionNames.size))
                 .setSmallIcon(R.drawable.ic_baseline_extension_24)

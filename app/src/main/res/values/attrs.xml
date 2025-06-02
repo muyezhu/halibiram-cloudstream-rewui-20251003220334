@@ -67,4 +67,6 @@
         <attr name="white" format="color" />
         <attr name="black" format="color" />
     </declare-styleable>
+
+    <integer name="config_navAnimTime">300</integer>
 </resources>

@@ -7,13 +7,24 @@ import android.net.Uri
 import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.compose.material3.AlertDialog as ComposeAlertDialog // Alias to avoid conflict
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.preference.PreferenceManager
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.*
-import com.lagradost.cloudstream3.CommonActivity.showToast
+import com.lagradost.cloudstream3.MainActivity.Companion.deleteFileOnExit
 import com.lagradost.cloudstream3.mvvm.logError
+import com.lagradost.cloudstream3.services.PackageInstallerService
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import kotlinx.coroutines.sync.Mutex
@@ -22,10 +33,6 @@ import okio.BufferedSink
 import okio.buffer
 import okio.sink
 import java.io.File
-import android.text.TextUtils
-import com.lagradost.cloudstream3.MainActivity.Companion.deleteFileOnExit
-import com.lagradost.cloudstream3.services.PackageInstallerService
-import com.lagradost.cloudstream3.utils.AppContextUtils.setDefaultFocus
 import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
@@ -33,6 +40,8 @@ import java.io.InputStreamReader
 
 class InAppUpdater {
     companion object {
+        // Key for SharedPreferences
+        private const val SKIP_UPDATE_KEY = "skip_update_node_id"
         private const val GITHUB_USER_NAME = "recloudstream"
         private const val GITHUB_REPO = "cloudstream"
 
@@ -270,104 +279,37 @@ class InAppUpdater {
                         update.updateURL != null) {
 
                     // Check if update should be skipped
-                    val updateNodeId =
-                        settingsManager.getString(getString(R.string.skip_update_key), "")
+                    val updateNodeIdPref =
+                        settingsManager.getString(SKIP_UPDATE_KEY, "") // Use defined const
 
                     // Skips the update if its an automatic update and the update is skipped
                     // This allows updating manually
-                    if (update.updateNodeId.equals(updateNodeId) && checkAutoUpdate) {
+                    if (update.updateNodeId.equals(updateNodeIdPref) && checkAutoUpdate) {
                         return false
                     }
 
-                    runOnUiThread {
-                        try {
-                            val currentVersion = packageName?.let {
-                                packageManager.getPackageInfo(
-                                    it,
-                                    0
+                    // We need a way to show a Composable dialog from an Activity context.
+                    // One way is to create a DialogFragment that hosts a ComposeView.
+                    // Another is to add a ComposeView directly to the activity's window.
+                    // For simplicity in this refactor, we'll try to use a standard Dialog
+                    // and set its content to a ComposeView.
+
+                    val activity = this // Keep reference to activity
+
+                    activity.runOnUiThread {
+                        val dialog = android.app.Dialog(activity)
+                        dialog.setContentView(ComposeView(activity).apply {
+                            setContent {
+                                UpdateDialog(
+                                    activity = activity,
+                                    updateInfo = update,
+                                    settingsManager = settingsManager,
+                                    checkAutoUpdate = checkAutoUpdate,
+                                    onDismiss = { dialog.dismiss() }
                                 )
                             }
-
-                            val builder: AlertDialog.Builder = AlertDialog.Builder(this)
-                            builder.setTitle(
-                                getString(R.string.new_update_format).format(
-                                    currentVersion?.versionName,
-                                    update.updateVersion
-                                )
-                            )
-
-                            val logRegex = Regex("\\[(.*?)\\]\\((.*?)\\)")
-                            val sanitizedChangelog = update.changelog?.replace(logRegex) { matchResult ->
-                                matchResult.groupValues[1]
-                            } // Sanitized because it looks cluttered
-
-                            builder.setMessage(sanitizedChangelog)
-
-                            val context = this
-                            builder.apply {
-                                setPositiveButton(R.string.update) { _, _ ->
-                                    // Forcefully start any delayed installations
-                                    if (ApkInstaller.delayedInstaller?.startInstallation() == true) return@setPositiveButton
-
-                                    showToast(R.string.download_started, Toast.LENGTH_LONG)
-
-                                    // Check if the setting hasn't been changed
-                                    if (settingsManager.getInt(
-                                            getString(R.string.apk_installer_key),
-                                            -1
-                                        ) == -1
-                                    ) {
-                                        if (isMiUi()) // Set to legacy if using miui
-                                            settingsManager.edit()
-                                                .putInt(getString(R.string.apk_installer_key), 1)
-                                                .apply()
-                                    }
-
-                                    val currentInstaller =
-                                        settingsManager.getInt(
-                                            getString(R.string.apk_installer_key),
-                                            0
-                                        )
-
-                                    when (currentInstaller) {
-                                        // New method
-                                        0 -> {
-                                            val intent = PackageInstallerService.Companion.getIntent(
-                                                context,
-                                                update.updateURL
-                                            )
-                                            ContextCompat.startForegroundService(context, intent)
-                                        }
-                                        // Legacy
-                                        1 -> {
-                                            ioSafe {
-                                                if (!downloadUpdate(update.updateURL))
-                                                    runOnUiThread {
-                                                        showToast(
-                                                            R.string.download_failed,
-                                                            Toast.LENGTH_LONG
-                                                        )
-                                                    }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                setNegativeButton(R.string.cancel) { _, _ -> }
-
-                                if (checkAutoUpdate) {
-                                    setNeutralButton(R.string.skip_update) { _, _ ->
-                                        settingsManager.edit().putString(
-                                            getString(R.string.skip_update_key),
-                                            update.updateNodeId ?: ""
-                                        ).apply()
-                                    }
-                                }
-                            }
-                            builder.show().setDefaultFocus()
-                        } catch (e: Exception) {
-                            logError(e)
-                        }
+                        })
+                        dialog.show()
                     }
                     return true
                 }

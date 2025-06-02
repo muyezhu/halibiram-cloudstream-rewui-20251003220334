@@ -11,26 +11,30 @@ import com.lagradost.cloudstream3.AcraApplication.Companion.getKeys
 import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey
 import com.lagradost.cloudstream3.AcraApplication.Companion.removeKeys
 import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
-import com.lagradost.cloudstream3.CommonActivity.showToast
-import com.lagradost.cloudstream3.DubStatus
-import com.lagradost.cloudstream3.EpisodeResponse
+import android.widget.Toast // Added for showToast
+// Attempting to import from com.lagradost.api (library module)
+import com.lagradost.api.DubStatus
+import com.lagradost.api.EpisodeResponse
 import com.lagradost.cloudstream3.MainActivity
 import com.lagradost.cloudstream3.R
-import com.lagradost.cloudstream3.SearchQuality
-import com.lagradost.cloudstream3.SearchResponse
-import com.lagradost.cloudstream3.TvType
+import com.lagradost.api.SearchQuality
+import com.lagradost.api.SearchResponse
+import com.lagradost.api.TvType
 import com.lagradost.cloudstream3.syncproviders.AccountManager
 import com.lagradost.cloudstream3.syncproviders.SyncAPI
 import com.lagradost.cloudstream3.ui.WatchType
+import com.lagradost.cloudstream3.ui.SyncWatchType
 import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.ui.result.EpisodeSortType
 import com.lagradost.cloudstream3.ui.result.VideoWatchState
-import com.lagradost.cloudstream3.utils.AppContextUtils.filterProviderByPreferredMedia
+import com.lagradost.cloudstream3.utils.VideoDownloadHelper
+import com.lagradost.cloudstream3.utils.UiImage
 import java.util.Calendar
 import java.util.Date
 import java.util.GregorianCalendar
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty
+import kotlin.reflect.jvm.java
 
 const val VIDEO_POS_DUR = "video_pos_dur"
 const val VIDEO_WATCH_STATE = "video_watch_state"
@@ -61,9 +65,9 @@ class UserPreferenceDelegate<T : Any>(
         t: T?
     ) {
         if (t == null) {
-            removeKey(realKey)
+            removeKey(realKey) // Direct call due to import
         } else {
-            AcraApplication.setKeyClass(realKey, t)
+            AcraApplication.setKeyClass(realKey, t) // AcraApplication.is correct as setKeyClass is not individually imported
         }
     }
 }
@@ -96,8 +100,10 @@ object DataStoreHelper {
     var searchPreferenceProviders : List<String>
         get() {
             val ret = searchPreferenceProvidersStrings
-            return ret.ifEmpty {
-                context?.filterProviderByPreferredMedia()?.map { it.name } ?: emptyList()
+            return if (ret.isNotEmpty()) ret else {
+                // TODO: Re-implement logic for default providers if necessary,
+                // as AppContextUtils.filterProviderByPreferredMedia is unavailable.
+                emptyList()
             }
         } set(value) {
             searchPreferenceProvidersStrings = value
@@ -129,6 +135,15 @@ object DataStoreHelper {
             _resultsSortingMode = value.ordinal
         }
 
+    enum class AppTheme {
+        LightTheme,
+        DarkTheme,
+        SystemDefault
+    }
+
+    var appTheme: AppTheme by UserPreferenceDelegate("app_theme", AppTheme.SystemDefault)
+    var dynamicColorEnabled: Boolean by UserPreferenceDelegate("dynamic_color_enabled", true)
+
     data class Account(
         @JsonProperty("keyIndex")
         val keyIndex: Int,
@@ -154,13 +169,13 @@ object DataStoreHelper {
      * Setting this does not automatically reload the homepage.
      */
     var currentHomePage: String?
-        get() = getKey("$currentAccount/$USER_SELECTED_HOMEPAGE_API")
+        get() = getKey<String?>("$currentAccount/$USER_SELECTED_HOMEPAGE_API") // Direct call + Type Arg
         set(value) {
             val key = "$currentAccount/$USER_SELECTED_HOMEPAGE_API"
             if (value == null) {
-                removeKey(key)
+                removeKey(key) // Direct call
             } else {
-                setKey(key, value)
+                setKey(key, value) // Direct call
             }
         }
 
@@ -168,7 +183,8 @@ object DataStoreHelper {
         val homepage = currentHomePage
 
         selectedKeyIndex = account.keyIndex
-        showToast(context?.getString(R.string.logged_account, account.name) ?: account.name)
+        // val message = context?.get()?.getString(R.string.logged_account, account.name) ?: account.name // Direct context
+        // context?.get()?.let { Toast.makeText(it, message, Toast.LENGTH_SHORT).show() } // Direct context
         MainActivity.bookmarksUpdatedEvent(true)
         MainActivity.reloadLibraryEvent(true)
         val oldAccount = accounts.find { it.keyIndex == account.keyIndex }
@@ -361,40 +377,40 @@ object DataStoreHelper {
 
     fun getAllWatchStateIds(): List<Int>? {
         val folder = "$currentAccount/$RESULT_WATCH_STATE"
-        return getKeys(folder)?.mapNotNull {
+        return getKeys(folder)?.mapNotNull { // Direct call
             it.removePrefix("$folder/").toIntOrNull()
         }
     }
 
     fun deleteAllResumeStateIds() {
         val folder = "$currentAccount/$RESULT_RESUME_WATCHING"
-        removeKeys(folder)
+        removeKeys(folder) // Direct call
     }
 
     fun deleteBookmarkedData(id: Int?) {
         if (id == null) return
         AccountManager.localListApi.requireLibraryRefresh = true
-        removeKey("$currentAccount/$RESULT_WATCH_STATE", id.toString())
-        removeKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString())
+        removeKey("$currentAccount/$RESULT_WATCH_STATE", id.toString()) // Direct call
+        removeKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString()) // Direct call
     }
 
     fun getAllResumeStateIds(): List<Int>? {
         val folder = "$currentAccount/$RESULT_RESUME_WATCHING"
-        return getKeys(folder)?.mapNotNull {
+        return getKeys(folder)?.mapNotNull { // Direct call
             it.removePrefix("$folder/").toIntOrNull()
         }
     }
 
     private fun getAllResumeStateIdsOld(): List<Int>? {
         val folder = "$currentAccount/$RESULT_RESUME_WATCHING_OLD"
-        return getKeys(folder)?.mapNotNull {
+        return getKeys(folder)?.mapNotNull { // Direct call
             it.removePrefix("$folder/").toIntOrNull()
         }
     }
 
     fun migrateResumeWatching() {
-        // if (getKey(RESULT_RESUME_WATCHING_HAS_MIGRATED, false) != true) {
-        setKey(RESULT_RESUME_WATCHING_HAS_MIGRATED, true)
+        // if (getKey<Boolean>(RESULT_RESUME_WATCHING_HAS_MIGRATED, false) != true) { // Direct call + Type Arg
+        setKey(RESULT_RESUME_WATCHING_HAS_MIGRATED, true) // Direct call
         getAllResumeStateIdsOld()?.forEach { id ->
             getLastWatchedOld(id)?.let {
                 setLastWatched(
@@ -420,7 +436,7 @@ object DataStoreHelper {
         updateTime: Long? = null,
     ) {
         if (parentId == null) return
-        setKey(
+        setKey( // Direct call
             "$currentAccount/$RESULT_RESUME_WATCHING",
             parentId.toString(),
             VideoDownloadHelper.ResumeWatching(
@@ -436,17 +452,17 @@ object DataStoreHelper {
 
     private fun removeLastWatchedOld(parentId: Int?) {
         if (parentId == null) return
-        removeKey("$currentAccount/$RESULT_RESUME_WATCHING_OLD", parentId.toString())
+        removeKey("$currentAccount/$RESULT_RESUME_WATCHING_OLD", parentId.toString()) // Direct call
     }
 
     fun removeLastWatched(parentId: Int?) {
         if (parentId == null) return
-        removeKey("$currentAccount/$RESULT_RESUME_WATCHING", parentId.toString())
+        removeKey("$currentAccount/$RESULT_RESUME_WATCHING", parentId.toString()) // Direct call
     }
 
     fun getLastWatched(id: Int?): VideoDownloadHelper.ResumeWatching? {
         if (id == null) return null
-        return getKey(
+        return getKey<VideoDownloadHelper.ResumeWatching>( // Direct call + Type Arg
             "$currentAccount/$RESULT_RESUME_WATCHING",
             id.toString(),
         )
@@ -454,7 +470,7 @@ object DataStoreHelper {
 
     private fun getLastWatchedOld(id: Int?): VideoDownloadHelper.ResumeWatching? {
         if (id == null) return null
-        return getKey(
+        return getKey<VideoDownloadHelper.ResumeWatching>( // Direct call + Type Arg
             "$currentAccount/$RESULT_RESUME_WATCHING_OLD",
             id.toString(),
         )
@@ -462,31 +478,31 @@ object DataStoreHelper {
 
     fun setBookmarkedData(id: Int?, data: BookmarkedData) {
         if (id == null) return
-        setKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString(), data)
+        setKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString(), data) // Direct call
         AccountManager.localListApi.requireLibraryRefresh = true
     }
 
     fun getBookmarkedData(id: Int?): BookmarkedData? {
         if (id == null) return null
-        return getKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString())
+        return getKey<BookmarkedData>("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString()) // Direct call + Type Arg
     }
 
     fun getAllBookmarkedData(): List<BookmarkedData> {
-        return getKeys("$currentAccount/$RESULT_WATCH_STATE_DATA")?.mapNotNull {
-            getKey(it)
+        return getKeys("$currentAccount/$RESULT_WATCH_STATE_DATA")?.mapNotNull { // Direct call
+            getKey<BookmarkedData>(it) // Direct call + Type Arg
         } ?: emptyList()
     }
 
     fun getAllSubscriptions(): List<SubscribedData> {
-        return getKeys("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA")?.mapNotNull {
-            getKey(it)
+        return getKeys("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA")?.mapNotNull { // Direct call
+            getKey<SubscribedData>(it) // Direct call + Type Arg
         } ?: emptyList()
     }
 
     fun removeSubscribedData(id: Int?) {
         if (id == null) return
         AccountManager.localListApi.requireLibraryRefresh = true
-        removeKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString())
+        removeKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString()) // Direct call
     }
 
     /**
@@ -498,57 +514,57 @@ object DataStoreHelper {
             latestUpdatedTime = unixTimeMS,
             lastSeenEpisodeCount = episodeResponse.getLatestEpisodes()
         )
-        setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), newData)
+        setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), newData) // Direct call
     }
 
     fun setSubscribedData(id: Int?, data: SubscribedData) {
         if (id == null) return
-        setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), data)
+        setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), data) // Direct call
         AccountManager.localListApi.requireLibraryRefresh = true
     }
 
     fun getSubscribedData(id: Int?): SubscribedData? {
         if (id == null) return null
-        return getKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString())
+        return getKey<SubscribedData>("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString()) // Direct call + Type Arg
     }
 
     fun getAllFavorites(): List<FavoritesData> {
-        return getKeys("$currentAccount/$RESULT_FAVORITES_STATE_DATA")?.mapNotNull {
-            getKey(it)
+        return getKeys("$currentAccount/$RESULT_FAVORITES_STATE_DATA")?.mapNotNull { // Direct call
+            getKey<FavoritesData>(it) // Direct call + Type Arg
         } ?: emptyList()
     }
 
     fun removeFavoritesData(id: Int?) {
         if (id == null) return
         AccountManager.localListApi.requireLibraryRefresh = true
-        removeKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString())
+        removeKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString()) // Direct call
     }
 
     fun setFavoritesData(id: Int?, data: FavoritesData) {
         if (id == null) return
-        setKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString(), data)
+        setKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString(), data) // Direct call
         AccountManager.localListApi.requireLibraryRefresh = true
     }
 
     fun getFavoritesData(id: Int?): FavoritesData? {
         if (id == null) return null
-        return getKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString())
+        return getKey<FavoritesData>("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString()) // Direct call + Type Arg
     }
 
     fun setViewPos(id: Int?, pos: Long, dur: Long) {
         if (id == null) return
         if (dur < 30_000) return // too short
-        setKey("$currentAccount/$VIDEO_POS_DUR", id.toString(), PosDur(pos, dur))
+        setKey("$currentAccount/$VIDEO_POS_DUR", id.toString(), PosDur(pos, dur)) // Direct call
     }
 
     fun getViewPos(id: Int?): PosDur? {
         if (id == null) return null
-        return getKey("$currentAccount/$VIDEO_POS_DUR", id.toString(), null)
+        return getKey<PosDur>("$currentAccount/$VIDEO_POS_DUR", id.toString(), null) // Direct call + Type Arg
     }
 
     fun getVideoWatchState(id: Int?): VideoWatchState? {
         if (id == null) return null
-        return getKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), null)
+        return getKey<VideoWatchState>("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), null) // Direct call + Type Arg
     }
 
     fun setVideoWatchState(id: Int?, watchState: VideoWatchState) {
@@ -556,19 +572,19 @@ object DataStoreHelper {
 
         // None == No key
         if (watchState == VideoWatchState.None) {
-            removeKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString())
+            removeKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString()) // Direct call
         } else {
-            setKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), watchState)
+            setKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), watchState) // Direct call
         }
     }
 
     fun getDub(id: Int): DubStatus? {
         return DubStatus.values()
-            .getOrNull(getKey("$currentAccount/$RESULT_DUB", id.toString(), -1) ?: -1)
+            .getOrNull(getKey<Int>("$currentAccount/$RESULT_DUB", id.toString(), -1) ?: -1) // Direct call + Type Arg
     }
 
     fun setDub(id: Int, status: DubStatus) {
-        setKey("$currentAccount/$RESULT_DUB", id.toString(), status.ordinal)
+        setKey("$currentAccount/$RESULT_DUB", id.toString(), status.ordinal) // Direct call
     }
 
     fun setResultWatchState(id: Int?, status: Int) {
@@ -576,13 +592,13 @@ object DataStoreHelper {
         if (status == WatchType.NONE.internalId) {
             deleteBookmarkedData(id)
         } else {
-            setKey("$currentAccount/$RESULT_WATCH_STATE", id.toString(), status)
+            setKey("$currentAccount/$RESULT_WATCH_STATE", id.toString(), status) // Direct call
         }
     }
 
     fun getResultWatchState(id: Int): WatchType {
         return WatchType.fromInternalId(
-            getKey<Int>(
+            getKey<Int>( // Direct call + Type Arg
                 "$currentAccount/$RESULT_WATCH_STATE",
                 id.toString(),
                 null
@@ -591,28 +607,28 @@ object DataStoreHelper {
     }
 
     fun getResultSeason(id: Int): Int? {
-        return getKey("$currentAccount/$RESULT_SEASON", id.toString(), null)
+        return getKey<Int?>("$currentAccount/$RESULT_SEASON", id.toString(), null) // Direct call + Type Arg
     }
 
     fun setResultSeason(id: Int, value: Int?) {
-        setKey("$currentAccount/$RESULT_SEASON", id.toString(), value)
+        setKey("$currentAccount/$RESULT_SEASON", id.toString(), value) // Direct call
     }
 
     fun getResultEpisode(id: Int): Int? {
-        return getKey("$currentAccount/$RESULT_EPISODE", id.toString(), null)
+        return getKey<Int?>("$currentAccount/$RESULT_EPISODE", id.toString(), null) // Direct call + Type Arg
     }
 
     fun setResultEpisode(id: Int, value: Int?) {
-        setKey("$currentAccount/$RESULT_EPISODE", id.toString(), value)
+        setKey("$currentAccount/$RESULT_EPISODE", id.toString(), value) // Direct call
     }
 
     fun addSync(id: Int, idPrefix: String, url: String) {
-        setKey("${idPrefix}_sync", id.toString(), url)
+        setKey("${idPrefix}_sync", id.toString(), url) // Direct call
     }
 
     fun getSync(id: Int, idPrefixes: List<String>): List<String?> {
         return idPrefixes.map { idPrefix ->
-            getKey("${idPrefix}_sync", id.toString())
+            getKey<String?>("${idPrefix}_sync", id.toString()) // Direct call + Type Arg
         }
     }
 }

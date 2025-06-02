@@ -8,16 +8,29 @@ import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
 import com.lagradost.cloudstream3.ErrorLoadingException
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.TvType
-import com.lagradost.cloudstream3.app
+// Removed: import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.subtitles.AbstractSubApi
 import com.lagradost.cloudstream3.subtitles.AbstractSubtitleEntities
+import com.lagradost.cloudstream3.APIHolder.ktorClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.headers
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import com.lagradost.cloudstream3.utils.AppUtils.unixTimeMs // Added for unixTimeMs
 import com.lagradost.cloudstream3.syncproviders.AuthAPI
 import com.lagradost.cloudstream3.syncproviders.InAppAuthAPI
 import com.lagradost.cloudstream3.syncproviders.InAppAuthAPIManager
-import com.lagradost.cloudstream3.utils.AppUtils
-import okhttp3.Interceptor
-import okhttp3.Response
+import com.lagradost.cloudstream3.utils.AppUtils // Keep for tryParseJson
+
+// okhttp3.Interceptor and okhttp3.Response are no longer needed if not using OkHttp specific interceptors directly with Ktor
+// import okhttp3.Interceptor
+// import okhttp3.Response
 
 class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi {
     override val idPrefix = "opensubtitles"
@@ -33,29 +46,20 @@ class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi 
         const val HOST = "https://api.opensubtitles.com/api/v1"
         const val TAG = "OPENSUBS"
         const val COOLDOWN_DURATION: Long = 1000L * 30L // CoolDown if 429 error code in ms
-        var currentCoolDown: Long = 0L
+        var currentCoolDown: Long = 0L // Consider making this thread-safe if accessed concurrently
         var currentSession: SubtitleOAuthEntity? = null
     }
 
-    private val headerInterceptor = OpenSubtitleInterceptor()
-
-    /** Automatically adds required api headers */
-    private class OpenSubtitleInterceptor : Interceptor {
-        /** Required user agent! */
-        private val userAgent = "Cloudstream3 v0.2"
-        override fun intercept(chain: Interceptor.Chain): Response {
-            return chain.proceed(
-                chain.request().newBuilder()
-                    .removeHeader("user-agent")
-                    .addHeader("user-agent", userAgent)
-                    .addHeader("Api-Key", API_KEY)
-                    .build()
-            )
+    // Ktor specific headers can be added per-request or via a client feature
+    private fun applyOpenSubtitleHeaders(requestBuilder: io.ktor.client.request.HttpRequestBuilder) {
+        requestBuilder.headers {
+            append("User-Agent", "Cloudstream3 v0.2") // Ktor typically uses "User-Agent"
+            append("Api-Key", API_KEY)
         }
     }
 
     private fun canDoRequest(): Boolean {
-        return unixTimeMs > currentCoolDown
+        return unixTimeMs > currentCoolDown // unixTimeMs needs to be defined or imported
     }
 
     private fun throwIfCantDoRequest() {
@@ -65,18 +69,18 @@ class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi 
     }
 
     private fun throwGotTooManyRequests() {
-        currentCoolDown = unixTimeMs + COOLDOWN_DURATION
+        currentCoolDown = unixTimeMs + COOLDOWN_DURATION // unixTimeMs needs to be defined or imported
         throw ErrorLoadingException("Too many requests")
     }
 
     private fun getAuthKey(): SubtitleOAuthEntity? {
-        return getKey(accountId, OPEN_SUBTITLES_USER_KEY)
+        return getKey<SubtitleOAuthEntity>(accountId, OPEN_SUBTITLES_USER_KEY) // Added type argument
     }
 
     private fun setAuthKey(data: SubtitleOAuthEntity?) {
-        if (data == null) removeKey(accountId, OPEN_SUBTITLES_USER_KEY)
+        if (data == null) removeKey(accountId, OPEN_SUBTITLES_USER_KEY) // Direct call
         currentSession = data
-        setKey(accountId, OPEN_SUBTITLES_USER_KEY, data)
+        setKey(accountId, OPEN_SUBTITLES_USER_KEY, data) // Direct call
     }
 
     override fun loginInfo(): AuthAPI.LoginInfo? {
@@ -112,33 +116,27 @@ class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi 
     }
 
     private suspend fun initLogin(username: String, password: String): Boolean {
-        //Log.i(TAG, "DATA = [$username] [$password]")
-        val response = app.post(
-            url = "$HOST/login",
-            headers = mapOf(
-                "Content-Type" to "application/json",
-            ),
-            json = mapOf(
+        val response = ktorClient.post("$HOST/login") {
+            applyOpenSubtitleHeaders(this)
+            contentType(ContentType.Application.Json)
+            setBody(mapOf(
                 "username" to username,
                 "password" to password
-            ),
-            interceptor = headerInterceptor
-        )
-        //Log.i(TAG, "Responsecode = ${response.code}")
-        //Log.i(TAG, "Result => ${response.text}")
+            ))
+        }
 
-        if (response.isSuccessful) {
-            AppUtils.tryParseJson<OAuthToken>(response.text)?.let { token ->
+        if (response.status == HttpStatusCode.OK) {
+            val responseText = response.bodyAsText()
+            AppUtils.tryParseJson<OAuthToken>(responseText)?.let { token ->
                 setAuthKey(
                     SubtitleOAuthEntity(
                         user = username,
                         pass = password,
-                        accessToken = token.token ?: run {
-                            return false
-                        })
+                        accessToken = token.token ?: return false
+                    )
                 )
+                return true
             }
-            return true
         }
         return false
     }
@@ -195,28 +193,26 @@ class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi 
         val yearQuery = if (yearNum > 0) "&year=$yearNum" else ""
 
         val searchQueryUrl = when (imdbId > 0) {
-            //Use imdb_id to search if its valid
-            true -> "$HOST/subtitles?imdb_id=$imdbId&languages=${fixedLang}$yearQuery$epQuery$seasonQuery"
-            false -> "$HOST/subtitles?query=${queryText}&languages=${fixedLang}$yearQuery$epQuery$seasonQuery"
+            true -> "$HOST/subtitles?imdb_id=$imdbId&languages=$fixedLang$yearQuery$epQuery$seasonQuery"
+            false -> "$HOST/subtitles?query=$queryText&languages=$fixedLang$yearQuery$epQuery$seasonQuery"
         }
 
-        val req = app.get(
-            url = searchQueryUrl,
-            headers = mapOf(
-                Pair("Content-Type", "application/json")
-            ),
-            interceptor = headerInterceptor
-        )
-        Log.i(TAG, "Search Req => ${req.text}")
-        if (!req.isSuccessful) {
-            if (req.code == 429)
+        val response = ktorClient.get(searchQueryUrl) {
+            applyOpenSubtitleHeaders(this)
+            contentType(ContentType.Application.Json) // Usually not needed for GET, but doesn't hurt
+        }
+
+        Log.i(TAG, "Search Req => ${response.status} ${response.bodyAsText()}") // Log status and body
+        if (response.status != HttpStatusCode.OK) {
+            if (response.status == HttpStatusCode.TooManyRequests) { // 429
                 throwGotTooManyRequests()
+            }
             return null
         }
-
+        val responseText = response.bodyAsText()
         val results = mutableListOf<AbstractSubtitleEntities.SubtitleEntity>()
 
-        AppUtils.tryParseJson<Results>(req.text)?.let {
+        AppUtils.tryParseJson<Results>(responseText)?.let {
             it.data?.forEach { item ->
                 val attr = item.attributes ?: return@forEach
                 val featureDetails = attr.featDetails
@@ -263,33 +259,30 @@ class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi 
     */
     override suspend fun load(data: AbstractSubtitleEntities.SubtitleEntity): String? {
         throwIfCantDoRequest()
+        val accessToken = currentSession?.accessToken ?: throw ErrorLoadingException("No access token active in current session")
 
-        val req = app.post(
-            url = "$HOST/download",
-            headers = mapOf(
-                Pair(
-                    "Authorization",
-                    "Bearer ${currentSession?.accessToken ?: throw ErrorLoadingException("No access token active in current session")}"
-                ),
-                Pair("Content-Type", "application/json"),
-                Pair("Accept", "*/*")
-            ),
-            data = mapOf(
-                Pair("file_id", data.data)
-            ),
-            interceptor = headerInterceptor
-        )
-        Log.i(TAG, "Request result  => (${req.code}) ${req.text}")
-        //Log.i(TAG, "Request headers => ${req.headers}")
-        if (req.isSuccessful) {
-            AppUtils.tryParseJson<ResultDownloadLink>(req.text)?.let {
+        val response = ktorClient.post("$HOST/download") {
+            applyOpenSubtitleHeaders(this)
+            headers {
+                append("Authorization", "Bearer $accessToken")
+                // append("Accept", "*/*") // Ktor might handle Accept headers based on .body<Type>()
+            }
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("file_id" to data.data.toIntOrNull())) // file_id is likely an Int
+        }
+
+        Log.i(TAG, "Request result  => (${response.status}) ${response.bodyAsText()}")
+        if (response.status == HttpStatusCode.OK) {
+            val responseText = response.bodyAsText()
+            AppUtils.tryParseJson<ResultDownloadLink>(responseText)?.let {
                 val link = it.link ?: ""
                 Log.i(TAG, "Request load link => $link")
                 return link
             }
         } else {
-            if (req.code == 429)
+            if (response.status == HttpStatusCode.TooManyRequests) { // 429
                 throwGotTooManyRequests()
+            }
         }
         return null
     }

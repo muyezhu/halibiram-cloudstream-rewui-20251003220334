@@ -6,12 +6,15 @@ import androidx.preference.PreferenceManager
 import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.json.JsonMapper
 import com.fasterxml.jackson.module.kotlin.kotlinModule
-import com.lagradost.cloudstream3.AcraApplication.Companion.getKeyClass
-import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.setKeyClass
+// Removed direct AcraApplication imports from here to break cycle
+// import com.lagradost.cloudstream3.AcraApplication.Companion.getKeyClass
+// import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey
+// import com.lagradost.cloudstream3.AcraApplication.Companion.setKeyClass
+import com.lagradost.cloudstream3.AcraApplication // Only import AcraApplication itself for context access
 import com.lagradost.cloudstream3.mvvm.logError
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty
+import kotlin.reflect.jvm.java
 
 const val DOWNLOAD_HEADER_CACHE = "download_header_cache"
 
@@ -33,19 +36,33 @@ class PreferenceDelegate<T : Any>(
     // that ONLY this changes the key
     private var cache: T? = null
 
-    operator fun getValue(self: Any?, property: KProperty<*>) =
-        cache ?: getKeyClass(key, klass.java).also { newCache -> cache = newCache } ?: default
+    operator fun getValue(self: Any?, property: KProperty<*>): T {
+        // Check cache first
+        cache?.let { return it }
+
+        // If cache is null, try to load from DataStore using AcraApplication.context
+        val loadedValue = AcraApplication.context?.getKey(key, klass.java) as? T
+        if (loadedValue != null) {
+            cache = loadedValue
+            return loadedValue
+        }
+        // Return default if nothing found or context is null
+        return default
+    }
 
     operator fun setValue(
         self: Any?,
         property: KProperty<*>,
-        t: T?
+        t: T? // Value can be null to remove the key
     ) {
-        cache = t
-        if (t == null) {
-            removeKey(key)
-        } else {
-            setKeyClass(key, t)
+        cache = t // Update cache regardless of context availability for immediate consistency
+
+        AcraApplication.context?.let { ctx ->
+            if (t == null) {
+                ctx.removeKey(key) // Uses DataStore.Context.removeKey extension
+            } else {
+                ctx.setKey(key, t) // Uses DataStore.Context.setKey<T> extension
+            }
         }
     }
 }
@@ -158,11 +175,12 @@ object DataStore {
     }
 
     fun <T> Context.getKey(path: String, valueType: Class<T>): T? {
-        try {
+        return try {
             val json: String = getSharedPrefs().getString(path, null) ?: return null
-            return json.toKotlinObject(valueType)
+            mapper.readValue(json, valueType)
         } catch (e: Exception) {
-            return null
+            logError(e) // Log error
+            null
         }
     }
 
@@ -170,7 +188,10 @@ object DataStore {
         setKey(getFolderName(folder, path), value)
     }
 
-    inline fun <reified T : Any> String.toKotlinObject(): T {
+    // It's good practice to make these reified T: Any for non-nullable types,
+    // but if used with nullable, they should be reified T.
+    // Assuming T is intended to be Any (includes nullables for return types of getKey)
+    inline fun <reified T> String.toKotlinObject(): T {
         return mapper.readValue(this, T::class.java)
     }
 
@@ -179,24 +200,25 @@ object DataStore {
     }
 
     // GET KEY GIVEN PATH AND DEFAULT VALUE, NULL IF ERROR
-    inline fun <reified T : Any> Context.getKey(path: String, defVal: T?): T? {
-        try {
+    inline fun <reified T> Context.getKey(path: String, defVal: T?): T? {
+        return try {
             val json: String = getSharedPrefs().getString(path, null) ?: return defVal
-            return json.toKotlinObject()
+            json.toKotlinObject<T>() // Use reified version
         } catch (e: Exception) {
-            return null
+            logError(e) // Log error
+            defVal // Return defVal on error
         }
     }
 
-    inline fun <reified T : Any> Context.getKey(path: String): T? {
-        return getKey(path, null)
+    inline fun <reified T> Context.getKey(path: String): T? {
+        return getKey(path, null as T?) // Pass null with explicit T? type for defVal
     }
 
-    inline fun <reified T : Any> Context.getKey(folder: String, path: String): T? {
-        return getKey(getFolderName(folder, path), null)
+    inline fun <reified T> Context.getKey(folder: String, path: String): T? {
+        return getKey(getFolderName(folder, path), null as T?)
     }
 
-    inline fun <reified T : Any> Context.getKey(folder: String, path: String, defVal: T?): T? {
-        return getKey(getFolderName(folder, path), defVal) ?: defVal
+    inline fun <reified T> Context.getKey(folder: String, path: String, defVal: T?): T? {
+        return getKey(getFolderName(folder, path), defVal) // Removed redundant ?: defVal here as getKey already handles it
     }
 }

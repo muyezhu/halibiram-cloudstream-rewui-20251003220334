@@ -5,12 +5,14 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
-    id("com.android.application")
-    id("kotlin-android")
-    id("org.jetbrains.dokka")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.org.jetbrains.kotlin.plugin.compose)
+
+    id("com.google.gms.google-services")
 }
 
-val javaTarget = JvmTarget.fromTarget(libs.versions.jvmTarget.get())
 val tmpFilePath = System.getProperty("user.home") + "/work/_temp/keystore/"
 val prereleaseStoreFile: File? = File(tmpFilePath).listFiles()?.first()
 
@@ -40,9 +42,10 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
-    viewBinding {
-        enable = true
-    }
+    // viewBinding was removed as per migration plan
+    // viewBinding {
+    //     enable = true
+    // }
 
     signingConfigs {
         if (prereleaseStoreFile != null) {
@@ -132,8 +135,12 @@ android {
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
-        sourceCompatibility = JavaVersion.toVersion(javaTarget.target)
-        targetCompatibility = JavaVersion.toVersion(javaTarget.target)
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = libs.versions.jvmTarget.get()
     }
 
     lint {
@@ -143,44 +150,69 @@ android {
 
     buildFeatures {
         buildConfig = true
+        compose = true
     }
 
     namespace = "com.lagradost.cloudstream3"
 }
 
 dependencies {
+    implementation(platform(libs.androidx.compose.bom))
+    // Compose
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    //implementation(libs.accompanist.navigation.animation)
+
+    // Material Components (for older XML themes/styles if still used or by transitive dependencies)
+    implementation(libs.material)
+
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.json)
-    androidTestImplementation(libs.core)
+    androidTestImplementation(libs.androidTestCore) // Using new simpler alias
     implementation(libs.junit.ktx)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4) // Added for Compose UI tests
 
     // Android Core & Lifecycle
-    implementation(libs.core.ktx)
-    implementation(libs.appcompat)
-    implementation(libs.bundles.navigationKtx)
+    implementation(libs.coreKtx) // Updated alias
     implementation(libs.lifecycle.livedata.ktx)
     implementation(libs.lifecycle.viewmodel.ktx)
 
+    // Debugging tools for Compose
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
     // Design & UI
     implementation(libs.preference.ktx)
-    implementation(libs.material)
-    implementation(libs.constraintlayout)
-    implementation(libs.swiperefreshlayout)
 
     // Coil Image Loading
     implementation(libs.coil)
+    implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.google.accompanist.navigation.animation)
     implementation(libs.google.gms.play.services.cast.framework)
     implementation(libs.coil.compose)
 
+    // Compose Material Icons
+    implementation(libs.compose.material.icons.extended)
+
     // Media 3 (ExoPlayer)
     implementation(libs.bundles.media3)
-    implementation(libs.video)
+    // The explicit media3 dependencies below are covered by the media3 bundle using versions from libs.versions.toml
+    // implementation("androidx.media3:media3-exoplayer:1.1.1")
+    // implementation("androidx.media3:media3-ui:1.1.1")
+
+    // Cast
+
+    implementation(libs.play.services.cast.framework)
 
     // PlayBack
     implementation(libs.colorpicker) // Subtitle Color Picker
@@ -202,6 +234,17 @@ dependencies {
     implementation(libs.biometric) // Fingerprint Authentication
     implementation(libs.previewseekbar.media3) // SeekBar Preview
     implementation(libs.qrcode.kotlin) // QR Code for PIN Auth on TV
+    // Import the Firebase BoM
+    implementation(platform("com.google.firebase:firebase-bom:33.14.0"))
+
+
+    // TODO: Add the dependencies for Firebase products you want to use
+    // When using the BoM, don't specify versions in Firebase dependencies
+    implementation("com.google.firebase:firebase-analytics")
+
+
+    // Add the dependencies for any other desired Firebase products
+    // https://firebase.google.com/docs/android/setup#available-libraries
 
     // Extensions & Other Libs
     implementation(libs.rhino) // Run JavaScript
@@ -273,7 +316,7 @@ tasks.register<Jar>("makeJar") {
 
 tasks.withType<KotlinJvmCompile> {
     compilerOptions {
-        jvmTarget.set(javaTarget)
+        // jvmTarget is now set in android.kotlinOptions
         freeCompilerArgs.add("-Xjvm-default=all-compatibility")
     }
 }
