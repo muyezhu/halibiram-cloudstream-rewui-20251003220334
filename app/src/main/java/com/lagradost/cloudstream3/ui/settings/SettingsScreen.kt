@@ -23,9 +23,11 @@ import androidx.compose.runtime.remember // Specifically import remember
 import androidx.compose.runtime.setValue // Specifically import setValue
 // import androidx.compose.runtime.collectAsState // Replaced by collectAsStateWithLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle // Added import
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment // Already imported by wildcard
+import androidx.compose.ui.Modifier // Already imported by wildcard
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp // Already imported by wildcard
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import com.lagradost.cloudstream3.utils.DataStoreHelper // Assuming AppTheme is here
 

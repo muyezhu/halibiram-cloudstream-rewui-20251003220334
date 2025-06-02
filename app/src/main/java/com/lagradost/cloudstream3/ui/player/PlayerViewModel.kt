@@ -16,14 +16,15 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.google.android.gms.cast.MediaError
 import com.google.android.gms.cast.MediaSeekOptions
 import com.google.android.gms.cast.MediaStatus
-
-import com.google.android.gms.cast.MediaMetadata // Added
-import com.google.android.gms.cast.MediaInfo // Added
-import com.google.android.gms.cast.MediaLoadRequestData // Added
-// Removed: com.google.android.gms.cast.framework.CastContext
-// Removed: com.google.android.gms.cast.framework.CastSession
-// Removed: com.google.android.gms.cast.framework.SessionManagerListener
-// Removed: com.google.android.gms.cast.framework.media.RemoteMediaClient
+import com.google.android.gms.cast.framework.* // Wildcard import for Google Cast
+import com.google.android.gms.cast.* // Wildcard import for Google Cast
+// import com.google.android.gms.cast.MediaMetadata // Covered by wildcard
+// import com.google.android.gms.cast.MediaInfo // Covered by wildcard
+// import com.google.android.gms.cast.MediaLoadRequestData // Covered by wildcard
+// Removed: com.google.android.gms.cast.framework.CastContext // Covered by wildcard
+// Removed: com.google.android.gms.cast.framework.CastSession // Covered by wildcard
+// Removed: com.google.android.gms.cast.framework.SessionManagerListener // Covered by wildcard
+// Removed: com.google.android.gms.cast.framework.media.RemoteMediaClient // Covered by wildcard
 import com.lagradost.cloudstream3.utils.CastHelper // Added
 import androidx.media3.ui.AspectRatioFrameLayout // Added for resizeMode
 import kotlinx.coroutines.Job

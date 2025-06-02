@@ -14,11 +14,19 @@ import androidx.compose.material3.AlertDialog as ComposeAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.*
+// import androidx.compose.material3.* // Already imported
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+// import androidx.compose.runtime.Composable // Already imported
+// import androidx.compose.runtime.getValue // Already imported
+// import androidx.compose.runtime.mutableStateOf // Already imported
+// import androidx.compose.runtime.remember // Already imported
+// import androidx.compose.runtime.setValue // Already imported
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource

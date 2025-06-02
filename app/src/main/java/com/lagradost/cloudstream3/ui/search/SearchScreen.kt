@@ -6,12 +6,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.*
+// import androidx.compose.foundation.layout.* // Already imported by wildcard
+// import androidx.compose.material3.* // Already imported by wildcard
+import androidx.compose.ui.Modifier // Already imported by wildcard
+import androidx.compose.ui.Alignment // Already imported by wildcard
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp // Already imported by wildcard
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lagradost.cloudstream3.ui.home.ContentCard // Assuming ContentCard is accessible
 

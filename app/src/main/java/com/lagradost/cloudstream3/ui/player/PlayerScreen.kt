@@ -12,12 +12,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.* // Already indirectly imported, but good for clarity
+import androidx.compose.material3.* // Already imported
+import androidx.compose.ui.Modifier // Already imported
+import androidx.compose.ui.Alignment // Already imported
+import androidx.compose.ui.graphics.Color // Already imported
+import androidx.compose.ui.unit.dp // Already imported
+import androidx.compose.ui.platform.LocalContext // Already imported
+// import androidx.compose.ui.platform.LocalLifecycleOwner // Already imported
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -26,6 +29,9 @@ import androidx.media3.common.C
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.StyledPlayerView
 import androidx.mediarouter.app.MediaRouteButton
+import com.google.android.gms.cast.framework.* // Wildcard import for Google Cast
+import com.google.android.gms.cast.* // Wildcard import for Google Cast
+import com.google.android.gms.cast.MediaInfo // Specific import if needed, covered by wildcard
 import com.lagradost.cloudstream3.ui.ErrorStateView // Will need to ensure this is accessible or copied
 // import com.lagradost.cloudstream3.utils.CastHelper // CastHelper is used by PlayerViewModel, not directly here after refactor
 import java.util.concurrent.TimeUnit

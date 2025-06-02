@@ -23,6 +23,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color // Already present in imports, no change needed if this was the only target
+import androidx.compose.ui.unit.dp // Already present in imports
+import androidx.compose.ui.platform.LocalContext // Already present in imports
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -32,12 +35,18 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource // Added for TopAppBar title (assuming "Cloudstream" is a string res)
-import androidx.compose.ui.unit.dp
+// import androidx.compose.ui.unit.dp // Already present
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.ImageLoader
+import coil.compose.LocalImageLoader
+import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
-import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
+import coil.network.NetworkHeaders
+// import coil.compose.AsyncImage // Already imported
+import coil.compose.AsyncImagePainter
+// import coil.request.ImageRequest // Already imported
 import com.lagradost.cloudstream3.R // For R.drawable.default_cover
 import com.lagradost.cloudstream3.ui.EmptyStateView // Assuming this will be available from ui package
 import com.lagradost.cloudstream3.ui.ErrorStateView // Assuming this will be available from ui package
