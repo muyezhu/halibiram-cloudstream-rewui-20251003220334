@@ -205,7 +205,6 @@ dependencies {
 
     // Media 3 (ExoPlayer)
     implementation(libs.bundles.media3)
-    // implementation(libs.video) // libs.video was "com.google.android.mediahome:video", version = "1.0.0" - check if still needed or covered by media3
     // The explicit media3 dependencies below are covered by the media3 bundle using versions from libs.versions.toml
     // implementation("androidx.media3:media3-exoplayer:1.1.1")
     // implementation("androidx.media3:media3-ui:1.1.1")

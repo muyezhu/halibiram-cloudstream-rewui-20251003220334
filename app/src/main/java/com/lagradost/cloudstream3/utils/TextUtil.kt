@@ -10,9 +10,6 @@ import android.text.Html // Added for Html.fromHtml
 import android.os.Build // Added for API level check for Html.fromHtml
 import com.lagradost.cloudstream3.mvvm.logError
 
-import android.os.Build // Added for Html.fromHtml
-import android.text.Html // Added for Html.fromHtml
-
 
 sealed class UiText {
     companion object {
