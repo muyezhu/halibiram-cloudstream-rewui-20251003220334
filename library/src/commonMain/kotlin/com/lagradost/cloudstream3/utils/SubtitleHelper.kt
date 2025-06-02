@@ -1,5 +1,11 @@
 package com.lagradost.cloudstream3.utils
 
+enum class SubtitleOrigin {
+    DOWNLOADED_FILE,
+    URL,
+    EMBEDDED
+}
+
 import com.lagradost.cloudstream3.mvvm.logError
 import java.util.Locale
 
