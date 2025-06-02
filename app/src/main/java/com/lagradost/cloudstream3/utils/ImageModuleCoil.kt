@@ -110,9 +110,9 @@ object ImageLoader {
             headers = imageData.headers,
             builder = builder
         )
-
-        is UiImage.Bitmap -> loadImageInternal(imageData = imageData.bitmap, builder = builder)
+        is UiImage.BitmapImage -> loadImageInternal(imageData = imageData.bitmap, builder = builder) // Corrected from UiImage.Bitmap to UiImage.BitmapImage
         is UiImage.Drawable -> loadImageInternal(imageData = imageData.resId, builder = builder)
+        is UiImage.Empty -> loadImageInternal(null, builder = builder) // Handle Empty case
         null -> loadImageInternal(null, builder = builder)
     }
 
