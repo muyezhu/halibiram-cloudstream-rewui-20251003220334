@@ -27,6 +27,8 @@ import java.io.PrintStream
 import java.lang.ref.WeakReference
 import java.util.Locale
 import kotlin.system.exitProcess
+import android.os.Build
+import org.grapheneos.apps.client.NotificationChannels
 
 class ExceptionHandler(val errorFile: File, val onError: (() -> Unit)) :
     Thread.UncaughtExceptionHandler {
@@ -53,6 +55,7 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        createNotificationChannels()
 
         ExceptionHandler(filesDir.resolve("last_error")) {
             val intent = context!!.packageManager.getLaunchIntentForPackage(context!!.packageName)
@@ -86,6 +89,12 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: PlatformContext): coil3.ImageLoader {
         // Coil Module will be initialized & setSafe globally when first loadImage() is invoked
         return ImageLoader.buildImageLoader(applicationContext)
+    }
+
+    fun createNotificationChannels() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannels.createAll(this)
+        }
     }
 
     companion object {

@@ -22,14 +22,12 @@ import com.lagradost.cloudstream3.utils.DataStoreHelper.getDub
 import com.lagradost.cloudstream3.utils.AttributeHelper.colorFromAttribute // Changed import
 import com.lagradost.cloudstream3.utils.VideoDownloadManager.getImageBitmapFromUrl
 import kotlinx.coroutines.withTimeoutOrNull
-import android.app.NotificationChannel // Added for createNotificationChannel
-import android.os.Build // Added for createNotificationChannel
 import java.util.concurrent.TimeUnit
+import org.grapheneos.apps.client.NotificationChannels
+import com.lagradost.cloudstream3.utils.DataStore.getKey // Added for user preferred dub status order
 
-const val SUBSCRIPTION_CHANNEL_ID = "cloudstream3.subscriptions"
+const val USER_PREFERRED_DUB_STATUSES_ORDER_KEY = "user_preferred_dub_statuses_order"
 const val SUBSCRIPTION_WORK_NAME = "work_subscription"
-const val SUBSCRIPTION_CHANNEL_NAME = "Subscriptions"
-const val SUBSCRIPTION_CHANNEL_DESCRIPTION = "Notifications for new episodes on subscribed shows"
 const val SUBSCRIPTION_NOTIFICATION_ID = 938712897 // Random unique
 
 class SubscriptionWorkManager(val context: Context, workerParams: WorkerParameters) :
@@ -67,7 +65,7 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
     }
 
     private val progressNotificationBuilder =
-        NotificationCompat.Builder(context, SUBSCRIPTION_CHANNEL_ID)
+        NotificationCompat.Builder(context, NotificationChannels.CHANNEL_ID_SUBSCRIPTION)
             .setAutoCancel(false)
             .setColorized(true)
             .setOnlyAlertOnce(true)
@@ -79,7 +77,7 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
             .setProgress(0, 0, true)
 
     private val updateNotificationBuilder =
-        NotificationCompat.Builder(context, SUBSCRIPTION_CHANNEL_ID)
+        NotificationCompat.Builder(context, NotificationChannels.CHANNEL_ID_SUBSCRIPTION)
             .setColorized(true)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
@@ -101,18 +99,6 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
     override suspend fun doWork(): Result {
         try {
 //        println("Update subscriptions!")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val name = SUBSCRIPTION_CHANNEL_NAME
-                val descriptionText = SUBSCRIPTION_CHANNEL_DESCRIPTION
-                val importance = NotificationManager.IMPORTANCE_DEFAULT
-                val channel = NotificationChannel(SUBSCRIPTION_CHANNEL_ID, name, importance).apply {
-                    description = descriptionText
-                }
-                val notificationManager: NotificationManager =
-                    context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.createNotificationChannel(channel)
-            }
-
             val foregroundInfo = if (SDK_INT >= 29)
                 ForegroundInfo(
                     SUBSCRIPTION_NOTIFICATION_ID,
@@ -147,31 +133,43 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
                         api.load(savedData.url) as? EpisodeResponse
                     } ?: return@apmap null
 
-                    // TODO: Re-implement actual settings retrieval for getApiDubstatusSettings
-                    val dubPreferenceSettings = setOf(DubStatus.Dubbed, DubStatus.Subbed)
-                    val dubPreference =
-                        getDub(id) ?: if (
-                            dubPreferenceSettings.contains(DubStatus.Dubbed)
-                        ) {
-                            DubStatus.Dubbed
-                        } else {
-                            DubStatus.Subbed
-                        }
+                    val preferredDubStatusStrings = context.getKey<List<String>>(USER_PREFERRED_DUB_STATUSES_ORDER_KEY)
+                    val userPreferredDubStatuses = preferredDubStatusStrings?.mapNotNull {
+                        try { DubStatus.valueOf(it) } catch (e: IllegalArgumentException) { null }
+                    } ?: listOf(DubStatus.Dubbed, DubStatus.Subbed) // Default if not set or invalid format
+
+                    var dubPreference = getDub(id)
 
                     val latestEpisodes = response.getLatestEpisodes()
+
+                    if (dubPreference == null) {
+                        for (status in userPreferredDubStatuses) {
+                            if (latestEpisodes.containsKey(status)) {
+                                dubPreference = status
+                                break
+                            }
+                        }
+                    }
+
+                    // If still null (no specific pref, and user preferred not found/empty, or latestEpisodes is empty)
+                    // We can let latestPreferredEpisode be null and the existing logic handles it by checking DubStatus.None
+                    // or we could assign a default like DubStatus.None here.
+                    // The existing logic `latestEpisodes[dubPreference]` will return null if dubPreference is null or not in map.
+
                     val latestPreferredEpisode = latestEpisodes[dubPreference]
 
-                    val (shouldUpdate, latestEpisode) = if (latestPreferredEpisode != null) {
+                    val (shouldUpdate, latestEpisode) = if (latestPreferredEpisode != null && dubPreference != null) {
                         val latestSeenEpisode =
                             savedData.lastSeenEpisodeCount[dubPreference] ?: Int.MIN_VALUE
                         val shouldUpdate = latestPreferredEpisode > latestSeenEpisode
                         shouldUpdate to latestPreferredEpisode
                     } else {
-                        val latestEpisode = latestEpisodes[DubStatus.None] ?: Int.MIN_VALUE
-                        val latestSeenEpisode =
+                        // Fallback to DubStatus.None if no preferred episode was found or dubPreference is null
+                        val latestNoneEpisode = latestEpisodes[DubStatus.None] ?: Int.MIN_VALUE
+                        val latestSeenNoneEpisode =
                             savedData.lastSeenEpisodeCount[DubStatus.None] ?: Int.MIN_VALUE
-                        val shouldUpdate = latestEpisode > latestSeenEpisode
-                        shouldUpdate to latestEpisode
+                        val shouldUpdate = latestNoneEpisode > latestSeenNoneEpisode
+                        shouldUpdate to latestNoneEpisode
                     }
 
                     DataStoreHelper.updateSubscribedData(
@@ -228,7 +226,7 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
             // ye, while this is not correct, but because gods know why android just crashes
             // and this causes major battery usage as it retries it inf times. This is better, just
             // in case android decides to be android and fuck us
-            return Result.success()
+            return Result.failure()
         }
     }
 }
