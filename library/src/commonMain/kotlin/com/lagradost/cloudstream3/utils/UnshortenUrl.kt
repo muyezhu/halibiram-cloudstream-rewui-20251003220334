@@ -67,9 +67,9 @@ object ShortLink {
 
     suspend fun unshortenAdfly(uri: String): String {
         val html = app.get(uri).text
-        val ysmm = Regex("""var ysmm =.*;?""").find(html)!!.value
+        val ysmm = Regex("""var ysmm =.*;?""").find(html)?.value
 
-        if (ysmm.isNotEmpty()) {
+        if (!ysmm.isNullOrEmpty()) {
             var left = ""
             var right = ""
 
@@ -144,7 +144,7 @@ object ShortLink {
         }
         if (uri.contains("snip.")) {
             if (uri.contains("out_generator")) {
-                uri = Regex("url=(.*)\$").find(uri)!!.value
+                uri = Regex("url=(.*)\$").find(uri)?.value ?: uri // Fallback to current uri if pattern fails
             } else if (uri.contains("/decode/")) {
                 uri = app.get(uri, allowRedirects = true).url
             }
@@ -160,7 +160,7 @@ object ShortLink {
         val soup = app.get(uri, allowRedirects = true)
         val header = soup.headers["refresh"]
         val link: String = if (header != null) {
-            soup.headers["refresh"]!!.substringAfter("=")
+            header.substringAfter("=") // Use the checked 'header' variable
         } else {
             "non trovato"
         }
@@ -168,7 +168,7 @@ object ShortLink {
     }
 
     suspend fun unshortenNuovoLink(uri: String): String {
-        return app.get(uri, allowRedirects = true).document.selectFirst("a")!!.attr("href")
+        return app.get(uri, allowRedirects = true).document.selectFirst("a")?.attr("href") ?: uri
 
     }
 

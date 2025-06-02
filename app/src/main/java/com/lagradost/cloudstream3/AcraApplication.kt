@@ -55,8 +55,16 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
         super.onCreate()
 
         ExceptionHandler(filesDir.resolve("last_error")) {
-            val intent = context!!.packageManager.getLaunchIntentForPackage(context!!.packageName)
-            startActivity(Intent.makeRestartActivityTask(intent!!.component))
+            // Safely attempt to restart the application.
+            val currentContext = context
+            if (currentContext != null) {
+                currentContext.packageManager?.getLaunchIntentForPackage(currentContext.packageName)?.let { launchIntent ->
+                    launchIntent.component?.let { componentName ->
+                        val restartIntent = Intent.makeRestartActivityTask(componentName)
+                        currentContext.startActivity(restartIntent)
+                    }
+                }
+            }
         }.also {
             exceptionHandler = it
             Thread.setDefaultUncaughtExceptionHandler(it)

@@ -1368,7 +1368,7 @@ interface LoadResponse {
         ) {
             normalSafeApiCall {
                 this.syncData[simklIdPrefix] =
-                    addIdToString(this.syncData[simklIdPrefix], database, id.toString())
+                    addIdToString(this.syncData[simklIdPrefix], database, id)
                         ?: return@normalSafeApiCall
             }
         }

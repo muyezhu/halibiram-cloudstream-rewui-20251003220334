@@ -286,17 +286,26 @@ object M3u8Helper2 {
         val encryptionState = isEncrypted(m3u8Response)
 
         if (encryptionState) {
-            // its safe to assume that its not going to be null
-            val match =
-                ENCRYPTION_URL_IV_REGEX.find(m3u8Response)!!.groupValues
+            val matchResult = ENCRYPTION_URL_IV_REGEX.find(m3u8Response)
+                ?: throw ErrorLoadingException("M3U8 encryption key/IV line not found or pattern mismatch")
+            // groupValues from a successful MatchResult is never null.
+            val matchGroups = matchResult.groupValues
 
-            var encryptionUri = match[2]
+            // According to ENCRYPTION_URL_IV_REGEX:
+            // Group 0: Full match
+            // Group 1: Method (e.g., AES-128) - captured by ([^,]+)
+            // Group 2: URI - captured by ([^\"]+)
+            // Group 3: IV (optional part) - captured by (.*) inside (?:...)
+            // If the optional IV part is not present, groupValues[3] will be an empty string.
+            var encryptionUri = matchGroups.getOrNull(2)
+                ?: throw ErrorLoadingException("Encryption URI not found in M3U8 key line (group 2 missing)")
 
             if (isNotCompleteUrl(encryptionUri)) {
                 encryptionUri = "${getParentLink(secondSelection.streamUrl)}/$encryptionUri"
             }
 
-            encryptionIv = match[3].toByteArray()
+            // IV can be an empty string if not present, toByteArray() on empty string is fine.
+            encryptionIv = matchGroups.getOrNull(3)?.toByteArray() ?: byteArrayOf()
             val encryptionKeyResponse = app.get(encryptionUri, headers = headers, verify = false)
             encryptionData = encryptionKeyResponse.body.bytes()
         }

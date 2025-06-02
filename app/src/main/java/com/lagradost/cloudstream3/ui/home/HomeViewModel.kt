@@ -111,7 +111,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 _playInExternalAppState.value = PlayInExternalAppState.Error("No external app found to play the video.")
             } catch (e: Exception) {
                 // Generic error handling
-                _playInExternalAppState.value = PlayInExternalAppState.Error("Failed to play video: ${e.localizedMessage}")
+                _playInExternalAppState.value = PlayInExternalAppState.Error("Failed to play video: ${e.localizedMessage ?: "Unknown error"}")
             }
         }
     }
@@ -161,7 +161,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 _shareContentState.value = ShareContentState.Error("No app found to share this content.")
             } catch (e: Exception) {
                 // Generic error handling
-                _shareContentState.value = ShareContentState.Error("Failed to share content: ${e.localizedMessage}")
+                _shareContentState.value = ShareContentState.Error("Failed to share content: ${e.localizedMessage ?: "Unknown error"}")
             }
         }
     }

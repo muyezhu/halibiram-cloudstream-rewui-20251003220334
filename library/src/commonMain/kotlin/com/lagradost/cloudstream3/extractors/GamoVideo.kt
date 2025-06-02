@@ -13,9 +13,13 @@ open class GamoVideo : ExtractorApi() {
         url: String,
         referer: String?
     ): List<ExtractorLink>? {
-        return app.get(url, referer = referer).document.select("script")
-            .firstOrNull { it.html().contains("sources:") }!!.html().substringAfter("file: \"")
-            .substringBefore("\",").let {
+        val videoLinkString = app.get(url, referer = referer).document.select("script")
+            .firstOrNull { it.html().contains("sources:") }
+            ?.html()
+            ?.substringAfter("file: \"")
+            ?.substringBefore("\",")
+
+        return videoLinkString?.let {
             listOf(
                 newExtractorLink(
                     name,
