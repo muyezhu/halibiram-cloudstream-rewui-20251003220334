@@ -5,6 +5,12 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import coil.ImageLoader
+import coil.compose.LocalImageLoader
+import coil.compose.rememberAsyncImagePainter
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.network.NetworkHeaders
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.lagradost.api.setContext
@@ -14,7 +20,7 @@ import com.lagradost.cloudstream3.utils.DataStore.getKeys
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.utils.DataStore.setKey
-import com.lagradost.cloudstream3.utils.ImageLoader
+// import com.lagradost.cloudstream3.utils.ImageLoader // This is a local class, not the coil one
 import org.acra.ACRA
 import org.acra.ReportField
 import org.acra.config.CoreConfiguration
@@ -93,7 +99,7 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
 
     override fun newImageLoader(context: PlatformContext): coil3.ImageLoader {
         // Coil Module will be initialized & setSafe globally when first loadImage() is invoked
-        return ImageLoader.buildImageLoader(applicationContext)
+        return com.lagradost.cloudstream3.utils.ImageLoader.buildImageLoader(applicationContext)
     }
 
     companion object {

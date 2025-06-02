@@ -32,9 +32,13 @@ import com.lagradost.cloudstream3.utils.txt
 import com.lagradost.cloudstream3.utils.AppUtils.toJson // Keep for request bodies
 import com.lagradost.cloudstream3.utils.DataStoreHelper.toYear
 // Ktor imports
+import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
+import io.ktor.client.plugins.contentnegotiation.*
+import io.ktor.serialization.kotlinx.json.*
+import io.ktor.client.plugins.logging.*
 import io.ktor.http.*
 import com.lagradost.cloudstream3.APIHolder.ktorClient
 // Removed okhttp3.Interceptor and okhttp3.Response as HeaderInterceptor is now Ktor-based conceptually

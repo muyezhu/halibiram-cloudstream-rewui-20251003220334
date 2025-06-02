@@ -31,8 +31,16 @@ import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
 // import com.lagradost.cloudstream3.utils.UIHelper.popupMenuNoIconsAndNoStringRes // Replaced with OptionsDropdownMenu
 
 import android.util.Log // For logging placeholder actions
-import androidx.compose.runtime.MutableState // For managing dialog visibility from callers (hypothetical)
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+// import androidx.compose.runtime.MutableState // For managing dialog visibility from callers (hypothetical) // Covered by wildcard
+// import androidx.compose.runtime.mutableStateOf // Covered by wildcard
 import androidx.compose.ui.text.input.KeyboardType
 import com.lagradost.cloudstream3.ui.compose.dialogs.InputDialog
 import com.lagradost.cloudstream3.ui.compose.dialogs.SelectionDialog

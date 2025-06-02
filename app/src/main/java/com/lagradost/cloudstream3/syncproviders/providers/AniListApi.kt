@@ -21,9 +21,13 @@ import com.lagradost.cloudstream3.utils.txt
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson // Keep for non-network parsing if any, though Ktor can often replace this too
 import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson // Keep for non-network parsing if any
 // Ktor imports
+import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
+import io.ktor.client.plugins.contentnegotiation.*
+import io.ktor.serialization.kotlinx.json.*
+import io.ktor.client.plugins.logging.*
 import io.ktor.http.*
 import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is here
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe

@@ -2,11 +2,14 @@ package com.lagradost.cloudstream3.utils
 
 import android.content.Context
 import androidx.mediarouter.app.MediaRouteButton
-import com.google.android.gms.cast.framework.CastButtonFactory
-import com.google.android.gms.cast.framework.CastContext
-import com.google.android.gms.cast.framework.CastSession
-import com.google.android.gms.cast.framework.SessionManager
-import com.google.android.gms.cast.framework.SessionManagerListener
+import com.google.android.gms.cast.framework.* // Wildcard import
+import com.google.android.gms.cast.* // Wildcard import
+import com.google.android.gms.cast.MediaInfo // Specific import, also covered by wildcard
+// import com.google.android.gms.cast.framework.CastButtonFactory // Covered by wildcard
+// import com.google.android.gms.cast.framework.CastContext // Covered by wildcard
+// import com.google.android.gms.cast.framework.CastSession // Covered by wildcard
+// import com.google.android.gms.cast.framework.SessionManager // Covered by wildcard
+// import com.google.android.gms.cast.framework.SessionManagerListener // Covered by wildcard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

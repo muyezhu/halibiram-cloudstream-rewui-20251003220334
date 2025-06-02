@@ -15,11 +15,16 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+// import androidx.compose.ui.platform.LocalContext // Provided by androidx.compose.runtime.*
 import androidx.compose.ui.layout.ContentScale // Added for Image ContentScale
-import androidx.compose.ui.platform.LocalContext
+// import androidx.compose.ui.platform.LocalContext // Already imported via androidx.compose.runtime.*
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle // Added for collecting lifecycle-aware flows
@@ -30,11 +35,16 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import coil.ImageLoader // Added
 import coil.compose.AsyncImage // Added for Coil image loading
 import coil.compose.LocalImageLoader
+import coil.compose.rememberAsyncImagePainter
+import coil.request.ImageRequest
+import coil.network.NetworkHeaders
 import com.google.accompanist.navigation.animation.rememberAnimatedNavController
-import com.google.android.gms.cast.framework.CastContext
+import com.google.android.gms.cast.framework.*
+import com.google.android.gms.cast.*
+// import com.google.android.gms.cast.framework.CastContext // Covered by wildcard
 // Removed CastSession import as CastHelper manages session details internally.
-// import com.google.android.gms.cast.framework.CastSession
-import androidx.compose.runtime.CompositionLocalProvider
+// import com.google.android.gms.cast.framework.CastSession //Covered by wildcard
+// import androidx.compose.runtime.CompositionLocalProvider // Covered by wildcard
 import com.lagradost.cloudstream3.ui.AppNavigation
 import com.lagradost.cloudstream3.ui.bottomNavItems
 import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
@@ -53,8 +63,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             // Retrieve the singleton ImageLoader
-            val imageLoader = ImageLoader(LocalContext.current) // Changed Coil.imageLoader to ImageLoader
-            CompositionLocalProvider(LocalImageLoader provides imageLoader) {
+            val imageLoader = coil.ImageLoader(LocalContext.current) // Changed Coil.imageLoader to ImageLoader
+            CompositionLocalProvider(coil.compose.LocalImageLoader provides imageLoader) {
                 CloudstreamApp(castHelper) // Pass CastHelper to Composable if needed, or use a ViewModel
             }
         }
@@ -108,6 +118,8 @@ fun CloudstreamApp(castHelper: CastHelper? = null) { // Made castHelper optional
                         AndroidView(factory = { ctx ->
                             MediaRouteButton(ctx).apply {
                                 // Styling or tinting if necessary
+                                // Example: Apply tint based on MaterialTheme colors
+                                // setRemoteIndicatorDrawable(MediaRouterThemeHelper.getRemoteIndicatorDrawable(ctx, R.attr.mediaRouteButtonTint))
                             }
                         })
                     }
