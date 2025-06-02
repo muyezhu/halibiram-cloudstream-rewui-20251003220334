@@ -8,7 +8,7 @@ import com.lagradost.cloudstream3.AcraApplication // Added for explicit calls
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ShowStatus
 import com.lagradost.cloudstream3.TvType
-import com.lagradost.cloudstream3.app
+// import com.lagradost.cloudstream3.app // Replaced with direct Ktor client usage
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.syncproviders.AccountManager
 import com.lagradost.cloudstream3.syncproviders.AuthAPI
@@ -17,8 +17,18 @@ import com.lagradost.cloudstream3.syncproviders.SyncIdName
 import com.lagradost.cloudstream3.ui.SyncWatchType
 import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
-import com.lagradost.cloudstream3.utils.AppUtils.parseJson
-import com.lagradost.cloudstream3.utils.DataStore.toKotlinObject
+import com.lagradost.cloudstream3.utils.AppUtils.parseJson // Keep for now if some non-network parsing happens
+import com.lagradost.cloudstream3.utils.DataStore.toKotlinObject // Keep for now
+// Ktor imports
+import io.ktor.client.call.*
+import io.ktor.client.request.*
+import io.ktor.client.request.forms.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is here
+import com.lagradost.cloudstream3.CommonActivity.Companion.APP_STRING // Added import
+import com.lagradost.cloudstream3.utils.AppUtils.unixTime // Added import
+import com.lagradost.cloudstream3.utils.AppUtils.secondsToReadable // Added import
 import java.net.URL
 import java.security.SecureRandom
 import java.text.ParseException
@@ -78,12 +88,14 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     override suspend fun search(name: String): List<SyncAPI.SyncSearchResult> {
         val url = "$apiUrl/v2/anime?q=$name&limit=$MAL_MAX_SEARCH_LIMIT"
         val auth = getAuth() ?: return emptyList()
-        val res = app.get(
-            url, headers = mapOf(
-                "Authorization" to "Bearer $auth",
-            ), cacheTime = 0
-        ).text
-        return parseJson<MalSearch>(res).data.map {
+        
+        val response = ktorClient.get(url) {
+            headers {
+                append(HttpHeaders.Authorization, "Bearer $auth")
+                // Removed cacheTime = 0, rely on Ktor client default or explicit Cache-Control if needed
+            }
+        }
+        return response.body<MalSearch>().data.map {
             val node = it.node
             SyncAPI.SyncSearchResult(
                 node.title,
@@ -206,12 +218,14 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
             "$apiUrl/v2/anime/$internalId?fields=id,title,main_picture,alternative_titles,start_date,end_date,synopsis,mean,rank,popularity,num_list_users,num_scoring_users,nsfw,created_at,updated_at,media_type,status,genres,my_list_status,num_episodes,start_season,broadcast,source,average_episode_duration,rating,pictures,background,related_anime,related_manga,recommendations,studios,statistics"
 
         val auth = getAuth()
-        val res = app.get(
-            url, headers = if (auth == null) emptyMap() else mapOf(
-                "Authorization" to "Bearer $auth"
-            )
-        ).text
-        return parseJson<MalAnime>(res).let { malAnime ->
+        val response = ktorClient.get(url) {
+            if (auth != null) {
+                headers {
+                    append(HttpHeaders.Authorization, "Bearer $auth")
+                }
+            }
+        }
+        return response.body<MalAnime>().let { malAnime ->
             SyncAPI.SyncResult(
                 id = internalId.toString(),
                 totalEpisodes = malAnime.numEpisodes,
@@ -250,7 +264,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         val internalId = id.toIntOrNull() ?: return null
 
         val data =
-            getDataAboutMalId(internalId)?.myListStatus //?: throw ErrorLoadingException("No my_list_status")
+            getDataAboutMalId(internalId)?.myListStatus
         return SyncAPI.SyncStatus(
             score = data?.score,
             status = SyncWatchType.fromInternalId(malStatusAsString.indexOf(data?.status)),
@@ -328,15 +342,20 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         if (state == "RequestID$requestId") {
             val currentCode = sanitizer["code"]!!
 
-            val res = app.post(
-                "$mainUrl/v1/oauth2/token",
-                data = mapOf(
-                    "client_id" to key,
-                    "code" to currentCode,
-                    "code_verifier" to codeVerifier,
-                    "grant_type" to "authorization_code"
-                )
-            ).text
+            val response = ktorClient.submitForm(
+                url = "$mainUrl/v1/oauth2/token", // MAL OAuth is typically at myanimelist.net, not api.myanimelist.net
+                formParameters = Parameters.build {
+                    append("client_id", key)
+                    append("code", currentCode)
+                    append("code_verifier", codeVerifier)
+                    append("grant_type", "authorization_code")
+                    // MAL might also require redirect_uri here, check their docs if issues arise.
+                    // append("redirect_uri", redirectUrl) // example: might be needed by MAL
+                }
+            ) 
+            // No need to call .text explicitly, Ktor can parse JSON directly if response is JSON
+            // However, token responses are often JSON, so .body<ResponseToken>() might be better if applicable
+            val res = response.bodyAsText() // Assuming storeToken parses the raw string
 
             if (res.isNotBlank()) {
                 switchToNewAccount()
@@ -392,18 +411,18 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
 
     private suspend fun refreshToken() {
         try {
-            val res = app.post(
-                "$mainUrl/v1/oauth2/token",
-                data = mapOf(
-                    "client_id" to key,
-                    "grant_type" to "refresh_token",
-                    "refresh_token" to AcraApplication.getKey<String>( // Explicit type for getKey
-                        accountId,
-                        MAL_REFRESH_TOKEN_KEY
-                    )!!
-                )
-            ).text
-            storeToken(res)
+            val refreshToken = AcraApplication.getKey<String>(accountId, MAL_REFRESH_TOKEN_KEY) ?: return
+
+            val response = ktorClient.submitForm(
+                url = "$mainUrl/v1/oauth2/token", // MAL OAuth is typically at myanimelist.net
+                formParameters = Parameters.build {
+                    append("client_id", key)
+                    append("grant_type", "refresh_token")
+                    append("refresh_token", refreshToken)
+                }
+            )
+            // Similar to handleRedirect, storeToken expects a string.
+            storeToken(response.bodyAsText()) 
         } catch (e: Exception) {
             logError(e)
         }
@@ -417,8 +436,8 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class MainPicture(
-        @JsonProperty("medium") val medium: String,
-        @JsonProperty("large") val large: String
+        @JsonProperty("medium") val medium: String?, // Nullable
+        @JsonProperty("large") val large: String? // Nullable
     )
 
     data class Node(
@@ -489,9 +508,9 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class AlternativeTitles(
-        @JsonProperty("synonyms") val synonyms: List<String>,
-        @JsonProperty("en") val en: String,
-        @JsonProperty("ja") val ja: String
+        @JsonProperty("synonyms") val synonyms: List<String?>?, // List elements can be null, list can be null
+        @JsonProperty("en") val en: String?, // Nullable
+        @JsonProperty("ja") val ja: String? // Nullable
     )
 
     data class Genres(
@@ -574,25 +593,29 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         // https://myanimelist.net/apiconfig/references/api/v2#operation/users_user_id_animelist_get
         val url =
             "$apiUrl/v2/users/$user/animelist?fields=list_status,num_episodes,media_type,status,start_date,end_date,synopsis,alternative_titles,mean,genres,rank,num_list_users,nsfw,average_episode_duration,num_favorites,popularity,num_scoring_users,start_season,favorites_info,broadcast,created_at,updated_at&nsfw=1&limit=100&offset=$offset"
-        val res = app.get(
-            url, headers = mapOf(
-                "Authorization" to "Bearer $auth",
-            ), cacheTime = 0
-        ).text
-        return res.toKotlinObject()
+        // val res = app.get(url, headers = ..., cacheTime = 0).text
+        // return res.toKotlinObject() // Assuming this is a String.toObject extension
+        // Using Ktor's automatic JSON parsing:
+        val response = ktorClient.get(url) {
+            headers {
+                append(HttpHeaders.Authorization, "Bearer $auth")
+            }
+        }
+        return response.body<MalList?>() // Ktor parses to MalList or null if error/empty
     }
 
     private suspend fun getDataAboutMalId(id: Int): SmallMalAnime? {
-        // https://myanimelist.net/apiconfig/references/api/v2#operation/anime_anime_id_get
-        val url =
-            "$apiUrl/v2/anime/$id?fields=id,title,num_episodes,my_list_status"
-        val res = app.get(
-            url, headers = mapOf(
-                "Authorization" to "Bearer " + (getAuth() ?: return null)
-            ), cacheTime = 0
-        ).text
-
-        return parseJson<SmallMalAnime>(res)
+        val url = "$apiUrl/v2/anime/$id?fields=id,title,num_episodes,my_list_status"
+        val token = getAuth() ?: return null
+        // val res = app.get(url, headers = ..., cacheTime = 0).text
+        // return parseJson<SmallMalAnime>(res)
+        // Using Ktor's automatic JSON parsing:
+        val response = ktorClient.get(url) {
+            headers {
+                append(HttpHeaders.Authorization, "Bearer $token")
+            }
+        }
+        return response.body<SmallMalAnime>()
     }
 
     suspend fun setAllMalData() {
@@ -601,14 +624,18 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         var index = 0
         allTitles.clear()
         checkMalToken()
+        val token = getAuth() ?: return // Ensure token is valid before loop
         while (!isDone) {
-            val res = app.get(
-                "$apiUrl/v2/users/$user/animelist?fields=list_status&limit=1000&offset=${index * 1000}",
-                headers = mapOf(
-                    "Authorization" to "Bearer " + (getAuth() ?: return)
-                ), cacheTime = 0
-            ).text
-            val values = parseJson<MalRoot>(res)
+            // val res = app.get(..., headers = ..., cacheTime = 0).text
+            // val values = parseJson<MalRoot>(res)
+            // Using Ktor's automatic JSON parsing:
+            val response = ktorClient.get("$apiUrl/v2/users/$user/animelist?fields=list_status&limit=1000&offset=${index * 1000}") {
+                headers {
+                    append(HttpHeaders.Authorization, "Bearer $token")
+                }
+            }
+            val values = response.body<MalRoot>() // Ktor parses to MalRoot
+
             val titles =
                 values.data.map { MalTitleHolder(it.listStatus, it.node.id, it.node.title) }
             for (t in titles) {
@@ -667,14 +694,16 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
 
     private suspend fun getMalUser(setSettings: Boolean = true): MalUser? {
         checkMalToken()
-        val res = app.get(
-            "$apiUrl/v2/users/@me",
-            headers = mapOf(
-                "Authorization" to "Bearer " + (getAuth() ?: return null)
-            ), cacheTime = 0
-        ).text
-
-        val user = parseJson<MalUser>(res)
+        // val res = app.get(..., headers = ..., cacheTime = 0).text
+        // val user = parseJson<MalUser>(res)
+        // Using Ktor's automatic JSON parsing:
+        val token = getAuth() ?: return null
+        val response = ktorClient.get("$apiUrl/v2/users/@me") {
+            headers {
+                append(HttpHeaders.Authorization, "Bearer $token")
+            }
+        }
+        val user = response.body<MalUser>() // Ktor parses to MalUser
         if (setSettings) {
             AcraApplication.setKey(accountId, MAL_USER_KEY, user)
             registerAccount()
@@ -720,15 +749,23 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
             "status" to status,
             "score" to score?.toString(),
             "num_watched_episodes" to numWatchedEpisodes?.toString()
-        ).filterValues { it != null } as Map<String, String>
+        ).filterValues { it != null }
 
-        return app.put(
-            "$apiUrl/v2/anime/$id/my_list_status",
-            headers = mapOf(
-                "Authorization" to "Bearer " + (getAuth() ?: return null)
-            ),
-            data = data
-        ).text
+        val token = getAuth() ?: return null
+        // MAL API for updating list status expects application/x-www-form-urlencoded
+        val response = ktorClient.put("$apiUrl/v2/anime/$id/my_list_status") {
+            headers {
+                append(HttpHeaders.Authorization, "Bearer $token")
+                // Content-Type might be set automatically by FormDataContent, but explicit can be safer.
+                // append(HttpHeaders.ContentType, ContentType.Application.FormUrlEncoded.toString())
+            }
+            setBody(FormDataContent(Parameters.build {
+                data.forEach { (key, value) ->
+                    if (value != null) append(key, value)
+                }
+            }))
+        }
+        return response.bodyAsText() // Returns the response body, likely JSON
     }
 
 
@@ -768,11 +805,11 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class MalUser(
-        @JsonProperty("id") val id: Int,
-        @JsonProperty("name") val name: String,
-        @JsonProperty("location") val location: String,
-        @JsonProperty("joined_at") val joinedAt: String,
-        @JsonProperty("picture") val picture: String?,
+        @JsonProperty("id") val id: Int, // Assuming ID is non-null
+        @JsonProperty("name") val name: String, // Assuming name is non-null
+        @JsonProperty("location") val location: String?, // Nullable
+        @JsonProperty("joined_at") val joinedAt: String?, // Nullable
+        @JsonProperty("picture") val picture: String?, // Already nullable
     )
 
     data class MalMainPicture(

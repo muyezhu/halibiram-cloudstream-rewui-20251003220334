@@ -7,10 +7,18 @@ import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
 import com.lagradost.cloudstream3.ErrorLoadingException
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.TvType
-import com.lagradost.cloudstream3.app
+// import com.lagradost.cloudstream3.app // Replaced with APIHolder.ktorClient
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.subtitles.AbstractSubApi
 import com.lagradost.cloudstream3.subtitles.AbstractSubtitleEntities
+import com.lagradost.cloudstream3.APIHolder.ktorClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.headers
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import com.lagradost.cloudstream3.subtitles.SubtitleResource
 import com.lagradost.cloudstream3.syncproviders.AuthAPI.LoginInfo
 import com.lagradost.cloudstream3.syncproviders.InAppAuthAPI
@@ -96,19 +104,23 @@ class SubDlApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi {
         val yearQuery = if (yearNum > 0) "&year=$yearNum" else ""
 
         val searchQueryUrl = when (idQuery) {
-            //Use imdb/tmdb id to search if its valid
             null -> "$APIENDPOINT?api_key=${currentSession?.apiKey}&film_name=$queryText&languages=${query.lang}$epQuery$seasonQuery$yearQuery"
             else -> "$APIENDPOINT?api_key=${currentSession?.apiKey}$idQuery&languages=${query.lang}$epQuery$seasonQuery$yearQuery"
         }
 
-        val req = app.get(
-            url = searchQueryUrl,
-            headers = mapOf(
-                "Accept" to "application/json"
-            )
-        )
+        // Ensure currentSession and apiKey are available
+        if (currentSession?.apiKey == null) {
+            logError("SubDL search: API key is missing.")
+            return null
+        }
 
-        return req.parsedSafe<ApiResponse>()?.subtitles?.map { subtitle ->
+        val response = ktorClient.get(searchQueryUrl) {
+            headers {
+                append("Accept", "application/json")
+            }
+        }
+
+        return response.body<ApiResponse?>()?.subtitles?.map { subtitle -> // Using body<Type?>() for safety
 
             val lang = subtitle.lang.replaceFirstChar { it.uppercase() }
             val resEpNum = subtitle.episode ?: query.epNumber
@@ -136,23 +148,21 @@ class SubDlApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi {
     }
 
     private suspend fun initLogin(useremail: String, password: String): Boolean {
-
-        val tokenResponse = app.post(
-            url = "$APIURL/login",
-            json = mapOf(
+        val tokenResponse = ktorClient.post("$APIURL/login") {
+            contentType(ContentType.Application.Json)
+            setBody(mapOf(
                 "email" to useremail,
                 "password" to password
-            )
-        ).parsedSafe<OAuthTokenResponse>()
+            ))
+        }.body<OAuthTokenResponse?>() // Using body<Type?>() for safety
 
         if (tokenResponse?.token == null) return false
 
-        val apiResponse = app.get(
-            url = "$APIURL/user/userApi",
-            headers = mapOf(
-                "Authorization" to "Bearer ${tokenResponse.token}"
-            )
-        ).parsedSafe<ApiKeyResponse>()
+        val apiResponse = ktorClient.get("$APIURL/user/userApi") {
+            headers {
+                append("Authorization", "Bearer ${tokenResponse.token}")
+            }
+        }.body<ApiKeyResponse?>() // Using body<Type?>() for safety
 
         if (apiResponse?.ok == false) return false
 

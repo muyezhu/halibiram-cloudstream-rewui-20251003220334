@@ -1,8 +1,9 @@
 package com.lagradost.cloudstream3.syncproviders.providers
 
 import androidx.fragment.app.FragmentActivity
-import com.lagradost.cloudstream3.syncproviders.AuthAPI
-import com.lagradost.cloudstream3.syncproviders.OAuth2API
+import com.lagradost.cloudstream3.syncproviders.AuthAPI // Ensured import
+import com.lagradost.cloudstream3.syncproviders.OAuth2API // Ensured import
+import com.lagradost.cloudstream3.R // Added for icon reference if used
 
 //TODO dropbox sync
 class Dropbox : OAuth2API {
