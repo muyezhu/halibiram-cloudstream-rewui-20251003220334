@@ -11,6 +11,7 @@ import com.lagradost.cloudstream3.utils.txt
 import com.lagradost.cloudstream3.ui.settings.Globals // Ensured import for Globals.TV, Globals.isLayout
 import com.lagradost.cloudstream3.utils.Coroutines.ioWork // Ensured import
 import com.lagradost.cloudstream3.utils.DataStoreHelper // Ensured import for DataStoreHelper.*
+import java.util.Date // Added for SyncAPI.LibraryItem
 
 class LocalList : SyncAPI {
     override val name = "Local"
@@ -84,8 +85,29 @@ class LocalList : SyncAPI {
             }
 
             val watchStatusMap = watchStatusIds.groupBy { it.second.stringRes }.mapValues { group ->
-                group.value.mapNotNull {
-                    getBookmarkedData(it.first)?.toLibraryItem(it.first.toString())
+                group.value.mapNotNull { watchStatusIdPair ->
+                    val bookmarkedData = getBookmarkedData(watchStatusIdPair.first)
+                    bookmarkedData?.let { bd ->
+                        SyncAPI.LibraryItem(
+                            name = bd.name,
+                            url = bd.url,
+                            id = watchStatusIdPair.first.toString(), // This is the string ID from the context
+                            season = null,
+                            episode = null,
+                            position = null,
+                            updateTime = bd.bookmarkedTime, // Using BookmarkedData.bookmarkedTime
+                            apiName = bd.apiName,
+                            type = bd.type,
+                            posterUrl = bd.posterUrl,
+                            posterHeaders = bd.posterHeaders,
+                            quality = bd.quality,
+                            bookmarkedTime = Date(bd.bookmarkedTime), // Convert Long to Date
+                            internalId = bd.id, // This is the Int? id from BookmarkedData (SearchResponse)
+                            plot = null, // Was bd.plot, now removed
+                            rating = null, // Was bd.rating, now removed
+                            tags = null // Was bd.tags, now removed
+                        )
+                    }
                 }
             }
 
