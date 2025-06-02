@@ -5,6 +5,10 @@ plugins {
     alias(libs.plugins.org.jetbrains.kotlin.plugin.compose) apply false
     alias(libs.plugins.dokka) apply false
     alias(libs.plugins.buildkonfig) apply false
+
+    // Add the dependency for the Google services Gradle plugin
+    id("com.google.gms.google-services") version "4.4.2" apply false
+
 }
 
 allprojects {
