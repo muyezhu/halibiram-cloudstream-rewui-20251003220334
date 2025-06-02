@@ -491,7 +491,7 @@ object PluginManager {
         }
 
         // Make sure all local plugins are fully refreshed.
-        removeKey(PLUGINS_KEY_LOCAL)
+        AcraApplication.removeKey(PLUGINS_KEY_LOCAL)
 
         sortedPlugins?.sortedBy { it.name }?.apmap { file ->
             try {

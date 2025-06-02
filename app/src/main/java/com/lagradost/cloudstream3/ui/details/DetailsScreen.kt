@@ -41,12 +41,12 @@ import com.lagradost.cloudstream3.R // For placeholder/error drawables
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailsScreen(
-    viewModel: DetailsViewModel,
+    detailsViewModel: DetailsViewModel, // Changed parameter name
     onNavigateBack: () -> Unit,
     onPlayEpisode: (contentId: String, episodeId: String) -> Unit,
     onPlayMovie: (contentId: String) -> Unit
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState by detailsViewModel.uiState.collectAsStateWithLifecycle() // Changed viewModel to detailsViewModel
 
     Scaffold(
         topBar = {
@@ -143,7 +143,7 @@ fun DetailsScreen(
                                 Text(text = if (details.seasons.isNullOrEmpty()) "Play Movie" else "Play First Episode")
                             }
 
-                            IconButton(onClick = { viewModel.toggleWatchlist() }) {
+                            IconButton(onClick = { detailsViewModel.toggleWatchlist() }) { // Changed viewModel to detailsViewModel
                                 Icon(
                                     imageVector = if (uiState.isWatchlisted) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                     contentDescription = "Toggle Watchlist",
@@ -161,7 +161,7 @@ fun DetailsScreen(
                                 SeasonTabs(
                                     seasons = seasons,
                                     selectedSeasonNumber = uiState.selectedSeasonNumber,
-                                    onSeasonSelected = { viewModel.selectSeason(it) }
+                                    onSeasonSelected = { detailsViewModel.selectSeason(it) } // Changed viewModel to detailsViewModel
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
 
