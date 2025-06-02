@@ -220,7 +220,7 @@ object APIHolder {
 
             Tracker(
                 res.idMal,
-                res.id.toString(),
+                res.id?.toString(),
                 res.coverImage?.extraLarge ?: res.coverImage?.large,
                 res.bannerImage
             )

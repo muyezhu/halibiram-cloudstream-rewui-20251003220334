@@ -3,6 +3,7 @@ package com.lagradost.cloudstream3
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.internal.http.HttpMethod
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
@@ -17,9 +18,15 @@ class DownloaderTestImpl private constructor(builder: OkHttpClient.Builder) : Do
         val url: String = request.url()
         val headers: Map<String, List<String>> = request.headers()
         val dataToSend: ByteArray? = request.dataToSend()
-        var requestBody: RequestBody? = null
-        if (dataToSend != null) {
-            requestBody = dataToSend.toRequestBody(null, 0, dataToSend.size)
+        val requestBody: RequestBody? = if (dataToSend != null) {
+            dataToSend.toRequestBody(null, 0, dataToSend.size)
+        } else {
+            // If dataToSend is null, check if the method requires a body
+            if (HttpMethod.requiresRequestBody(httpMethod)) {
+                ByteArray(0).toRequestBody(null, 0, 0) // Default empty body
+            } else {
+                null // Otherwise, null is fine
+            }
         }
         val requestBuilder: okhttp3.Request.Builder = okhttp3.Request.Builder()
             .method(httpMethod, requestBody).url(url)
