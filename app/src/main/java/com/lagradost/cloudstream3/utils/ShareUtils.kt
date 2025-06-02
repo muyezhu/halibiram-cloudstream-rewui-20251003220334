@@ -14,7 +14,7 @@ object ShareUtils {
         val clip = ClipData.newPlainText(label, text)
         clipboard.setPrimaryClip(clip)
         // In a real app, use SnackbarHostState.showSnackbar
-        Toast.makeText(context, "'$label' copied to clipboard", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.copied_to_clipboard, label), Toast.LENGTH_SHORT).show()
     }
 
     fun openInBrowser(context: Context, url: String) {
@@ -24,7 +24,7 @@ object ShareUtils {
             context.startActivity(intent)
         } catch (e: Exception) {
             // e.g., ActivityNotFoundException if no browser
-            Toast.makeText(context, "Could not open link: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.could_not_open_link, e.message ?: ""), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -36,16 +36,16 @@ object ShareUtils {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) // If URI is content URI
             }
             // Create a chooser to let user pick an app
-            val chooser = Intent.createChooser(intent, "Open with")
+            val chooser = Intent.createChooser(intent, context.getString(R.string.open_with_title))
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
             if (intent.resolveActivity(context.packageManager) != null) {
                 context.startActivity(chooser)
             } else {
-                Toast.makeText(context, "No app found to play this content", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.no_app_found_to_play_content), Toast.LENGTH_LONG).show()
             }
         } catch (e: Exception) {
-            Toast.makeText(context, "Could not open in external player: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.could_not_open_in_external_player, e.message ?: ""), Toast.LENGTH_LONG).show()
         }
     }
 }
