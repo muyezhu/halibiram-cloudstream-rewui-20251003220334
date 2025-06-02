@@ -117,11 +117,12 @@ class JsUnpacker(packedJS: String?) {
                     }
                 }
                 // Ensure alphabet is non-null before initializing dictionary and looping
-                if (alphabet != null) {
+                val alphabetValue = alphabet
+                if (alphabetValue != null) {
                     dictionary = HashMap(95)
-                    for (i in 0 until alphabet.length) { // alphabet is smart-casted to non-null here
+                    for (i in 0 until alphabetValue.length) {
                         // Substring should also be safe as i is within bounds
-                        dictionary?.set(alphabet.substring(i, i + 1), i) // Use safe set on dictionary
+                        dictionary?.set(alphabetValue.substring(i, i + 1), i)
                     }
                 }
                 // If alphabet is null, dictionary remains null, handled in unbase()
