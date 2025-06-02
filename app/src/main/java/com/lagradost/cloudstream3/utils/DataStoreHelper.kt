@@ -309,11 +309,11 @@ object DataStoreHelper {
         override val rating: Int? = null,
         override val tags: List<String>? = null,
     ) : LibrarySearchResponse(id, latestUpdatedTime, name, url, apiName, type, posterUrl, year, syncData, quality, posterHeaders, plot) {
-        fun toLibraryItem(id: String): SyncAPI.LibraryItem {
+        fun toLibraryItem(externalId: String): SyncAPI.LibraryItem {
             return SyncAPI.LibraryItem(
                 name,
                 url,
-                id,
+                externalId,
                 null,
                 null,
                 null,

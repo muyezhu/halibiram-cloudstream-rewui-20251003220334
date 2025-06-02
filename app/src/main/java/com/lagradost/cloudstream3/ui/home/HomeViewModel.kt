@@ -1,6 +1,9 @@
 package com.lagradost.cloudstream3.ui.home
 
 import android.app.Application
+import io.ktor.client.*
+import io.ktor.client.request.*
+import org.jsoup.Jsoup
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
