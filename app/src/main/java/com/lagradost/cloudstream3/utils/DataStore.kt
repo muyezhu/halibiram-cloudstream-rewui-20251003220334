@@ -177,7 +177,7 @@ object DataStore {
     fun <T> Context.getKey(path: String, valueType: Class<T>): T? {
         return try {
             val json: String = getSharedPrefs().getString(path, null) ?: return null
-            json.toKotlinObject(valueType)
+            mapper.readValue(json, valueType)
         } catch (e: Exception) {
             logError(e) // Log error
             null
