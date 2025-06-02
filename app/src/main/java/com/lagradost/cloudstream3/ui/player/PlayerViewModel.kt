@@ -296,69 +296,6 @@ class PlayerViewModel(
 
     fun getExoPlayerInstance(): ExoPlayer? = if (_isCasting.value) null else exoPlayer
 
-    private fun loadMedia() {
-        _uiState.value = _uiState.value.copy(
-            isBuffering = true,
-            title = "Loading content: ${contentId ?: "Unknown"}" + (episodeId?.let { " Ep: $it" } ?: ""),
-            error = null
-        )
-        viewModelScope.launch {
-            // This URL should ideally come from the loaded content, not hardcoded
-            val currentVideoUrl = "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" // TODO: Replace with actual source loading logic
-
-            if (_isCasting.value) {
-                exoPlayer?.stop()
-                exoPlayer?.clearMediaItems()
-
-                val castSession = castHelper.getCastSession()
-                if (castSession == null || castSession.remoteMediaClient == null) {
-                    _uiState.value = _uiState.value.copy(error = "Cast session not available.", isBuffering = false)
-                    return@launch
-                }
-
-                val movieMetadata = com.google.android.gms.cast.MediaMetadata(com.google.android.gms.cast.MediaMetadata.MEDIA_TYPE_MOVIE)
-                movieMetadata.putString(com.google.android.gms.cast.MediaMetadata.KEY_TITLE, _uiState.value.title)
-                _uiState.value.episodeTitle?.let { movieMetadata.putString(com.google.android.gms.cast.MediaMetadata.KEY_SUBTITLE, it) }
-                // Consider adding poster image if available:
-                // movieMetadata.addImage(com.google.android.gms.common.images.WebImage(android.net.Uri.parse("poster_url_here")))
-
-                val mediaInfo = com.google.android.gms.cast.MediaInfo.Builder(currentVideoUrl)
-                    .setStreamType(com.google.android.gms.cast.MediaInfo.STREAM_TYPE_BUFFERED)
-                    .setContentType("videos/mp4") // Adjust content type as needed
-                    .setMetadata(movieMetadata)
-                    .build()
-
-                val loadRequestData = com.google.android.gms.cast.MediaLoadRequestData.Builder()
-                    .setMediaInfo(mediaInfo)
-                    .setAutoplay(true)
-                    .setCurrentTime(_uiState.value.currentPositionMs.takeIf { it > 0 && it < (_uiState.value.durationMs - 1000) } ?: 0L) // Resume if valid position
-                    .build()
-
-                castSession.remoteMediaClient!!.load(loadRequestData).setResultCallback { result ->
-                    if (!result.status.isSuccess) {
-                        _uiState.value = _uiState.value.copy(error = "Failed to load media on cast device: ${result.status.statusMessage}", isBuffering = false)
-                    } else {
-                         _uiState.value = _uiState.value.copy(isBuffering = false)
-                    }
-                }
-            } else {
-                // Local playback
-                initializePlayer() // Ensure player is initialized
-                _uiState.value = _uiState.value.copy(
-                    title = contentId ?: "Video Title",
-                    episodeTitle = episodeId?.let { epId -> "Episode $epId" },
-                )
-                val mediaItem = MediaItem.fromUri(currentVideoUrl)
-                exoPlayer?.setMediaItem(mediaItem)
-                exoPlayer?.prepare()
-                exoPlayer?.playWhenReady = true // Auto-play
-                if (_uiState.value.currentPositionMs > 0) {
-                    exoPlayer?.seekTo(_uiState.value.currentPositionMs)
-                }
-            }
-        }
-    }
-
 
     fun togglePlayPause() {
         if (_isCasting.value) {
