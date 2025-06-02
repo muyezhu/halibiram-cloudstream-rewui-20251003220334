@@ -173,6 +173,10 @@ dependencies {
     // Coil Image Loading
     implementation(libs.coil)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.google.accompanist.navigation.animation)
+    implementation(libs.google.gms.play.services.cast.framework)
+    implementation(libs.coil.compose)
 
     // Media 3 (ExoPlayer)
     implementation(libs.bundles.media3)
