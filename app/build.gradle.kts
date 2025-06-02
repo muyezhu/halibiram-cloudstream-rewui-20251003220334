@@ -194,9 +194,9 @@ dependencies {
     implementation(libs.preference.ktx)
 
     // Coil Image Loading
-    implementation(libs.coil.core) // Changed from libs.coil
-    implementation(libs.coil.compose)
-    implementation(libs.coil.svg) // Added
+    implementation(libs.coil3.core) // Changed from libs.coil
+    implementation(libs.coil3.compose)
+    implementation(libs.coil3.svg) // Added
 
     // Compose Material Icons
     implementation(libs.compose.material.icons.extended)

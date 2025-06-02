@@ -22,6 +22,7 @@ import com.lagradost.nicehttp.RequestBodyTypes
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
+import io.ktor.client.HttpClient // Added Ktor HttpClient import
 import java.net.URI
 import java.text.SimpleDateFormat
 import java.util.*
@@ -50,6 +51,8 @@ val mapper = JsonMapper.builder().addModule(kotlinModule())
     .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false).build()!!
 
 object APIHolder {
+    lateinit var ktorClient: HttpClient // Added lateinit var for Ktor client
+
     val unixTime: Long
         get() = System.currentTimeMillis() / 1000L
     val unixTimeMS: Long

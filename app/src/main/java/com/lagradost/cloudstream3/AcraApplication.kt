@@ -5,15 +5,12 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import coil.ImageLoader
-import coil.compose.LocalImageLoader
-import coil.compose.rememberAsyncImagePainter
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.network.NetworkHeaders
+// Coil 2 imports removed
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.lagradost.api.setContext
+import com.lagradost.cloudstream3.APIHolder // Import APIHolder
+import com.lagradost.cloudstream3.network.KtorClient // Import KtorClient
 import com.lagradost.cloudstream3.plugins.PluginManager
 import com.lagradost.cloudstream3.utils.DataStore.getKey
 import com.lagradost.cloudstream3.utils.DataStore.getKeys
@@ -59,6 +56,9 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+
+        // Initialize APIHolder.ktorClient with the instance from app module
+        APIHolder.ktorClient = KtorClient.instance
 
         ExceptionHandler(filesDir.resolve("last_error")) {
             // Safely attempt to restart the application.

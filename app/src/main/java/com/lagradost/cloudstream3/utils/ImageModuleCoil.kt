@@ -7,12 +7,6 @@ import android.util.Log
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import coil3.EventListener
-import coil.ImageLoader // This should be coil.ImageLoader
-import coil.compose.LocalImageLoader
-import coil.compose.rememberAsyncImagePainter
-import coil.compose.AsyncImage
-import coil.request.ImageRequest // This should be coil.request.ImageRequest
-import coil.network.NetworkHeaders // This should be coil.network.NetworkHeaders
 // Naming conflict with coil3.ImageLoader, coil3.SingletonImageLoader, coil3.request.ImageRequest, coil3.network.NetworkHeaders
 // Since the class is ImageLoader, and it build a coil3.ImageLoader, we assume coil3 is the intended library for this file.
 // The request is to add `coil.` imports. This file already uses `coil3.`
@@ -24,12 +18,12 @@ import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.load
 import coil3.memory.MemoryCache
-import coil3.network.NetworkHeaders
+import coil3.network.NetworkHeaders // Keep coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.request.ErrorResult
-// import coil3.request.ImageRequest // Already imported as coil.request.ImageRequest, assuming coil3 is intended
+import coil3.request.ImageRequest // Use coil3.request.ImageRequest explicitly
 import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.util.DebugLogger
@@ -114,7 +108,7 @@ object ImageLoader {
     /** TYPE_SAFE_LOADERS **/
     fun ImageView.loadImage(
         imageData: UiImage?,
-        builder: ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {}
     ) = when (imageData) {
         is UiImage.Image -> loadImageInternal(
             imageData = imageData.url,
@@ -130,48 +124,48 @@ object ImageLoader {
     fun ImageView.loadImage(
         imageData: String?,
         headers: Map<String, String>? = null,
-        builder: ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {}
     ) = loadImageInternal(imageData = imageData, headers = headers, builder = builder)
 
     fun ImageView.loadImage(
         imageData: Uri?,
         headers: Map<String, String>? = null,
-        builder: ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {}
     ) = loadImageInternal(imageData = imageData, headers = headers, builder = builder)
 
     fun ImageView.loadImage(
         imageData: HttpUrl?,
         headers: Map<String, String>? = null,
-        builder: ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {}
     ) = loadImageInternal(imageData = imageData, headers = headers, builder = builder)
 
     fun ImageView.loadImage(
         imageData: File?,
-        builder: ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {}
     ) = loadImageInternal(imageData = imageData, builder = builder)
 
     fun ImageView.loadImage(
         @DrawableRes imageData: Int?,
-        builder: ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {}
     ) = loadImageInternal(imageData = imageData, builder = builder)
 
     fun ImageView.loadImage(
         imageData: Drawable?,
-        builder: ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {}
     ) = loadImageInternal(imageData = imageData, builder = builder)
 
     fun ImageView.loadImage(
         imageData: Bitmap?,
-        builder: ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {}
     ) = loadImageInternal(imageData = imageData, builder = builder)
 
     fun ImageView.loadImage(
         imageData: ByteArray?,
-        builder: ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {}
     ) = loadImageInternal(imageData = imageData, builder = builder)
 
     fun ImageView.loadImage(
         imageData: ByteBuffer?,
-        builder: ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {}
     ) = loadImageInternal(imageData = imageData, builder = builder)
 }

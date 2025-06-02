@@ -69,7 +69,7 @@ class LocalList : SyncAPI {
         }?.distinctBy { it.first } ?: return null
 
         val list = ioWork {
-            val isTrueTv = isLayout(TV)
+            val isTrueTv = Globals.isLayout(Globals.TV)
 
             val baseMap = WatchType.entries.filter { it != WatchType.NONE }.associate {
                 // None is not something to display

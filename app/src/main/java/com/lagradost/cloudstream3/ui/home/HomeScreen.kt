@@ -38,14 +38,14 @@ import androidx.compose.ui.res.stringResource // Added for TopAppBar title (assu
 // import androidx.compose.ui.unit.dp // Already present
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.ImageLoader
-import coil.compose.LocalImageLoader
-import coil.compose.rememberAsyncImagePainter
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.network.NetworkHeaders
+import coil3.ImageLoader // Changed to Coil 3
+import coil3.compose.LocalImageLoader // Changed to Coil 3
+import coil3.compose.rememberAsyncImagePainter // Changed to Coil 3
+import coil3.compose.AsyncImage // Changed to Coil 3
+import coil3.request.ImageRequest // Changed to Coil 3
+import coil3.network.NetworkHeaders // Changed to Coil 3
 // import coil.compose.AsyncImage // Already imported
-import coil.compose.AsyncImagePainter
+import coil3.compose.AsyncImagePainter // Changed to Coil 3
 // import coil.request.ImageRequest // Already imported
 import com.lagradost.cloudstream3.R // For R.drawable.default_cover
 import com.lagradost.cloudstream3.ui.EmptyStateView // Assuming this will be available from ui package
