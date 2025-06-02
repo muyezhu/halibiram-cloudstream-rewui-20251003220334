@@ -51,16 +51,8 @@ import com.lagradost.cloudstream3.R // For R.drawable.default_cover
 import com.lagradost.cloudstream3.ui.EmptyStateView // Assuming this will be available from ui package
 import com.lagradost.cloudstream3.ui.ErrorStateView // Assuming this will be available from ui package
 
-data class ContentItem(
-    val id: String,
-    val title: String,
-    val posterUrl: String?
-)
-
-data class HomePageList(
-    val title: String,
-    val items: List<ContentItem>
-)
+// Definitions of ContentItem and HomePageList were removed from here.
+// They are now solely defined in HomeViewModel.kt in the same package.
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

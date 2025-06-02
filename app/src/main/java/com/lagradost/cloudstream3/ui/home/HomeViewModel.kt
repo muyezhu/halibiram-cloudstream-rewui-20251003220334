@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 data class ContentItem(
     val id: String,
     val title: String,
-    val posterUrl: String // Placeholder, ideally use a proper image loading library later
+    val posterUrl: String? // Placeholder, ideally use a proper image loading library later
 )
 
 data class HomePageList(
