@@ -1,37 +1,22 @@
 package com.lagradost.cloudstream3.ui.player
 
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.media3.ui.PlayerView
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
-import io.mockk.*
-import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
 
-@RunWith(AndroidJUnit4::class)
+
+
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
 class PlayerScreenTest {
 
-    @get:Rule
-    val composeTestRule = createComposeRule()
+    @get:org.junit.Rule
+    val composeTestRule = androidx.compose.ui.test.junit4.createComposeRule()
 
     private lateinit var mockViewModel: PlayerViewModel
-    private lateinit var playerUiStateFlow: MutableStateFlow<PlayerControlsState>
-    private lateinit var isCastingFlow: MutableStateFlow<Boolean>
+    private lateinit var playerUiStateFlow: kotlinx.coroutines.flow.MutableStateFlow<PlayerControlsState>
+    private lateinit var isCastingFlow: kotlinx.coroutines.flow.MutableStateFlow<kotlin.Boolean>
 
-    @Before
+    @org.junit.Before
     fun setUp() {
-        playerUiStateFlow = MutableStateFlow(PlayerControlsState()) // Default initial state
-        isCastingFlow = MutableStateFlow(false)
+        playerUiStateFlow = kotlinx.coroutines.flow.MutableStateFlow(PlayerControlsState()) // Default initial state
+        isCastingFlow = kotlinx.coroutines.flow.MutableStateFlow(false)
 
         mockViewModel = mockk(relaxed = true) {
             every { uiState } returns playerUiStateFlow
@@ -44,43 +29,43 @@ class PlayerScreenTest {
 
     private fun setPlayerScreenContent() {
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 PlayerScreen(viewModel = mockViewModel)
             }
         }
     }
 
-    @Test
+    @org.junit.Test
     fun playerScreen_whenBuffering_showsLoadingIndicator() {
         playerUiStateFlow.value = PlayerControlsState(isBuffering = true)
         setPlayerScreenContent()
 
-        composeTestRule.onNode(isAssignableFrom(CircularProgressIndicator::class.java)).assertIsDisplayed()
+        composeTestRule.onNode(isAssignableFrom(androidx.compose.material3.CircularProgressIndicator::class.java)).assertIsDisplayed()
     }
 
-    @Test
+    @org.junit.Test
     fun playerScreen_whenError_showsErrorMessage() {
-        val errorMessage = "Test Player Error"
-        playerUiStateFlow.value = PlayerControlsState(error = errorMessage)
+        val errorMessage = "org.junit.Test Player Error"
+        playerUiStateFlow.value = PlayerControlsState(kotlin.error = errorMessage)
         setPlayerScreenContent()
 
         composeTestRule.onNodeWithText("Error: $errorMessage", substring = true).assertIsDisplayed()
     }
 
-    @Test
+    @org.junit.Test
     fun playerScreen_whenCasting_showsCastingMessage_andHidesLocalPlayer() {
         isCastingFlow.value = true
         setPlayerScreenContent()
 
         composeTestRule.onNodeWithText("Casting to device...").assertIsDisplayed()
-        // Check that AndroidView (for PlayerView) is not present
-        composeTestRule.onNode(isAssignableFrom(AndroidView::class.java)).assertDoesNotExist()
+        // Check that androidx.compose.ui.viewinterop.AndroidView (for androidx.media3.ui.PlayerView) is not present
+        composeTestRule.onNode(isAssignableFrom(androidx.compose.ui.viewinterop.AndroidView::class.java)).assertDoesNotExist()
         // Check that PlayerControls are not present (as they are hidden when casting)
         // This assumes PlayerControls has a unique root composable or a test tag.
         // For now, let's assume if casting text is shown, controls are implicitly hidden by screen logic.
     }
 
-    @Test
+    @org.junit.Test
     fun playerScreen_notCasting_and_playerExists_showsPlayerView() {
         // Mock that getExoPlayerInstance returns a (mocked or dummy) player
         val mockExoPlayer = mockk<androidx.media3.exoplayer.ExoPlayer>(relaxed = true)
@@ -90,27 +75,27 @@ class PlayerScreenTest {
 
         setPlayerScreenContent()
 
-        // Check that AndroidView for PlayerView is present
-        composeTestRule.onNode(isAssignableFrom(AndroidView::class.java)).assertIsDisplayed()
+        // Check that androidx.compose.ui.viewinterop.AndroidView for androidx.media3.ui.PlayerView is present
+        composeTestRule.onNode(isAssignableFrom(androidx.compose.ui.viewinterop.AndroidView::class.java)).assertIsDisplayed()
         composeTestRule.onNodeWithText("Casting to device...").assertDoesNotExist()
     }
 
 
-    @Test
+    @org.junit.Test
     fun playerScreen_clickOnScreen_togglesControlsVisibility() {
         isCastingFlow.value = false // Not casting
         playerUiStateFlow.value = PlayerControlsState(showControls = true) // Start with controls shown
         setPlayerScreenContent()
 
         // PlayerScreen's main Box is clickable.
-        // We assume PlayerControls has a distinguishable node, e.g. by a testTag or a common control like PlayPause.
-        // For now, let's just verify the ViewModel method is called.
+        // We assume PlayerControls has a distinguishable node, e.g. by a androidx.compose.ui.platform.testTag or a common control like PlayPause.
+        // For now, let's just verify the androidx.lifecycle.ViewModel method is called.
         // Clicking on the root should toggle visibility.
         composeTestRule.onRoot().performClick()
         verify { mockViewModel.toggleControlsVisibility() }
     }
 
-    @Test
+    @org.junit.Test
     fun playerControls_visibility_whenNotCasting() {
         isCastingFlow.value = false
         every { mockViewModel.getExoPlayerInstance() } returns mockk(relaxed = true) // Ensure player exists
@@ -119,7 +104,7 @@ class PlayerScreenTest {
         playerUiStateFlow.value = PlayerControlsState(showControls = true)
         setPlayerScreenContent()
         // Assuming PlayerControls has a play button or similar identifiable element.
-        // If PlayerControls itself had a testTag, that would be better.
+        // If PlayerControls itself had a androidx.compose.ui.platform.testTag, that would be better.
         // Using a common child for now. Let's assume "Play" or "Pause" content description exists for the button.
         composeTestRule.onNode(hasContentDescription("Play", substring = true) or hasContentDescription("Pause", substring = true), useUnmergedTree = true)
             .assertIsDisplayed()
@@ -131,7 +116,7 @@ class PlayerScreenTest {
             .assertDoesNotExist()
     }
 
-    @Test
+    @org.junit.Test
     fun playerControls_hidden_whenCasting() {
         isCastingFlow.value = true
         playerUiStateFlow.value = PlayerControlsState(showControls = true) // Attempt to show controls
@@ -143,7 +128,7 @@ class PlayerScreenTest {
     }
 
 
-    @Test
+    @org.junit.Test
     fun playerControls_playPauseButtonClick_callsViewModel() {
         isCastingFlow.value = false
         playerUiStateFlow.value = PlayerControlsState(showControls = true, isPlaying = false) // Assume initially paused
@@ -156,7 +141,7 @@ class PlayerScreenTest {
         playButton.performClick()
         verify { mockViewModel.togglePlayPause() }
 
-        // Simulate state change to playing and check "Pause" button
+        // Simulate state change to playing and kotlin.check "Pause" button
         playerUiStateFlow.value = PlayerControlsState(showControls = true, isPlaying = true)
         composeTestRule.waitForIdle() // Recompose for button change
 
@@ -166,7 +151,7 @@ class PlayerScreenTest {
         verify(exactly = 2) { mockViewModel.togglePlayPause() } // Called once for play, once for pause
     }
 
-    @Test
+    @org.junit.Test
     fun playerControls_fullscreenButtonClick_callsViewModel() {
         isCastingFlow.value = false
         playerUiStateFlow.value = PlayerControlsState(showControls = true)
@@ -182,10 +167,10 @@ class PlayerScreenTest {
         verify { mockViewModel.toggleFullscreen() }
     }
 
-    @Test
+    @org.junit.Test
     fun playerControls_subtitleButtonClick_showsSubtitleDialog() {
         isCastingFlow.value = false
-        playerUiStateFlow.value = PlayerControlsState(showControls = true, availableSubtitles = listOf(SubtitleTrack("id", "English", "", "")))
+        playerUiStateFlow.value = PlayerControlsState(showControls = true, availableSubtitles = kotlin.collections.listOf(com.lagradost.cloudstream3.ui.player.SubtitleTrack("id", "English", "", "")))
         every { mockViewModel.getExoPlayerInstance() } returns mockk(relaxed = true)
         setPlayerScreenContent()
 
@@ -198,10 +183,10 @@ class PlayerScreenTest {
         composeTestRule.onNodeWithText("Select Subtitle").assertIsDisplayed()
     }
 
-    @Test
+    @org.junit.Test
     fun playerControls_qualityButtonClick_showsQualityDialog() {
         isCastingFlow.value = false
-        playerUiStateFlow.value = PlayerControlsState(showControls = true, availableQualities = listOf(QualityTrack("id", "720p", null)))
+        playerUiStateFlow.value = PlayerControlsState(showControls = true, availableQualities = kotlin.collections.listOf(com.lagradost.cloudstream3.ui.player.QualityTrack("id", "720p", null)))
         every { mockViewModel.getExoPlayerInstance() } returns mockk(relaxed = true)
         setPlayerScreenContent()
 
@@ -213,11 +198,11 @@ class PlayerScreenTest {
         composeTestRule.onNodeWithText("Select Quality").assertIsDisplayed()
     }
 
-    @Test
+    @org.junit.Test
     fun subtitleSelectionDialog_selectItem_callsViewModelAndDismisses() {
-        val subtitles = listOf(
-            SubtitleTrack("sub1", "English", "", ""),
-            SubtitleTrack("sub2", "Spanish", "", "")
+        val subtitles = kotlin.collections.listOf(
+            com.lagradost.cloudstream3.ui.player.SubtitleTrack("sub1", "English", "", ""),
+            com.lagradost.cloudstream3.ui.player.SubtitleTrack("sub2", "Spanish", "", "")
         )
         isCastingFlow.value = false
         playerUiStateFlow.value = PlayerControlsState(showControls = true, availableSubtitles = subtitles, selectedSubtitleTrackId = "sub1")
@@ -233,18 +218,18 @@ class PlayerScreenTest {
         composeTestRule.onNodeWithText("English").assertIsDisplayed()
         composeTestRule.onNodeWithText("Spanish").assertIsDisplayed().performClick()
 
-        // Verify ViewModel call
+        // Verify androidx.lifecycle.ViewModel call
         verify { mockViewModel.selectSubtitleTrack("sub2") }
 
         // Verify dialog is dismissed
         composeTestRule.onNodeWithText("Select Subtitle").assertDoesNotExist()
     }
 
-    @Test
+    @org.junit.Test
     fun qualitySelectionDialog_selectItem_callsViewModelAndDismisses() {
-        val qualities = listOf(
-            QualityTrack("q1", "720p", 720),
-            QualityTrack("q2", "1080p", 1080)
+        val qualities = kotlin.collections.listOf(
+            com.lagradost.cloudstream3.ui.player.QualityTrack("q1", "720p", 720),
+            com.lagradost.cloudstream3.ui.player.QualityTrack("q2", "1080p", 1080)
         )
         isCastingFlow.value = false
         playerUiStateFlow.value = PlayerControlsState(showControls = true, availableQualities = qualities, selectedQualityTrackId = "q1")
@@ -260,17 +245,17 @@ class PlayerScreenTest {
         composeTestRule.onNodeWithText("720p").assertIsDisplayed()
         composeTestRule.onNodeWithText("1080p").assertIsDisplayed().performClick()
 
-        // Verify ViewModel call
+        // Verify androidx.lifecycle.ViewModel call
         verify { mockViewModel.selectVideoQuality("q2") }
 
         // Verify dialog is dismissed
         composeTestRule.onNodeWithText("Select Quality").assertDoesNotExist()
     }
 
-    @Test
+    @org.junit.Test
     fun trackSelectionDialog_dismissRequest_closesDialog() {
         isCastingFlow.value = false
-        playerUiStateFlow.value = PlayerControlsState(showControls = true, availableSubtitles = listOf(SubtitleTrack("sub1", "English", "", "")))
+        playerUiStateFlow.value = PlayerControlsState(showControls = true, availableSubtitles = kotlin.collections.listOf(com.lagradost.cloudstream3.ui.player.SubtitleTrack("sub1", "English", "", "")))
         every { mockViewModel.getExoPlayerInstance() } returns mockk(relaxed = true)
         setPlayerScreenContent()
 
@@ -293,6 +278,6 @@ class PlayerScreenTest {
     }
 
 
-    // TODO: Add tests for:
+    // kotlin.TODO: Add tests for:
     // - Seek bar interaction (if possible to mock/verify VM calls).
 }
