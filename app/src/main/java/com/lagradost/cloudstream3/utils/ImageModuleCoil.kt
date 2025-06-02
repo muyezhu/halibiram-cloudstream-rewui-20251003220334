@@ -114,6 +114,7 @@ object ImageLoader {
         is UiImage.Bitmap -> loadImageInternal(imageData = imageData.bitmap, builder = builder)
         is UiImage.Drawable -> loadImageInternal(imageData = imageData.resId, builder = builder)
         null -> loadImageInternal(null, builder = builder)
+        else -> loadImageInternal(null, builder = builder)
     }
 
     fun ImageView.loadImage(
