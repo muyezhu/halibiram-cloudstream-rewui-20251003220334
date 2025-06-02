@@ -852,13 +852,9 @@ Asegúrese de comprender las redes de torrents antes de continuar.</string>
         <item quantity="other">%d episodes</item>
     </plurals>
 
-    <!-- User-facing string for VideoDownloadManager -->
-    <string name="download_format">Format: %s</string>
 
-    <!-- String keys for SharedPreferences or internal use -->
-    <string name="download_path_key" translatable="false">download_path</string>
-    <string name="prerelease_update_key" translatable="false">prerelease_update</string>
-    <string name="auto_update_key" translatable="false">auto_update</string>
+
+
     <string name="commit_hash" translatable="false"></string> <!-- Empty as value likely dynamic -->
 
     <!-- Strings for VideoDownloadManager -->
