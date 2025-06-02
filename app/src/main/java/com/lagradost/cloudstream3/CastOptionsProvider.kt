@@ -4,11 +4,10 @@ import android.content.Context
 import com.google.android.gms.cast.framework.CastOptions
 import com.google.android.gms.cast.framework.OptionsProvider
 import com.google.android.gms.cast.framework.SessionProvider
-import com.google.android.gms.cast.framework.media.CastMediaControlIntent
 import com.google.android.gms.cast.framework.media.CastMediaOptions
 import com.google.android.gms.cast.framework.media.MediaIntentReceiver
-import com.lagradost.cloudstream3.MainActivity
 import com.google.android.gms.cast.framework.media.NotificationOptions
+import com.google.android.gms.cast.CastMediaControlIntent
 
 class CastOptionsProvider : OptionsProvider {
     override fun getCastOptions(appContext: Context): CastOptions {
@@ -21,7 +20,7 @@ class CastOptionsProvider : OptionsProvider {
                     MediaIntentReceiver.ACTION_STOP_CASTING
                 ), intArrayOf(1, 3)
             ) // Show toggle and stop casting in compact view.
-            .setTargetActivityClassName(MainActivity::class.java.name) // Assuming MainActivity is your player activity
+            .setTargetActivityClassName(MainActivity::class.java.name)
             .build()
 
         val mediaOptions = CastMediaOptions.Builder()
