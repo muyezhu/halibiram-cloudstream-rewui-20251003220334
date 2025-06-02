@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Retrieve the singleton ImageLoader
             val imageLoader = Coil.imageLoader(LocalContext.current)
-            CompositionLocalProvider(LocalImageLoader provides imageLoader) {
+            CompositionLocalProvider(values = arrayOf(LocalImageLoader provides imageLoader)) {
                 CloudstreamApp(castHelper) // Pass CastHelper to Composable if needed, or use a ViewModel
             }
         }

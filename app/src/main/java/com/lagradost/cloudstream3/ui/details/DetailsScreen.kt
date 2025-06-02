@@ -257,8 +257,7 @@ fun EpisodeItem(episode: Episode, onClick: () -> Unit) { // Assuming Episode is 
             Column {
                 Text(
                     text = episode.title ?: "Episode ${episode.episodeNumber}", // TODO: stringResource
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 episode.description?.let {
                     Text(

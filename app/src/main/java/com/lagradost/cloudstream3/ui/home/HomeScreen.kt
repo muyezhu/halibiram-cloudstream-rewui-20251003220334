@@ -2,7 +2,7 @@
 
 package com.lagradost.cloudstream3.ui.home
 
-import androidx.compose.animation.animateItemPlacement
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloatAsState
