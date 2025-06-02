@@ -185,8 +185,8 @@ object DataStoreHelper {
         val homepage = currentHomePage
 
         selectedKeyIndex = account.keyIndex
-        val message = context?.get()?.getString(R.string.logged_account, account.name) ?: account.name // Direct context
-        context?.get()?.let { Toast.makeText(it, message, Toast.LENGTH_SHORT).show() } // Direct context
+        // val message = context?.get()?.getString(R.string.logged_account, account.name) ?: account.name // Direct context
+        // context?.get()?.let { Toast.makeText(it, message, Toast.LENGTH_SHORT).show() } // Direct context
         MainActivity.bookmarksUpdatedEvent(true)
         MainActivity.reloadLibraryEvent(true)
         val oldAccount = accounts.find { it.keyIndex == account.keyIndex }

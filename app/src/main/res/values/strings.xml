@@ -588,6 +588,7 @@ NOTA: ¡Si la suma es 10 o más el reproductor saltará automáticamente la carg
     <string name="enter_pin">Introducir el PIN</string>
     <string name="pin">PIN</string>
     <string name="enter_current_pin">Introduzca el PIN actual</string>
+    <string name="default_account">Default Account</string>
     <string name="logged_account" formatted="true">Conectado como %s</string>
     <string name="enter_pin_with_name" formatted="true">Introduzca el PIN para %s</string>
     <string name="use_default_account">Utilizar la cuenta por defecto</string>
@@ -735,4 +736,24 @@ Asegúrese de comprender las redes de torrents antes de continuar.</string>
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episodes</item>
     </plurals>
+
+    <!-- User-facing string for VideoDownloadManager -->
+    <string name="download_format">Format: %s</string>
+
+    <!-- String keys for SharedPreferences or internal use -->
+    <string name="download_path_key" translatable="false">download_path</string>
+    <string name="prerelease_update_key" translatable="false">prerelease_update</string>
+    <string name="auto_update_key" translatable="false">auto_update</string>
+    <string name="commit_hash" translatable="false"></string> <!-- Empty as value likely dynamic -->
+
+    <!-- Strings for VideoDownloadManager -->
+    <string name="download_channel_name">Downloads</string>
+    <string name="download_channel_description">Shows ongoing and completed downloads</string>
+
+    <!-- Strings for ShareUtils -->
+    <string name="copied_to_clipboard">%s copied to clipboard</string>
+    <string name="could_not_open_link">Could not open link: %s</string>
+    <string name="open_with_title">Open with</string>
+    <string name="no_app_found_to_play_content">No app found to play this content</string>
+    <string name="could_not_open_in_external_player">Could not open in external player: %s</string>
 </resources>
