@@ -265,6 +265,7 @@ class InAppUpdater {
         /**
          * @param checkAutoUpdate if the update check was launched automatically
          **/
+        @Composable
         suspend fun Activity.runAutoUpdate(checkAutoUpdate: Boolean = true): Boolean {
             val settingsManager = PreferenceManager.getDefaultSharedPreferences(this)
 
