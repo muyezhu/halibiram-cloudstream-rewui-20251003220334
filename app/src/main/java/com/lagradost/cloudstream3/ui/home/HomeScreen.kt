@@ -42,21 +42,16 @@ import com.lagradost.cloudstream3.R // For R.drawable.default_cover
 import com.lagradost.cloudstream3.ui.EmptyStateView // Assuming this will be available from ui package
 import com.lagradost.cloudstream3.ui.ErrorStateView // Assuming this will be available from ui package
 
-// Data classes - ensure these are correctly defined and imported in your project
-// এগুলো AppNavigation.kt থেকে নেয়া হয়েছে এবং ধরে নেয়া হচ্ছে প্রোজেক্টে এগুলো সঠিকভাবে আছে।
-// For ContentItem
-// data class ContentItem(
-// val id: String,
-// val title: String,
-// val posterUrl: String?
-// )
+data class ContentItem(
+    val id: String,
+    val title: String,
+    val posterUrl: String?
+)
 
-// For HomePageList
-// data class HomePageList(
-// val title: String,
-// val items: List<ContentItem>
-// )
-
+data class HomePageList(
+    val title: String,
+    val items: List<ContentItem>
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
