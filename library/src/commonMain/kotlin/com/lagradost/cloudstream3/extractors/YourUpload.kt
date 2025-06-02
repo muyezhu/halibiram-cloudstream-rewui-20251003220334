@@ -26,16 +26,18 @@ open class YourUpload: ExtractorApi() {
                             data.replace("file", "\"file\"").replace("'", "\"")
                         }}"
                     )
-                    sources.add(
-                        newExtractorLink(
-                            source = name,
-                            name = name,
-                            url = link!!.file,
-                        ) {
-                            this.referer = url
-                            this.quality = getQualityFromName(quality)
-                        }
-                    )
+                    link?.file?.let { fileUrl ->
+                        sources.add(
+                            newExtractorLink(
+                                source = name,
+                                name = name,
+                                url = fileUrl,
+                            ) {
+                                this.referer = url
+                                this.quality = getQualityFromName(quality)
+                            }
+                        )
+                    }
                 }
             }
         }

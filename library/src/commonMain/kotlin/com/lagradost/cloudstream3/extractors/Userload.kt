@@ -94,14 +94,14 @@ open class Userload : ExtractorApi() {
         val videoJs = app.get("$mainUrl/api/assets/userload/js/videojs.js")
         val videoJsToDecode = videoJs.text
         val values = decodeVideoJs(videoJsToDecode)
-        val morocco = unpacked!!.split(";").filter { it.contains(values[0]) }[0].split("=")[1].drop(1).dropLast(1)
-        val mycountry = unpacked.split(";").filter { it.contains(values[1]) }[0].split("=")[1].drop(1).dropLast(1)
+        val morocco = unpacked?.split(";")?.firstOrNull { it.contains(values[0]) }?.split("=")?.getOrNull(1)?.drop(1)?.dropLast(1) ?: throw ErrorLoadingException("Failed to extract morocco token from unpacked script (part 1)")
+        val mycountry = unpacked?.split(";")?.firstOrNull { it.contains(values[1]) }?.split("=")?.getOrNull(1)?.drop(1)?.dropLast(1) ?: throw ErrorLoadingException("Failed to extract mycountry token from unpacked script (part 2)")
         val videoLinkPage = app.post("$mainUrl/api/request/", data = mapOf(
             "morocco" to morocco,
             "mycountry" to mycountry
         ))
         val videoLink = videoLinkPage.text
-        val nameSource = app.get(url).document.head().selectFirst("title")!!.text()
+        val nameSource = app.get(url).document.head().selectFirst("title")?.text() ?: ""
         extractedLinksList.add(
             newExtractorLink(
                 name,

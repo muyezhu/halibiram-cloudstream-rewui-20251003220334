@@ -23,7 +23,7 @@ open class Slmaxed : ExtractorApi() {
     override val requiresReferer = true
 
     // https://slmaxed.com/e/oLvgezw3LjPzbp8E -> oLvgezw3LjPzbp8E
-    val embedRegex = Regex("""/e/([^/]*)""")
+    private val embedRegex = Regex("""/e/([^/]*)""") // Made private as it's an implementation detail
 
 
     data class JsonResponse(
@@ -41,7 +41,7 @@ open class Slmaxed : ExtractorApi() {
     )
 
     override suspend fun getUrl(url: String, referer: String?): List<ExtractorLink>? {
-        val id = embedRegex.find(url)!!.groupValues[1]
+        val id = embedRegex.find(url)?.groupValues?.get(1) ?: throw ErrorLoadingException("Invalid Streamlare URL: $url")
         val json = app.post(
             "${mainUrl}api/video/stream/get",
             requestBody = """{"id":"$id"}""".toRequestBody(RequestBodyTypes.JSON.toMediaTypeOrNull())

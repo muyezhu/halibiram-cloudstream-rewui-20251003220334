@@ -34,7 +34,7 @@ open class MultiQuality : ExtractorApi() {
                                 newExtractorLink(
                                     source = name,
                                     name = name,
-                                    url = urlRegex.find(this.url)!!.groupValues[1] + match.groupValues[0],
+                                    url = (urlRegex.find(this.url)?.groupValues?.get(1) ?: throw ErrorLoadingException("Cannot parse M3U8 base URL from ${this.url}")) + match.groupValues[0],
                                     type = ExtractorLinkType.M3U8
                                 ) {
                                     this.referer = url

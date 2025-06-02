@@ -20,18 +20,20 @@ open class Solidfiles : ExtractorApi() {
             this.select("script").map { script ->
                 if (script.data().contains("\"streamUrl\":")) {
                     val data = script.data().substringAfter("constant('viewerOptions', {").substringBefore("});")
-                    val source = tryParseJson<ResponseSource>("{$data}")
-                    val quality = Regex("\\d{3,4}p").find(source!!.nodeName)?.groupValues?.get(0)
-                    sources.add(
-                        newExtractorLink(
-                            name,
-                            name,
-                            source.streamUrl,
-                        ) {
-                            this.referer = url
-                            this.quality = getQualityFromName(quality)
-                        }
-                    )
+                    val sourceObject = tryParseJson<ResponseSource>("{$data}")
+                    sourceObject?.let { validSource ->
+                        val quality = Regex("\\d{3,4}p").find(validSource.nodeName)?.groupValues?.get(0)
+                        sources.add(
+                            newExtractorLink(
+                                name,
+                                name,
+                                validSource.streamUrl,
+                            ) {
+                                this.referer = url
+                                this.quality = getQualityFromName(quality)
+                            }
+                        )
+                    }
                 }
             }
         }

@@ -34,10 +34,10 @@ class JsHunter(private val hunterJS: String) {
                 )
             val searchResults: Matcher = p.matcher(hunterJS)
             if (searchResults.find() && searchResults.groupCount() == 4) {
-                val h = searchResults.group(1)!!.toString()
-                val n = searchResults.group(2)!!.toString()
-                val t = searchResults.group(3)!!.toInt()
-                val e = searchResults.group(4)!!.toInt()
+                val h = searchResults.group(1)?.toString() ?: return null
+                val n = searchResults.group(2)?.toString() ?: return null
+                val t = searchResults.group(3)?.toString()?.toIntOrNull() ?: return null
+                val e = searchResults.group(4)?.toString()?.toIntOrNull() ?: return null
                 return hunter(h, n, t, e)
             }
         } catch (e: Exception) {

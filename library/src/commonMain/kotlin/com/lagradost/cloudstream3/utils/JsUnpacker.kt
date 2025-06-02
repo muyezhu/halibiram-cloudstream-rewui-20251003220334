@@ -14,7 +14,8 @@ class JsUnpacker(packedJS: String?) {
      * @return true if it's P.A.C.K.E.R. coded.
      */
     fun detect(): Boolean {
-        val js = packedJS!!.replace(" ", "")
+        val currentPackedJS = packedJS ?: return false // Return false if packedJS is null
+        val js = currentPackedJS.replace(" ", "")
         val p = Pattern.compile("eval\\(function\\(p,a,c,k,e,[rd]")
         val m = p.matcher(js)
         return m.find()
@@ -82,12 +83,18 @@ class JsUnpacker(packedJS: String?) {
         private var dictionary: HashMap<String, Int>? = null
         fun unbase(str: String): Int {
             var ret = 0
-            if (alphabet == null) {
-                ret = str.toInt(radix)
+            if (alphabet == null) { // Implies radix <= 36 or alphabet init failed
+                ret = str.toIntOrNull(radix) ?: 0 // Safer conversion
             } else {
+                // alphabet is not null here. Ensure dictionary is also not null.
+                val currentDictionary = dictionary ?: return 0 // Or throw, if this state is unexpected for valid alphabet
+
                 val tmp = StringBuilder(str).reverse().toString()
                 for (i in tmp.indices) {
-                    ret += (radix.toDouble().pow(i.toDouble()) * dictionary!![tmp.substring(i, i + 1)]!!).toInt()
+                    val charKey = tmp.substring(i, i + 1)
+                    // Default to 0 if charKey is not in dictionary, or if dictionary value itself was null (not possible for Int)
+                    val dictValue = currentDictionary[charKey] ?: 0
+                    ret += (radix.toDouble().pow(i.toDouble()) * dictValue).toInt()
                 }
             }
             return ret
@@ -109,10 +116,15 @@ class JsUnpacker(packedJS: String?) {
                         alphabet = ALPHABET_95
                     }
                 }
-                dictionary = HashMap(95)
-                for (i in 0 until alphabet!!.length) {
-                    dictionary!![alphabet!!.substring(i, i + 1)] = i
+                // Ensure alphabet is non-null before initializing dictionary and looping
+                if (alphabet != null) {
+                    dictionary = HashMap(95)
+                    for (i in 0 until alphabet.length) { // alphabet is smart-casted to non-null here
+                        // Substring should also be safe as i is within bounds
+                        dictionary?.set(alphabet.substring(i, i + 1), i) // Use safe set on dictionary
+                    }
                 }
+                // If alphabet is null, dictionary remains null, handled in unbase()
             }
         }
     }

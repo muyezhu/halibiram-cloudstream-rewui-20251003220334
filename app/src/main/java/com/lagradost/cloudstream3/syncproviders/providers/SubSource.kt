@@ -65,14 +65,14 @@ class SubSourceApi : AbstractSubProvider {
                 }
             } else {
                 apiResponse.subs.filter { sub ->
-                    sub.releaseName!!.contains(
+                    (sub.releaseName?.contains(
                         String.format(
                             // Locale.US might be safer for String.format if default locale can vary
                             java.util.Locale.US,
                             "E%02d",
                             query.epNumber
                         )
-                    ) && sub.lang == queryLang
+                    ) ?: false) && sub.lang == queryLang
                 }
             }
         } else {

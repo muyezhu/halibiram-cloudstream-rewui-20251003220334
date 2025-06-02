@@ -102,12 +102,13 @@ class Addic7ed : AbstractSubApi {
         val document = Jsoup.parse(documentText)
 
         document.select(".tabel95 .tabel95 tr:contains($queryLang)").mapNotNull { node ->
-            val name = if (seasonNum > 0) "${document.select(".titulo").text().replace("Subtitle","").trim()}${
-                node.parent()!!.select(".NewsTitle").text().substringAfter("Version").substringBefore(", Duration")
-            }" else "${document.select(".titulo").text().replace("Subtitle","").trim()}${node.parent()!!.select(".NewsTitle").text().substringAfter("Version").substringBefore(", Duration")}"
+            val parentNode = node.parent()
+            val newsTitleText = parentNode?.select(".NewsTitle")?.text()?.substringAfter("Version")?.substringBefore(", Duration") ?: ""
+            val name = if (seasonNum > 0) "${document.select(".titulo").text().replace("Subtitle","").trim()}$newsTitleText"
+            else "${document.select(".titulo").text().replace("Subtitle","").trim()}$newsTitleText"
             val link = fixUrl(node.select("a.buttonDownload").attr("href"))
             val isHearingImpaired =
-                !node.parent()!!.select("tr:last-child [title=\"Hearing Impaired\"]").isNullOrEmpty()
+                parentNode?.select("tr:last-child [title=\"Hearing Impaired\"]")?.isNullOrEmpty() == false
             cleanResources(results, name, link, mapOf("referer" to "$HOST/"), isHearingImpaired)
         }
         return results

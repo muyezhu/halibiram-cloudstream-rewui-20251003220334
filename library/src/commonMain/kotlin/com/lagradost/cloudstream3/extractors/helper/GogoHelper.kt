@@ -78,7 +78,7 @@ object GogoHelper {
         if ((iv == null || secretKey == null || secretDecryptKey == null) && !isUsingAdaptiveKeys)
             return@safeApiCall
 
-        val id = Regex("id=([^&]+)").find(iframeUrl)!!.value.removePrefix("id=")
+        val id = Regex("id=([^&]+)").find(iframeUrl)?.value?.removePrefix("id=") ?: throw ErrorLoadingException("Could not extract ID from Gogo iframe URL: $iframeUrl")
 
         var document: Document? = iframeDocument
         val foundIv =
