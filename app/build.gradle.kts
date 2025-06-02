@@ -196,6 +196,10 @@ dependencies {
     implementation(libs.coil)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.google.accompanist.navigation.animation)
+    implementation(libs.google.gms.play.services.cast.framework)
+    implementation(libs.coil.compose)
 
     // Compose Material Icons
     implementation(libs.compose.material.icons.extended)
