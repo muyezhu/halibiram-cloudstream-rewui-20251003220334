@@ -238,13 +238,14 @@ open class TraktProvider : MainAPI() {
                             this.rating = episode.rating?.times(10)?.roundToInt()
 
                             this.addDate(episode.firstAired, "yyyy-MM-dd'T'HH:mm:ss.SSSXXX")
+                            val dateValue = this.date // Store in a local val
                             // this.date is already checked for null
-                            if (nextAir == null && this.date != null && this.date > unixTimeMS && this.season != 0) {
+                            if (nextAir == null && dateValue != null && dateValue > unixTimeMS && this.season != 0) {
                                 nextAir = NextAiring(
                                     // episode is Int? from Episode data class, NextAiring expects Int
                                     episode = this.episode ?: throw IllegalStateException("Next airing episode number cannot be null for TraktProvider"),
-                                    // this.date is already checked for null
-                                    unixTime = this.date.div(1000L),
+                                    // dateValue is now smart-cast to non-nullable
+                                    unixTime = dateValue.div(1000L),
                                     season = if (this.season == 1) null else this.season,
                                 )
                             }
