@@ -294,22 +294,34 @@ object DataStoreHelper {
 
     data class BookmarkedData(
         @JsonProperty("bookmarkedTime") val bookmarkedTime: Long,
+        override var id: Int?,
+        override val latestUpdatedTime: Long,
         override val name: String,
         override val url: String,
         override val apiName: String,
         override var type: TvType?,
         override var posterUrl: String?,
-        override var posterHeaders: Map<String, String>?,
-        override var id: Int?,
-        override var quality: SearchQuality?,
-        // Properties not in SearchResponse are removed as per instruction for now
-        // override val latestUpdatedTime: Long,
-        // override val year: Int?,
-        // override val syncData: Map<String, String>? = null,
-        // override val plot: String? = null,
-        // override val rating: Int? = null,
-        // override val tags: List<String>? = null,
-    ) : SearchResponse
+        override val year: Int?,
+        override val syncData: Map<String, String>? = null,
+        override var quality: SearchQuality? = null,
+        override var posterHeaders: Map<String, String>? = null,
+        override val plot: String? = null,
+        override val rating: Int? = null,
+        override val tags: List<String>? = null,
+    ) : LibrarySearchResponse(id, latestUpdatedTime, name, url, apiName, type, posterUrl, year, syncData, quality, posterHeaders, plot) {
+        fun toLibraryItem(externalId: String): SyncAPI.LibraryItem {
+            return SyncAPI.LibraryItem(
+                name,
+                url,
+                externalId,
+                null,
+                null,
+                null,
+                latestUpdatedTime,
+                apiName, type, posterUrl, posterHeaders, quality, year?.toYear(), this.id, plot = this.plot, rating = this.rating, tags = this.tags
+            )
+        }
+    }
 
     data class FavoritesData(
         @JsonProperty("favoritesTime") val favoritesTime: Long,
