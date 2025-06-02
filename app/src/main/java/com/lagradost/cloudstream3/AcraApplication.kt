@@ -31,7 +31,7 @@ import kotlin.system.exitProcess
 class ExceptionHandler(val errorFile: File, val onError: (() -> Unit)) :
     Thread.UncaughtExceptionHandler {
     override fun uncaughtException(thread: Thread, error: Throwable) {
-        ACRA.errorReporter.handleException(error)
+        error?.let { ACRA.errorReporter.handleException(it) }
         try {
             PrintStream(errorFile).use { ps ->
                 ps.println("Currently loading extension: ${PluginManager.currentlyLoading ?: "none"}")

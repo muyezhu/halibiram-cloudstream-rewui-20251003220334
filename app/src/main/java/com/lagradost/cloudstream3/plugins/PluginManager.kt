@@ -488,7 +488,14 @@ object PluginManager {
         // Use app-specific external files directory and copy the file there.
         // We have to do this because on Android 14+, it otherwise gives SecurityException
         // due to dex files and setReadOnly seems to have no effect unless it it here.
-        val pluginDirectory = File(context.getExternalFilesDir(null), "plugins")
+        val externalPluginDir = context.getExternalFilesDir(null)
+        val pluginDirectory = if (externalPluginDir != null) {
+            File(externalPluginDir, "plugins")
+        } else {
+            // Fallback to internal storage if external is not available
+            Log.w(TAG, "External storage not available, using internal storage for local plugins.")
+            File(context.filesDir, "plugins_local_fallback") // Using a different name to avoid conflicts
+        }
         if (!pluginDirectory.exists()) {
             pluginDirectory.mkdirs() // Ensure the plugins directory exists
         }
@@ -565,27 +572,32 @@ object PluginManager {
             }
 
             val loader = PathClassLoader(filePath, context.classLoader)
-            var manifest: BasePlugin.Manifest
-            loader.getResourceAsStream("manifest.json").use { stream ->
-                if (stream == null) {
-                    Log.e(TAG, "Failed to load plugin  $fileName: No manifest found")
-                    return false
-                }
+            var manifest: BasePlugin.Manifest? = null // Make nullable due to conditional assignment
+            loader.getResourceAsStream("manifest.json")?.use { stream ->
                 InputStreamReader(stream).use { reader ->
                     manifest = parseJson(reader, BasePlugin.Manifest::class.java)
                 }
+            } ?: run {
+                Log.e(TAG, "Failed to load plugin $fileName: No manifest found or stream is null")
+                return false
             }
 
-            val name: String = manifest.name ?: "NO NAME".also {
+            // Check if manifest was actually loaded
+            if (manifest == null) {
+                Log.e(TAG, "Failed to load plugin $fileName: Manifest could not be parsed")
+                return false
+            }
+
+            val name: String = manifest!!.name ?: "NO NAME".also {
                 Log.d(TAG, "No manifest name for ${data.internalName}")
             }
-            val version: Int = manifest.version ?: PLUGIN_VERSION_NOT_SET.also {
+            val version: Int = manifest!!.version ?: PLUGIN_VERSION_NOT_SET.also {
                 Log.d(TAG, "No manifest version for ${data.internalName}")
             }
 
             @Suppress("UNCHECKED_CAST")
             val pluginClass: Class<*> =
-                loader.loadClass(manifest.pluginClassName) as Class<out BasePlugin?>
+                loader.loadClass(manifest!!.pluginClassName) as Class<out BasePlugin?>
             val pluginInstance: BasePlugin =
                 pluginClass.getDeclaredConstructor().newInstance() as BasePlugin
 
@@ -598,7 +610,7 @@ object PluginManager {
             }
 
             pluginInstance.filename = file.absolutePath
-            if (manifest.requiresResources) {
+            if (manifest!!.requiresResources) {
                 Log.d(TAG, "Loading resources for ${data.internalName}")
                 // based on https://stackoverflow.com/questions/7483568/dynamic-resource-loading-from-other-apk
                 val assets = AssetManager::class.java.getDeclaredConstructor().newInstance()

@@ -48,7 +48,9 @@ class CloudflareKiller : Interceptor {
             mapOf("user-agent" to it)
         } ?: emptyMap()
 
-        return getHeaders(userAgentHeaders, savedCookies[URI(url).host] ?: emptyMap())
+        val host = URI(url).host
+        val hostCookies = host?.let { savedCookies[it] } ?: emptyMap()
+        return getHeaders(userAgentHeaders, hostCookies)
     }
 
     override fun intercept(chain: Interceptor.Chain): Response = runBlocking {

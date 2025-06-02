@@ -75,7 +75,12 @@ object RepositoryManager {
 
     /* Convert raw.githubusercontent.com urls to cdn.jsdelivr.net if enabled in settings */
     fun convertRawGitUrl(url: String): String {
-        if (AcraApplication.getKey<Boolean>(AcraApplication.context?.getString(R.string.jsdelivr_proxy_key)) != true) return url
+        val shouldUseJsdelivr = AcraApplication.context?.let { ctx ->
+            AcraApplication.getKey<Boolean>(ctx.getString(R.string.jsdelivr_proxy_key))
+        } ?: false // Default to false (not using jsdelivr) if context or key is null
+
+        if (!shouldUseJsdelivr) return url
+
         val match = GH_REGEX.find(url) ?: return url
         val (user, repo, rest) = match.destructured
         return "https://cdn.jsdelivr.net/gh/$user/$repo@$rest"
@@ -171,6 +176,10 @@ object RepositoryManager {
     // Don't want to read before we write in another thread
     private val repoLock = Mutex()
     suspend fun addRepository(repository: RepositoryData) {
+        if (repository.url.isBlank()) {
+            android.util.Log.w("RepositoryManager", "Attempted to add repository with blank URL: ${repository.name}. Skipping.")
+            return
+        }
         repoLock.withLock {
             val currentRepos = getRepositories()
             // No duplicates

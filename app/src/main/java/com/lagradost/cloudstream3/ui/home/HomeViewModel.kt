@@ -124,10 +124,16 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val context = getApplication<Application>().applicationContext
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newPlainText("Copied Link", link)
-                clipboard.setPrimaryClip(clip)
-                _copyLinkStatus.value = true
+                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager // Safe cast
+                if (clipboard != null) {
+                    val clip = ClipData.newPlainText("Copied Link", link)
+                    clipboard.setPrimaryClip(clip)
+                    _copyLinkStatus.value = true
+                } else {
+                    // Failed to get clipboard manager
+                    _copyLinkStatus.value = false
+                    // Optionally log an error or set a specific error state
+                }
             } catch (e: Exception) {
                 // Handle potential exceptions, though clipboard operations are generally safe
                 // For simplicity, we're not adding a specific error state for this,
