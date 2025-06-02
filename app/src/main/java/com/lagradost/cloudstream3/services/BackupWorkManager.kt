@@ -16,14 +16,9 @@ import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.utils.BackupUtils
 import com.lagradost.cloudstream3.utils.AttributeHelper.colorFromAttribute // Changed import
 import java.util.concurrent.TimeUnit
-import android.app.NotificationManager // Added for createNotificationChannel
-import android.app.NotificationChannel // Added for createNotificationChannel
-import android.os.Build // Added for createNotificationChannel
+import org.grapheneos.apps.client.NotificationChannels
 
-const val BACKUP_CHANNEL_ID = "cloudstream3.backups"
 const val BACKUP_WORK_NAME = "work_backup"
-const val BACKUP_CHANNEL_NAME = "Backups"
-const val BACKUP_CHANNEL_DESCRIPTION = "Notifications for background backups"
 const val BACKUP_NOTIFICATION_ID = 938712898 // Random unique
 
 class BackupWorkManager(val context: Context, workerParams: WorkerParameters) :
@@ -70,7 +65,7 @@ class BackupWorkManager(val context: Context, workerParams: WorkerParameters) :
     }
 
     private val backupNotificationBuilder =
-        NotificationCompat.Builder(context, BACKUP_CHANNEL_ID)
+        NotificationCompat.Builder(context, NotificationChannels.CHANNEL_ID_BACKUP)
             .setColorized(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -81,19 +76,6 @@ class BackupWorkManager(val context: Context, workerParams: WorkerParameters) :
             .setSmallIcon(R.drawable.ic_cloudstream_monochrome_big)
 
     override suspend fun doWork(): Result {
-        // Create notification channel directly
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = BACKUP_CHANNEL_NAME
-            val descriptionText = BACKUP_CHANNEL_DESCRIPTION
-            val importance = NotificationManager.IMPORTANCE_DEFAULT
-            val channel = NotificationChannel(BACKUP_CHANNEL_ID, name, importance).apply {
-                description = descriptionText
-            }
-            val notificationManager: NotificationManager =
-                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.createNotificationChannel(channel)
-        }
-
         val foregroundInfo = if (SDK_INT >= 29)
             ForegroundInfo(
                 BACKUP_NOTIFICATION_ID, backupNotificationBuilder.build(), FOREGROUND_SERVICE_TYPE_DATA_SYNC

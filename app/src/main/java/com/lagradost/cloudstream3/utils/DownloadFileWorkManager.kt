@@ -86,11 +86,18 @@ class DownloadFileWorkManager(val context: Context, private val workerParams: Wo
             }
         }
         downloadStatusEvent += listener
-        while (!isDone) {
-            println("AWAITING $id")
-            delay(1000)
+        try {
+            while (!isDone) {
+                // It's important that the coroutine is cancellable here.
+                // kotlinx.coroutines.delay is cancellable.
+                // If the worker is cancelled, the delay will throw CancellationException,
+                // and the finally block will be executed.
+                println("AWAITING $id")
+                delay(1000)
+            }
+        } finally {
+            downloadStatusEvent -= listener
         }
-        downloadStatusEvent -= listener
     }
 
     private fun handleNotification(id: Int, notification: Notification) {
