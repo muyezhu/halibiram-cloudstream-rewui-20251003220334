@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
     alias(libs.plugins.org.jetbrains.kotlin.plugin.compose)
+    alias(libs.plugins.google.gms.services) apply true // Explicitly apply, though true is default
 }
 
 val tmpFilePath = System.getProperty("user.home") + "/work/_temp/keystore/"
@@ -169,7 +170,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
-    //implementation(libs.accompanist.navigation.animation)
+    implementation(libs.accompanist.navigation.animation)
 
     // Material Components (for older XML themes/styles if still used or by transitive dependencies)
     implementation(libs.material)

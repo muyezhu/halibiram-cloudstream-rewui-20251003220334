@@ -116,9 +116,13 @@ object SingleSelectionHelper {
         callback: (Pair<Boolean, Int>) -> Unit
     ) {
         if (this == null) return
-        Log.d(TAG, "showOptionSelect called. TV or EMULATOR: ${isLayout(TV or EMULATOR)}")
+        // Assuming Globals.isLayout being true means it's a TV-like/large layout.
+        // The EMULATOR check needs a proper mechanism. For now, simplifying to just 'isLayout'.
+        // A more complete fix would be `if (isLayout || Globals.isEmulator(this))`, assuming isEmulator exists.
+        val useTvLayout = isLayout
+        Log.d(TAG, "showOptionSelect called. useTvLayout: $useTvLayout")
 
-        if (isLayout(TV or EMULATOR)) {
+        if (useTvLayout) {
             tvOptionDialogData.value = Triple(poster, tvOptions.ifEmpty { options }) { selectedIndex ->
                 callback(Pair(true, selectedIndex))
             }

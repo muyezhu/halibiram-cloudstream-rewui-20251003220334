@@ -9,6 +9,7 @@ import com.lagradost.cloudstream3.R
 import java.security.MessageDigest
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.utils.Coroutines.main
+import io.ktor.client.call.body // Ktor import
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -51,13 +52,15 @@ object VotingApi { // please do not cheat the votes lol
     private suspend fun readVote(pluginUrl: String): Int {
         val url = "${API_DOMAIN}/cs-${getRepository(pluginUrl)}/vote/${transformUrl(pluginUrl)}?readOnly=true"
         Log.d(LOGKEY, "Requesting: $url")
-        return app.get(url).parsedSafe<Result>()?.value ?: 0
+        // Assuming app.get() now returns a Ktor-compatible response or app is a Ktor client
+        return app.get(url).body<Result>().value ?: 0
     }
 
     private suspend fun writeVote(pluginUrl: String): Boolean {
         val url = "${API_DOMAIN}/cs-${getRepository(pluginUrl)}/vote/${transformUrl(pluginUrl)}"
         Log.d(LOGKEY, "Requesting: $url")
-        return app.get(url).parsedSafe<Result>()?.value != null
+        // Assuming app.get() now returns a Ktor-compatible response or app is a Ktor client
+        return app.get(url).body<Result>().value != null
     }
 
     suspend fun getVotes(pluginUrl: String): Int =

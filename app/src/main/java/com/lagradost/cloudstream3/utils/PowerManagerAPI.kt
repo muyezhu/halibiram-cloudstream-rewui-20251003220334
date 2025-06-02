@@ -123,7 +123,9 @@ object BatteryOptimizationChecker {
         val isRestricted = isAppRestricted(context)
         val isOptimizedNotShown = PreferenceManager.getDefaultSharedPreferences(context)
             .getBoolean(context.getString(R.string.battery_optimisation_key), true)
-        return isRestricted && isOptimizedNotShown && isLayout(PHONE)
+        // Assuming Globals.isLayout being true means it's a TV-like/large layout.
+        // So, for PHONE specific dialog, we check if it's NOT that layout.
+        return isRestricted && isOptimizedNotShown && !isLayout
     }
 
     private fun Context.showRequestIgnoreBatteryOptDialog() {

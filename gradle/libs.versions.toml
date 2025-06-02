@@ -15,6 +15,8 @@ lifecycleViewmodelCompose = "2.8.5" # Updated
 navigationCompose = "2.7.7" # Added for explicit versioning
 
 # Existing library versions (to be reviewed later, kept for now)
+googleServicesPlugin = "4.4.2" # Added for google-services plugin
+accompanistNavigationAnimation = "0.34.0" # Added for animated navigation
 acraCore = "5.12.0"
 # navigationCompose version is managed by composeBom
 appcompat = "1.7.0"
@@ -150,6 +152,7 @@ video = { module = "com.google.android.mediahome:video", version.ref = "video" }
 work-runtime = { module = "androidx.work:work-runtime", version.ref = "workRuntime" }
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntimeKtx" }
 play-services-cast-framework = { group = "com.google.android.gms", name = "play-services-cast-framework", version.ref = "playServicesCastFramework" }
+accompanist-navigation-animation = { module = "com.google.accompanist:accompanist-navigation-animation", version.ref = "accompanistNavigationAnimation" } # Added
 
 # Test libraries
 # androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" } # Old name
@@ -162,6 +165,7 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 org-jetbrains-kotlin-plugin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokkaGradlePlugin" }
 buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfigGradlePlugin" }
+google-gms-services = { id = "com.google.gms.google-services", version.ref = "googleServicesPlugin" } # Added for google-services plugin
 
 [bundles]
 media3 = ["media3-cast", "media3-common", "media3-datasource-okhttp", "media3-exoplayer", "media3-exoplayer-dash", "media3-exoplayer-hls", "media3-session", "media3-ui"]

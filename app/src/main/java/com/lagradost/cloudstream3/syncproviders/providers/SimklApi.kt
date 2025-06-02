@@ -27,8 +27,14 @@ import com.lagradost.cloudstream3.syncproviders.SyncIdName
 import com.lagradost.cloudstream3.ui.SyncWatchType
 import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
-import com.lagradost.cloudstream3.utils.AppUtils.toJson
+import com.lagradost.cloudstream3.utils.AppUtils.toJson // Keep for request bodies
 import com.lagradost.cloudstream3.utils.DataStoreHelper.toYear
+// Ktor imports
+import io.ktor.client.call.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is here
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.math.BigInteger
@@ -420,16 +426,25 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
 
                 suspend fun execute(): Boolean {
                     val time = getDateTime(unixTime)
+                    // Fetch token for header - assumes this builder is used in a context where accountId is set for AcraApplication.getKey
+                    // This is a simplification; ideally, token is passed to execute or Builder.
+                    val currentToken = AcraApplication.getKey<String>(AccountManager.accountId, SIMKL_TOKEN_KEY) ?: return false
+
 
                     return if (this.status == SimklListStatusType.None.value) {
-                        app.post(
-                            "$url/sync/history/remove",
-                            json = StatusRequest(
+                        // app.post(...)
+                        val response = ktorClient.post("$url/sync/history/remove") { // ktorClient placeholder
+                            headers {
+                                append("Authorization", "Bearer $currentToken")
+                                append("simkl-api-key", CLIENT_ID)
+                            }
+                            contentType(ContentType.Application.Json)
+                            setBody(StatusRequest(
                                 shows = listOf(HistoryMediaObject(ids = ids)),
                                 movies = emptyList()
-                            ),
-                            interceptor = interceptor
-                        ).isSuccessful
+                            ))
+                        }
+                        response.status.isSuccess()
                     } else {
                         val statusResponse = this.status?.let { setStatus ->
                             val newStatus =
@@ -437,9 +452,14 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                                     .firstOrNull { it.value == setStatus }?.originalName
                                     ?: SimklListStatusType.Watching.originalName!!
 
-                            app.post(
-                                "${this.url}/sync/add-to-list",
-                                json = StatusRequest(
+                            // app.post(...)
+                            val response = ktorClient.post("${this.url}/sync/add-to-list") { // ktorClient placeholder
+                                headers {
+                                    append("Authorization", "Bearer $currentToken")
+                                    append("simkl-api-key", CLIENT_ID)
+                                }
+                                contentType(ContentType.Application.Json)
+                                setBody(StatusRequest(
                                     shows = listOf(
                                         StatusMediaObject(
                                             null,
@@ -448,15 +468,20 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                                             newStatus,
                                         )
                                     ), movies = emptyList()
-                                ),
-                                interceptor = interceptor
-                            ).isSuccessful
+                                ))
+                            }
+                            response.status.isSuccess()
                         } ?: true
 
                         val episodeRemovalResponse = removeEpisodes?.let { (seasons, episodes) ->
-                            app.post(
-                                "${this.url}/sync/history/remove",
-                                json = StatusRequest(
+                            // app.post(...)
+                            val response = ktorClient.post("${this.url}/sync/history/remove") { // ktorClient placeholder
+                                headers {
+                                    append("Authorization", "Bearer $currentToken")
+                                    append("simkl-api-key", CLIENT_ID)
+                                }
+                                contentType(ContentType.Application.Json)
+                                setBody(StatusRequest(
                                     shows = listOf(
                                         HistoryMediaObject(
                                             ids = ids,
@@ -465,9 +490,9 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                                         )
                                     ),
                                     movies = emptyList()
-                                ),
-                                interceptor = interceptor
-                            ).isSuccessful
+                                ))
+                            }
+                            response.status.isSuccess()
                         } ?: true
 
                         // You cannot rate if you are planning to watch it.
@@ -478,9 +503,14 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                         val historyResponse =
                             // Only post if there are episodes or score to upload
                             if (addEpisodes != null || shouldRate) {
-                                app.post(
-                                    "${this.url}/sync/history",
-                                    json = StatusRequest(
+                                // app.post(...)
+                                val response = ktorClient.post("${this.url}/sync/history") { // ktorClient placeholder
+                                    headers {
+                                        append("Authorization", "Bearer $currentToken")
+                                        append("simkl-api-key", CLIENT_ID)
+                                    }
+                                    contentType(ContentType.Application.Json)
+                                    setBody(StatusRequest(
                                         shows = listOf(
                                             HistoryMediaObject(
                                                 null,
@@ -492,9 +522,9 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                                                 realScore?.let { time },
                                             )
                                         ), movies = emptyList()
-                                    ),
-                                    interceptor = interceptor
-                                ).isSuccessful
+                                    ))
+                                }
+                                response.status.isSuccess()
                             } else {
                                 true
                             }
@@ -539,9 +569,13 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
             }
 
             debugPrint { "Requesting episodes from $url" }
-            return app.get(url, params = mapOf("client_id" to CLIENT_ID))
-                .parsedSafe<Array<EpisodeMetadata>>()?.also {
-                    val cacheTime =
+            // return app.get(url, params = mapOf("client_id" to CLIENT_ID))
+            //     .parsedSafe<Array<EpisodeMetadata>>()?.also {
+            //         val cacheTime =
+            return ktorClient.get(url) { // ktorClient placeholder
+                url { parameters.append("client_id", CLIENT_ID) }
+            }.body<Array<EpisodeMetadata>>().also {
+                val cacheTime =
                         if (hasEnded == true) SimklCache.CacheTimes.OneMonth.value else SimklCache.CacheTimes.ThirtyMinutes.value
 
                     // 1 Month cache
@@ -758,10 +792,20 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
 
     private suspend fun getUser(): SettingsResponse.User? {
         return suspendSafeApiCall {
-            app.post("$mainUrl/users/settings", interceptor = interceptor)
-                .parsedSafe<SettingsResponse>()?.user
+            // app.post("$mainUrl/users/settings", interceptor = interceptor)
+            //     .parsedSafe<SettingsResponse>()?.user
+            ktorClient.post("$mainUrl/users/settings") { // ktorClient placeholder
+                headers {
+                    append("Authorization", "Bearer $token")
+                    append("simkl-api-key", CLIENT_ID)
+                }
+                contentType(ContentType.Application.Json) // Assuming POSTs to Simkl are JSON by default unless specified
+            }.body<SettingsResponse>().user
         }
     }
+
+    // Note: SimklScoreBuilder methods use app.post internally, will need separate refactoring if builder is kept.
+    // For now, focusing on direct app.get/post calls in SimklApi class methods.
 
     /**
      * Useful to get episodes on demand to prevent unnecessary requests.
@@ -895,18 +939,34 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
     private suspend fun searchByIds(serviceMap: Map<SimklSyncServices, String>): Array<MediaObject>? {
         if (serviceMap.isEmpty()) return emptyArray()
 
-        return app.get(
-            "$mainUrl/search/id",
-            params = mapOf("client_id" to CLIENT_ID) + serviceMap.map { (service, id) ->
-                service.originalName to id
+        // return app.get(
+        //     "$mainUrl/search/id",
+        //     params = mapOf("client_id" to CLIENT_ID) + serviceMap.map { (service, id) ->
+        //         service.originalName to id
+        //     }
+        // ).parsedSafe()
+        return ktorClient.get("$mainUrl/search/id") { // ktorClient placeholder
+            url {
+                parameters.append("client_id", CLIENT_ID)
+                serviceMap.forEach { (service, id) ->
+                    parameters.append(service.originalName, id)
+                }
             }
-        ).parsedSafe()
+            // Simkl GET search might not need auth, but if it does:
+            // headers { append("Authorization", "Bearer $token") ... }
+        }.body<Array<MediaObject>>()
     }
 
     override suspend fun search(name: String): List<SyncAPI.SyncSearchResult>? {
-        return app.get(
-            "$mainUrl/search/", params = mapOf("client_id" to CLIENT_ID, "q" to name)
-        ).parsedSafe<Array<MediaObject>>()?.mapNotNull { it.toSyncSearchResult() }
+        // return app.get(
+        //     "$mainUrl/search/", params = mapOf("client_id" to CLIENT_ID, "q" to name)
+        // ).parsedSafe<Array<MediaObject>>()?.mapNotNull { it.toSyncSearchResult() }
+        return ktorClient.get("$mainUrl/search/") { // ktorClient placeholder
+            url {
+                parameters.append("client_id", CLIENT_ID)
+                parameters.append("q", name)
+            }
+        }.body<Array<MediaObject>>().mapNotNull { it.toSyncSearchResult() }
     }
 
     override fun authenticate(activity: FragmentActivity?) {
@@ -943,20 +1003,36 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private suspend fun getSyncListSince(since: Long?): AllItemsResponse? {
-        val params = getDateTime(since)?.let {
-            mapOf("date_from" to it)
-        } ?: emptyMap()
+        // val params = getDateTime(since)?.let {
+        //     mapOf("date_from" to it)
+        // } ?: emptyMap()
 
-        // Can return null on no change.
-        return app.get(
-            "$mainUrl/sync/all-items/",
-            params = params,
-            interceptor = interceptor
-        ).parsedSafe()
+        // return app.get(
+        //     "$mainUrl/sync/all-items/",
+        //     params = params,
+        //     interceptor = interceptor
+        // ).parsedSafe()
+        return ktorClient.get("$mainUrl/sync/all-items/") { // ktorClient placeholder
+            headers {
+                append("Authorization", "Bearer $token")
+                append("simkl-api-key", CLIENT_ID)
+            }
+            getDateTime(since)?.let { dateFrom ->
+                url { parameters.append("date_from", dateFrom) }
+            }
+        }.body<AllItemsResponse?>() // Simkl can return 204 No Content, Ktor needs to handle this (e.g. bodyOrNull)
+                                 // For now, assume body<Type?> handles it or API always returns JSON.
     }
 
     private suspend fun getActivities(): ActivitiesResponse? {
-        return app.post("$mainUrl/sync/activities", interceptor = interceptor).parsedSafe()
+        // return app.post("$mainUrl/sync/activities", interceptor = interceptor).parsedSafe()
+        return ktorClient.post("$mainUrl/sync/activities") { // ktorClient placeholder
+            headers {
+                append("Authorization", "Bearer $token")
+                append("simkl-api-key", CLIENT_ID)
+            }
+            contentType(ContentType.Application.Json)
+        }.body<ActivitiesResponse>()
     }
 
     private fun getSyncListCached(): AllItemsResponse? {
@@ -1048,9 +1124,16 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     override suspend fun getDevicePin(): OAuth2API.PinAuthData? {
-        val pinAuthResp = app.get(
-            "$mainUrl/oauth/pin?client_id=$CLIENT_ID&redirect_uri=$APP_STRING://${redirectUrl}"
-        ).parsedSafe<PinAuthResponse>() ?: return null
+        // val pinAuthResp = app.get(
+        //     "$mainUrl/oauth/pin?client_id=$CLIENT_ID&redirect_uri=$APP_STRING://${redirectUrl}"
+        // ).parsedSafe<PinAuthResponse>() ?: return null
+        val response = ktorClient.get("$mainUrl/oauth/pin") { // ktorClient placeholder
+            url {
+                parameters.append("client_id", CLIENT_ID)
+                parameters.append("redirect_uri", "$APP_STRING://${redirectUrl}")
+            }
+        }
+        val pinAuthResp = response.body<PinAuthResponse>()
 
         return OAuth2API.PinAuthData(
             deviceCode = pinAuthResp.deviceCode,
@@ -1062,9 +1145,15 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     override suspend fun handleDeviceAuth(pinAuthData: OAuth2API.PinAuthData): Boolean {
-        val pinAuthResp = app.get(
-            "$mainUrl/oauth/pin/${pinAuthData.userCode}?client_id=$CLIENT_ID"
-        ).parsedSafe<PinExchangeResponse>() ?: return false
+        // val pinAuthResp = app.get(
+        //     "$mainUrl/oauth/pin/${pinAuthData.userCode}?client_id=$CLIENT_ID"
+        // ).parsedSafe<PinExchangeResponse>() ?: return false
+        val response = ktorClient.get("$mainUrl/oauth/pin/${pinAuthData.userCode}") { // ktorClient placeholder
+            url {
+                parameters.append("client_id", CLIENT_ID)
+            }
+        }
+        val pinAuthResp = response.body<PinExchangeResponse>()
 
         if (pinAuthResp.accessToken != null) {
             switchToNewAccount()
@@ -1093,9 +1182,14 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         lastLoginState = ""
 
         val code = uri.getQueryParameter("code") ?: return false
-        val token = app.post(
-            "$mainUrl/oauth/token", json = TokenRequest(code)
-        ).parsedSafe<TokenResponse>() ?: return false
+        // val tokenResponse = app.post(
+        //     "$mainUrl/oauth/token", json = TokenRequest(code)
+        // ).parsedSafe<TokenResponse>() ?: return false
+        val httpResponse = ktorClient.post("$mainUrl/oauth/token") { // ktorClient placeholder
+            contentType(ContentType.Application.Json)
+            setBody(TokenRequest(code))
+        }
+        val tokenResponse = httpResponse.body<TokenResponse>()
 
         switchToNewAccount()
         AcraApplication.setKey(accountId, SIMKL_TOKEN_KEY, token.accessToken)

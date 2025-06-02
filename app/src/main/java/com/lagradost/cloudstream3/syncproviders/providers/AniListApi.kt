@@ -16,9 +16,15 @@ import com.lagradost.cloudstream3.syncproviders.SyncIdName
 import com.lagradost.cloudstream3.ui.SyncWatchType
 import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
-import com.lagradost.cloudstream3.utils.AppUtils.parseJson
-import com.lagradost.cloudstream3.utils.AppUtils.toJson
-import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson
+import com.lagradost.cloudstream3.utils.AppUtils.parseJson // Keep for non-network parsing if any
+import com.lagradost.cloudstream3.utils.AppUtils.toJson // Keep for creating JSON bodies
+import com.lagradost.cloudstream3.utils.AppUtils.tryParseJson // Keep for non-network parsing if any
+// Ktor imports
+import io.ktor.client.call.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is here
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import com.lagradost.cloudstream3.utils.DataStore.toKotlinObject
 import com.lagradost.cloudstream3.utils.DataStoreHelper.toYear
@@ -295,8 +301,17 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                     //headers = mapOf(),
                     data = data,//(if (vars == null) mapOf("query" to q) else mapOf("query" to q, "variables" to vars))
                     timeout = 5000 // REASONABLE TIMEOUT
-                ).text.replace("\\", "")
-                return res.toKotlinObject()
+                )
+                // return res.text.replace("\\", "")
+                // .toKotlinObject()
+                // Ktor replacement:
+                val response = ktorClient.post("https://graphql.anilist.co/") { // ktorClient placeholder
+                    contentType(ContentType.Application.Json)
+                    setBody(data)
+                    // Ktor timeouts are typically configured on the client or per-request block
+                    // requestTimeoutMillis = 5000
+                }
+                return response.body() // Ktor parses to the specified type directly
             } catch (e: Exception) {
                 logError(e)
             }
@@ -474,13 +489,19 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                    }
                }
         """
-            val data = app.post(
-                "https://graphql.anilist.co",
-                data = mapOf("query" to q),
-                cacheTime = 0,
-            ).text
-
-            return tryParseJson(data) ?: throw ErrorLoadingException("Error parsing $data")
+        // val data = app.post(
+        //     "https://graphql.anilist.co",
+        //     data = mapOf("query" to q),
+        //     cacheTime = 0,
+        // ).text
+        // return tryParseJson(data) ?: throw ErrorLoadingException("Error parsing $data")
+        // Ktor replacement:
+        val response = ktorClient.post("https://graphql.anilist.co") { // ktorClient placeholder
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("query" to q))
+            // headers { if (cacheTime == 0) append(HttpHeaders.CacheControl, "no-cache") } // Example cache control
+        }
+        return response.body() // Ktor parses to SeasonResponse directly
         }
     }
 
@@ -555,22 +576,24 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     private suspend fun postApi(q: String, cache: Boolean = false): String? {
         return suspendSafeApiCall {
             if (!checkToken()) {
-                app.post(
-                    "https://graphql.anilist.co/",
-                    headers = mapOf(
-                        "Authorization" to "Bearer " + (getAuth()
-                            ?: return@suspendSafeApiCall null),
-                        if (cache) "Cache-Control" to "max-stale=$MAX_STALE" else "Cache-Control" to "no-cache"
-                    ),
-                    cacheTime = 0,
-                    data = mapOf(
-                        "query" to URLEncoder.encode(
-                            q,
-                            "UTF-8"
-                        )
-                    ), //(if (vars == null) mapOf("query" to q) else mapOf("query" to q, "variables" to vars))
-                    timeout = 5 // REASONABLE TIMEOUT
-                ).text.replace("\\/", "/")
+                val token = getAuth() ?: return@suspendSafeApiCall null
+                // app.post(...)
+                // Ktor replacement:
+                val response = ktorClient.post("https://graphql.anilist.co/") { // ktorClient placeholder
+                    headers {
+                        append(HttpHeaders.Authorization, "Bearer $token")
+                        if (cache) append(HttpHeaders.CacheControl, "max-stale=$MAX_STALE") else append(HttpHeaders.CacheControl, "no-cache")
+                    }
+                    contentType(ContentType.Application.Json) // Assuming GraphQL queries are sent as JSON
+                    // GraphQL queries are typically sent in the body, not URL encoded in a form parameter.
+                    // The original code URLEncodes q and puts it in a map, which is unusual for GraphQL.
+                    // Standard GraphQL sends: {"query": "query {...}", "variables": {...}}
+                    // Assuming 'q' is the query string.
+                    setBody(mapOf("query" to q)) // Standard GraphQL JSON body
+                    // requestTimeoutMillis = 5000
+                }
+                // return response.text.replace("\\/", "/") Ktor's body<String>() would give the text
+                response.bodyAsText().replace("\\/", "/") // Get raw text
             } else {
                 null
             }

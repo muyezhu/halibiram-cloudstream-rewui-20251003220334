@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.org.jetbrains.kotlin.plugin.compose) apply false
     alias(libs.plugins.dokka) apply false
     alias(libs.plugins.buildkonfig) apply false
+    alias(libs.plugins.google.gms.services) apply false
 }
 
 allprojects {

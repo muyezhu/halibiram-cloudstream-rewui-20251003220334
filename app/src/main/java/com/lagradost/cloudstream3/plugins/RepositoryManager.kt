@@ -89,16 +89,17 @@ object RepositoryManager {
             fixedUrl.replace("^(cloudstreamrepo://)|(https://cs\\.repo/\\??)".toRegex(), "").let {
                 return@let if (!it.contains("^https?://".toRegex()))
                     "https://${it}"
-                else fixedUrl
+                else it // Logic fix: Return 'it' not 'fixedUrl'
             }
         } else if (fixedUrl.matches("^[a-zA-Z0-9!_-]+$".toRegex())) {
             suspendSafeApiCall {
                 app.get("https://cutt.ly/${fixedUrl}", allowRedirects = false).let { it2 ->
+                    // Ensure the lambda for suspendSafeApiCall explicitly returns String?
                     it2.headers["Location"]?.let { url ->
                         if (url.startsWith("https://cutt.ly/404")) return@suspendSafeApiCall null
                         if (url.removeSuffix("/") == "https://cutt.ly") return@suspendSafeApiCall null
                         return@suspendSafeApiCall url
-                    }
+                    } ?: return@suspendSafeApiCall null // Handle null Location header
                 }
             }
         } else null

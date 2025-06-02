@@ -47,7 +47,7 @@ class CastHelper(private val context: Context) {
         }
 
         override fun onSessionStarting(session: CastSession) {
-            _castStatus.value = CastStatus(isConnected = false, deviceName = session.castDevice.friendlyName)
+            _castStatus.value = CastStatus(isConnected = false, deviceName = session.castDevice?.friendlyName)
         }
 
         override fun onSessionSuspended(session: CastSession, reason: Int) {
@@ -56,7 +56,7 @@ class CastHelper(private val context: Context) {
 
         override fun onSessionEnding(session: CastSession) {}
         override fun onSessionResuming(session: CastSession, sessionId: String) {
-            _castStatus.value = CastStatus(isConnected = false, deviceName = session.castDevice.friendlyName)
+            _castStatus.value = CastStatus(isConnected = false, deviceName = session.castDevice?.friendlyName)
         }
     }
 
@@ -77,7 +77,7 @@ class CastHelper(private val context: Context) {
 
     private fun onConnected(session: CastSession) {
         castSession = session
-        _castStatus.value = CastStatus(isConnected = true, deviceName = session.castDevice.friendlyName)
+        _castStatus.value = CastStatus(isConnected = true, deviceName = session.castDevice?.friendlyName)
     }
 
     private fun onDisconnected() {

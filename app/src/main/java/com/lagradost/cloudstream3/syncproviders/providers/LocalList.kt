@@ -79,13 +79,13 @@ class LocalList : SyncAPI {
                 // None is not something to display
                 it.stringRes to emptyList<SyncAPI.LibraryItem>()
             } + mapOf(
-                R.string.favorites_list_name to emptyList()
+                R.string.favorites_list_name to emptyList<SyncAPI.LibraryItem>() // Explicit type
             ) + if (!isTrueTv) {
                 mapOf(
-                    R.string.subscription_list_name to emptyList()
+                    R.string.subscription_list_name to emptyList<SyncAPI.LibraryItem>() // Explicit type
                 )
             } else {
-                emptyMap()
+                emptyMap<Int, List<SyncAPI.LibraryItem>>() // Explicit type
             }
 
             val watchStatusMap = watchStatusIds.groupBy { it.second.stringRes }.mapValues { group ->
