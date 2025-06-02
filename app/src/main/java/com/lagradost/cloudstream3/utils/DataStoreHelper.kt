@@ -12,13 +12,13 @@ import com.lagradost.cloudstream3.AcraApplication.Companion.removeKeys
 import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
 import android.widget.Toast // Added for showToast
 // Attempting to import from com.lagradost.api (library module)
-import com.lagradost.api.DubStatus
-import com.lagradost.api.EpisodeResponse
+import com.lagradost.cloudstream3.DubStatus // Corrected import
+import com.lagradost.cloudstream3.EpisodeResponse // Corrected import
 import com.lagradost.cloudstream3.MainActivity
 import com.lagradost.cloudstream3.R
-import com.lagradost.api.SearchQuality
-import com.lagradost.api.SearchResponse
-import com.lagradost.api.TvType
+import com.lagradost.cloudstream3.SearchQuality // Corrected import
+import com.lagradost.cloudstream3.SearchResponse // Corrected import
+import com.lagradost.cloudstream3.TvType // Corrected import
 import com.lagradost.cloudstream3.syncproviders.AccountManager
 import com.lagradost.cloudstream3.syncproviders.SyncAPI
 import com.lagradost.cloudstream3.ui.WatchType

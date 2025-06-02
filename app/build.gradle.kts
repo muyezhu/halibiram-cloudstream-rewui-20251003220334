@@ -175,6 +175,7 @@ dependencies {
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.json)
+    androidTestImplementation(platform(libs.androidx.compose.bom)) // Added
     androidTestImplementation(libs.androidTestCore) // Using new simpler alias
     implementation(libs.junit.ktx)
     androidTestImplementation(libs.ext.junit)
@@ -193,9 +194,9 @@ dependencies {
     implementation(libs.preference.ktx)
 
     // Coil Image Loading
-    implementation(libs.coil)
+    implementation(libs.coil.core) // Changed from libs.coil
     implementation(libs.coil.compose)
-    implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.svg) // Added
 
     // Compose Material Icons
     implementation(libs.compose.material.icons.extended)
@@ -208,18 +209,18 @@ dependencies {
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.client.logging)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.logback.classic)
 
     // Media 3 (ExoPlayer)
-    implementation(libs.bundles.media3) // Existing bundle
-    implementation(libs.media3.exoplayer.new) // New explicit version
-    implementation(libs.media3.ui.new) // New explicit version
+    implementation(libs.bundles.media3) // Existing bundle, now points to 1.3.1
+    // implementation(libs.media3.exoplayer.new) // Removed
+    // implementation(libs.media3.ui.new) // Removed
     // The explicit media3 dependencies below are covered by the media3 bundle using versions from libs.versions.toml
     // implementation("androidx.media3:media3-exoplayer:1.1.1")
     // implementation("androidx.media3:media3-ui:1.1.1")
 
     // Cast
-    implementation(libs.play.services.cast.framework) // Existing
-    implementation(libs.play.services.cast.framework.new) // New explicit version
+    implementation(libs.play.services.cast.framework) // Existing, now points to 21.4.0
 
     // Jsoup
     implementation(libs.jsoup)

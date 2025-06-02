@@ -2,7 +2,7 @@
 # Core Build and Language Versions
 kotlin = "2.0.0"
 androidGradlePlugin = "8.10.1"
-composeBom = "2025.05.01"
+composeBom = "2024.05.00"
 # SDK Versions
 compileSdk = "35"
 minSdk = "26" # Updated from 21 as per plan for app/library consistency
@@ -10,11 +10,11 @@ targetSdk = "35"
 jvmTarget = "17" # Updated from 1.8
 
 # Ktor Version
-ktor = "2.3.10"
+ktor = "2.3.11"
 kotlinxSerializationJson = "1.6.0"
 
-# ExoPlayer Version
-exoplayer = "1.3.1"
+# ExoPlayer Version is now consolidated into media3 version
+# exoplayer = "1.3.1"
 
 # Jsoup Version
 jsoup = "1.17.2"
@@ -24,8 +24,8 @@ castFramework = "21.4.0"
 
 # Compose specific versions (managed by BOM or explicit)
 activityCompose = "1.9.0" # Updated
-lifecycleViewmodelCompose = "2.8.0" # Updated
-navigationCompose = "2.7.6" # Added for explicit versioning
+lifecycleViewmodelCompose = "2.8.1" # Updated
+navigationCompose = "2.7.7" # Added for explicit versioning
 accompanistNavigationAnimation = "0.32.0" # Added for rememberAnimatedNavController
 
 # Existing library versions (to be reviewed later, kept for now)
@@ -35,7 +35,7 @@ appcompat = "1.7.0"
 biometric = "1.4.0-alpha03"
 buildkonfigGradlePlugin = "0.15.2"
 
-coil = "3.0.0-rc01" # coilCompose version will also use this
+coilVersion = "2.6.0" # Updated Coil version
 composeMaterialIconsExtended = "1.6.7"
 
 
@@ -58,7 +58,7 @@ kotlinxCoroutinesCore = "1.10.1" # Consider BOM for Kotlinx
 lifecycleLivedataKtx = "2.8.7"
 lifecycleViewmodelKtx = "2.8.7"
 material = "1.12.0" # This is Material 1.x, will be replaced by Compose Material 3
-media3 = "1.6.1"
+media3 = "1.3.1"
 
 mediarouter = "1.7.0"
 navigationKtx = "2.8.9"
@@ -82,9 +82,10 @@ tvprovider = "1.0.0"
 workRuntime = "2.10.0"
 workRuntimeKtx = "2.10.0"
 
-playServicesCastFramework = "22.1.0" # This is the existing one, new one will be castFramework
+# playServicesCastFramework = "22.1.0" # Removed as requested, castFramework = "21.4.0" is kept
 
 androidTestCoreVersion = "1.5.0" # Renamed version ref for clarity
+logback = "1.3.14"
 
 
 [libraries]
@@ -111,9 +112,9 @@ acra-toast = { module = "ch.acra:acra-toast", version.ref = "acraCore" }
 appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 buildkonfig-gradle-plugin = { module = "com.codingfeline.buildkonfig:buildkonfig-gradle-plugin", version.ref = "buildkonfigGradlePlugin" }
-coil = { module = "io.coil-kt.coil3:coil", version.ref = "coil" }
-coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
-coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+coil-core = { module = "io.coil-kt:coil", version.ref = "coilVersion" }
+coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coilVersion" }
+coil-svg = { module = "io.coil-kt:coil-svg", version.ref = "coilVersion" }
 compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "composeMaterialIconsExtended" }
 colorpicker = { module = "com.jaredrummler:colorpicker", version.ref = "colorpicker" }
 conscrypt-android = { module = "org.conscrypt:conscrypt-android", version.ref = "conscryptAndroid" }
@@ -162,8 +163,8 @@ torrentserver = { module = "com.github.recloudstream:torrentserver", version.ref
 tvprovider = { module = "androidx.tvprovider:tvprovider", version.ref = "tvprovider" }
 work-runtime = { module = "androidx.work:work-runtime", version.ref = "workRuntime" }
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntimeKtx" }
-play-services-cast-framework = { group = "com.google.android.gms", name = "play-services-cast-framework", version.ref = "playServicesCastFramework" }
-play-services-cast-framework-new = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "castFramework" } # New one
+play-services-cast-framework = { group = "com.google.android.gms", name = "play-services-cast-framework", version.ref = "castFramework" }
+# play-services-cast-framework-new = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "castFramework" } # Removed
 
 # Ktor
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
@@ -174,9 +175,9 @@ ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx
 ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 
-# ExoPlayer (New)
-media3-exoplayer-new = { module = "androidx.media3:media3-exoplayer", version.ref = "exoplayer" }
-media3-ui-new = { module = "androidx.media3:media3-ui", version.ref = "exoplayer" }
+# ExoPlayer (New) - These aliases are now removed
+# media3-exoplayer-new = { module = "androidx.media3:media3-exoplayer", version.ref = "exoplayer" }
+# media3-ui-new = { module = "androidx.media3:media3-ui", version.ref = "exoplayer" }
 
 # Jsoup
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
@@ -185,6 +186,7 @@ jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 # Test libraries
 # androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" } # Old name
 androidTestCore = { module = "androidx.test:core", version.ref = "androidTestCoreVersion" } # New, simpler alias
+logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
