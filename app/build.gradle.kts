@@ -200,15 +200,26 @@ dependencies {
     // Compose Material Icons
     implementation(libs.compose.material.icons.extended)
 
+    // Ktor
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
+
     // Media 3 (ExoPlayer)
-    implementation(libs.bundles.media3)
+    implementation(libs.bundles.media3) // Existing bundle
+    implementation(libs.media3.exoplayer.new) // New explicit version
+    implementation(libs.media3.ui.new) // New explicit version
     // The explicit media3 dependencies below are covered by the media3 bundle using versions from libs.versions.toml
     // implementation("androidx.media3:media3-exoplayer:1.1.1")
     // implementation("androidx.media3:media3-ui:1.1.1")
 
     // Cast
+    implementation(libs.play.services.cast.framework) // Existing
+    implementation(libs.play.services.cast.framework.new) // New explicit version
 
-    implementation(libs.play.services.cast.framework)
+    // Jsoup
+    implementation(libs.jsoup)
 
     // PlayBack
     implementation(libs.colorpicker) // Subtitle Color Picker
