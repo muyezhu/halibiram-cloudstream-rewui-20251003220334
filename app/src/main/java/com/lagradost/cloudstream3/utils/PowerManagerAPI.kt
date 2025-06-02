@@ -42,12 +42,14 @@ object BatteryOptimizationChecker {
         return false // below Marshmallow, it's always unrestricted when app is in background
     }
 
+    @Composable
     fun openBatteryOptimizationSettings(context: Context) {
         if (shouldShowBatteryOptimizationDialog(context)) {
             context.showBatteryOptimizationDialog()
         }
     }
 
+    @Composable
     fun Context.showBatteryOptimizationDialog() {
         // val settingsManager = PreferenceManager.getDefaultSharedPreferences(this) // Now passed to Composable
 

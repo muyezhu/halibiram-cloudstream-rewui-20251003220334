@@ -90,6 +90,7 @@ object SingleSelectionHelper {
         val onDismissRequest: () -> Unit
     )
 
+    @Composable
     fun Activity?.showOptionSelectStringRes(
         view: View?, // Still needed for non-TV dropdown anchor
         poster: String?,
@@ -108,6 +109,7 @@ object SingleSelectionHelper {
         )
     }
 
+    @Composable
     private fun Activity?.showOptionSelect(
         view: View?, // Anchor for non-TV dropdown
         poster: String?,
@@ -159,6 +161,7 @@ object SingleSelectionHelper {
     }
 
     // Simplified showDialog - this now acts as a trigger for a Composable
+    @Composable
     fun Activity?.showDialog(
         items: List<String>,
         selectedIndex: Int, // Single selection for this overload
@@ -186,6 +189,7 @@ object SingleSelectionHelper {
         showSelectionDialog.value = true
     }
 
+    @Composable
     fun Activity?.showMultiDialog(
         items: List<String>,
         selectedIndex: List<Int>, // Multiple selections
@@ -211,7 +215,7 @@ object SingleSelectionHelper {
         showSelectionDialog.value = true
     }
 
-
+    @Composable
     fun Activity?.showBottomDialog(
         items: List<String>,
         selectedIndex: Int,
@@ -230,6 +234,7 @@ object SingleSelectionHelper {
     // With Composables, you don't return a dialog. You show/hide it via state.
     // This method's signature and purpose might need rethinking in a Compose world.
     // For now, it will just log and trigger a standard selection dialog.
+    @Composable
     fun Activity?.showBottomDialogInstant(
         items: List<String>,
         name: String,
@@ -241,6 +246,7 @@ object SingleSelectionHelper {
         this.showDialog(items, -1, name, false, dismissCallback, callback) // No initial selection, no apply button
     }
 
+    @Composable
     fun Activity?.showNginxTextInputDialog( // Renamed for clarity, was showNginxTextInputDialog
         name: String, // Title
         value: String, // Initial value
@@ -279,6 +285,7 @@ object SingleSelectionHelper {
         showInputDialog.value = true
     }
 
+    @Composable
     fun Activity?.showBottomDialogText(
         title: String,
         text: Spanned, // Spanned can be converted to AnnotatedString or plain String
