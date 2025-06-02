@@ -1,45 +1,36 @@
 package com.lagradost.cloudstream3.ui.details
 
-import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.lifecycle.SavedStateHandle
-import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.lagradost.cloudstream3.ui.home.ContentItem
-import kotlinx.coroutines.flow.MutableStateFlow
 
-// Mock ViewModel for UI tests
-class MockDetailsViewModel(initialState: DetailsScreenState, private val savedStateHandle: SavedStateHandle) : DetailsViewModel(savedStateHandle) {
-    private val _mockUiState = MutableStateFlow(initialState)
+
+// Mock androidx.lifecycle.ViewModel for UI tests
+class MockDetailsViewModel(initialState: DetailsScreenState, private val savedStateHandle: androidx.lifecycle.SavedStateHandle) : DetailsViewModel(savedStateHandle) {
+    private val _mockUiState = kotlinx.coroutines.flow.MutableStateFlow(initialState)
     override val uiState = _mockUiState
 
     // Properties to track method calls for testing
-    var playEpisodeCalledWith: Pair<String, String?>? = null
-    var playFirstEpisodeCalled: Boolean = false // To directly check if playFirstEpisode was called
-    var refreshCalled: Boolean = false
+    var playEpisodeCalledWith: kotlin.Pair<kotlin.String, kotlin.String?>? = null
+    var playFirstEpisodeCalled: kotlin.Boolean = false // To directly kotlin.check if playFirstEpisode was called
+    var refreshCalled: kotlin.Boolean = false
 
 
     fun setState(newState: DetailsScreenState) {
         _mockUiState.value = newState
     }
 
-    override fun selectSeason(seasonNumber: Int) {
+    override fun selectSeason(seasonNumber: kotlin.Int) {
         _mockUiState.value = _mockUiState.value.copy(selectedSeasonNumber = seasonNumber)
     }
 
-    override fun playEpisode(episodeId: String, episodeTitle: String?) {
+    override fun playEpisode(episodeId: kotlin.String, episodeTitle: kotlin.String?) {
         // This method is actually called by playFirstEpisode in the real VM,
         // but here we can use it to track direct calls if DetailsScreen calls it.
         // For this mock, let's assume DetailsScreen calls playEpisode directly for specific episodes.
-        playEpisodeCalledWith = Pair(episodeId, episodeTitle)
+        playEpisodeCalledWith = kotlin.Pair(episodeId, episodeTitle)
     }
 
     override fun playFirstEpisode() {
         playFirstEpisodeCalled = true
-        // Simulate what the real ViewModel might do: find and "play" the first episode
+        // Simulate what the real androidx.lifecycle.ViewModel might do: find and "play" the first episode
         val currentDetails = _mockUiState.value.details
         val currentSelectedSeasonNumber = _mockUiState.value.selectedSeasonNumber
         currentDetails?.seasons?.find { it.seasonNumber == currentSelectedSeasonNumber }?.episodes?.firstOrNull()?.let { firstEpisode ->
@@ -60,27 +51,27 @@ class MockDetailsViewModel(initialState: DetailsScreenState, private val savedSt
 }
 
 
-@RunWith(AndroidJUnit4::class)
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
 class DetailsScreenTest {
 
-    @get:Rule
-    val composeTestRule = createComposeRule()
+    @get:org.junit.Rule
+    val composeTestRule = androidx.compose.ui.test.junit4.createComposeRule()
 
     private val mockMovieId = "movie1"
     private val mockTvShowId = "tvShow1"
 
     private fun createMockViewModel(
-        itemId: String,
+        itemId: kotlin.String,
         initialDetails: ContentDetails? = null,
-        isLoading: Boolean = false,
-        error: String? = null,
-        isWatchlistedInitial: Boolean = false // Added for watchlist testing
+        isLoading: kotlin.Boolean = false,
+        kotlin.error: kotlin.String? = null,
+        isWatchlistedInitial: kotlin.Boolean = false // Added for watchlist testing
     ): MockDetailsViewModel {
-        val savedStateHandle = SavedStateHandle().apply { set("itemId", itemId) }
+        val savedStateHandle = androidx.lifecycle.SavedStateHandle().apply { set("itemId", itemId) }
         val initialState = DetailsScreenState(
             isLoading = isLoading,
             details = initialDetails,
-            error = error,
+            kotlin.error = kotlin.error,
             selectedSeasonNumber = initialDetails?.seasons?.firstOrNull()?.seasonNumber ?: 1,
             isWatchlisted = isWatchlistedInitial
         )
@@ -88,37 +79,37 @@ class DetailsScreenTest {
     }
 
     private val sampleMovie = ContentDetails(
-        item = ContentItem(mockMovieId, "Test Movie Title", "http://example.com/movie_poster.jpg"),
+        item = com.lagradost.cloudstream3.ui.home.ContentItem(mockMovieId, "org.junit.Test Movie Title", "http://example.com/movie_poster.jpg"),
         summary = "This is a great movie summary.",
-        genres = listOf("Action", "Sci-Fi"),
+        genres = kotlin.collections.listOf("Action", "Sci-Fi"),
         year = 2022,
         seasons = null, // No seasons for a movie
-        recommendations = listOf(ContentItem("rec1", "Reco Movie 1", "http://example.com/rec_poster1.jpg"))
+        recommendations = kotlin.collections.listOf(com.lagradost.cloudstream3.ui.home.ContentItem("rec1", "Reco Movie 1", "http://example.com/rec_poster1.jpg"))
     )
 
     private val sampleTvShow = ContentDetails(
-        item = ContentItem(mockTvShowId, "Test TV Show", "http://example.com/tv_poster.jpg"),
+        item = com.lagradost.cloudstream3.ui.home.ContentItem(mockTvShowId, "org.junit.Test TV Show", "http://example.com/tv_poster.jpg"),
         summary = "This is an awesome TV series.",
-        genres = listOf("Drama", "Mystery"),
+        genres = kotlin.collections.listOf("Drama", "Mystery"),
         year = 2023,
-        seasons = listOf(
+        seasons = kotlin.collections.listOf(
             Season(1, (1..5).map { Episode("s1e$it", it, 1, "S1 Episode $it", "Desc S1E$it", "http://example.com/s1e$it_poster.jpg") }),
             Season(2, (1..3).map { Episode("s2e$it", it, 2, "S2 Episode $it", "Desc S2E$it", "http://example.com/s2e$it_poster.jpg") })
         ),
-        recommendations = listOf(ContentItem("recTv1", "Reco TV 1", "http://example.com/rec_poster_tv1.jpg"))
+        recommendations = kotlin.collections.listOf(com.lagradost.cloudstream3.ui.home.ContentItem("recTv1", "Reco TV 1", "http://example.com/rec_poster_tv1.jpg"))
     )
 
     // Mock callbacks
-    private val mockOnNavigateBack: () -> Unit = mockk(relaxed = true)
-    private val mockOnPlayEpisode: (String, String) -> Unit = mockk(relaxed = true)
-    private val mockOnPlayMovie: (String) -> Unit = mockk(relaxed = true)
+    private val mockOnNavigateBack: () -> kotlin.Unit = mockk(relaxed = true)
+    private val mockOnPlayEpisode: (kotlin.String, kotlin.String) -> kotlin.Unit = mockk(relaxed = true)
+    private val mockOnPlayMovie: (kotlin.String) -> kotlin.Unit = mockk(relaxed = true)
 
 
-    @Test
+    @org.junit.Test
     fun detailsScreen_displaysLoadingIndicator() {
         val viewModel = createMockViewModel(mockMovieId, isLoading = true)
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 DetailsScreen(
                     viewModel = viewModel,
                     onNavigateBack = mockOnNavigateBack,
@@ -131,11 +122,11 @@ class DetailsScreenTest {
         composeTestRule.onNode(isAssignableFrom(CircularProgressIndicator::class.java)).assertIsDisplayed()
     }
 
-    @Test
+    @org.junit.Test
     fun detailsScreen_displaysError() {
-        val viewModel = createMockViewModel(mockMovieId, error = "Network Error 404")
+        val viewModel = createMockViewModel(mockMovieId, kotlin.error = "Network Error 404")
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 DetailsScreen(
                     viewModel = viewModel,
                     onNavigateBack = mockOnNavigateBack,
@@ -147,11 +138,11 @@ class DetailsScreenTest {
         composeTestRule.onNodeWithText("Error: Network Error 404").assertIsDisplayed()
     }
 
-    @Test
+    @org.junit.Test
     fun detailsScreen_displaysEmptyState() {
-        val viewModel = createMockViewModel(mockMovieId, initialDetails = null, isLoading = false, error = null)
+        val viewModel = createMockViewModel(mockMovieId, initialDetails = null, isLoading = false, kotlin.error = null)
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 DetailsScreen(
                     viewModel = viewModel,
                     onNavigateBack = mockOnNavigateBack,
@@ -163,11 +154,11 @@ class DetailsScreenTest {
         composeTestRule.onNodeWithText("No details available.").assertIsDisplayed()
     }
 
-    @Test
+    @org.junit.Test
     fun movieDetails_displaysCorrectly_and_playButtonWorks() {
         val viewModel = createMockViewModel(mockMovieId, initialDetails = sampleMovie)
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 DetailsScreen(
                     viewModel = viewModel,
                     onNavigateBack = mockOnNavigateBack,
@@ -177,7 +168,7 @@ class DetailsScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Test Movie Title").assertIsDisplayed()
+        composeTestRule.onNodeWithText("org.junit.Test Movie Title").assertIsDisplayed()
         composeTestRule.onNodeWithText("This is a great movie summary.", substring = true).assertIsDisplayed()
         composeTestRule.onNodeWithText("Year: 2022").assertIsDisplayed()
         composeTestRule.onNodeWithText("Genres: Action, Sci-Fi").assertIsDisplayed()
@@ -196,11 +187,11 @@ class DetailsScreenTest {
         composeTestRule.onNodeWithText("Reco Movie 1").assertIsDisplayed() // Updated recommendation text
     }
 
-    @Test
+    @org.junit.Test
     fun tvShowDetails_displaysSeasonsAndEpisodes_and_playFirstEpisodeButtonWorks() {
         val viewModel = createMockViewModel(mockTvShowId, initialDetails = sampleTvShow)
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 DetailsScreen(
                     viewModel = viewModel,
                     onNavigateBack = mockOnNavigateBack,
@@ -210,7 +201,7 @@ class DetailsScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Test TV Show").assertIsDisplayed()
+        composeTestRule.onNodeWithText("org.junit.Test TV Show").assertIsDisplayed()
         composeTestRule.onNodeWithText("This is an awesome TV series.", substring = true).assertIsDisplayed() // Added substring = true
 
         // Check that season tabs ARE displayed
@@ -233,11 +224,11 @@ class DetailsScreenTest {
         composeTestRule.onNodeWithText("Reco TV 1").assertIsDisplayed() // Check recommendations
     }
 
-    @Test
+    @org.junit.Test
     fun tvShowDetails_selectSeasonUpdatesEpisodes_and_episodeClickWorks() {
         val viewModel = createMockViewModel(mockTvShowId, initialDetails = sampleTvShow)
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 DetailsScreen(
                     viewModel = viewModel,
                     onNavigateBack = mockOnNavigateBack,
@@ -253,7 +244,7 @@ class DetailsScreenTest {
 
         // Click on "Season 2" tab
         composeTestRule.onNodeWithText("Season 2").performClick()
-        assertEquals(2, viewModel.uiState.value.selectedSeasonNumber) // Verify ViewModel state update
+        assertEquals(2, viewModel.uiState.value.selectedSeasonNumber) // Verify androidx.lifecycle.ViewModel state update
 
         // Check for Season 2, Episode 1
         composeTestRule.onNodeWithText("S2 Episode 1", useUnmergedTree = true).assertIsDisplayed()
@@ -268,12 +259,12 @@ class DetailsScreenTest {
         verify { mockOnPlayEpisode.invoke(mockTvShowId, eq(expectedEpisodeIdS2E1)) }
     }
 
-    @Test
+    @org.junit.Test
     fun watchlistButton_togglesStateInViewModel() {
         val initialWatchlistStatus = true // Start with true to test both toggles
         val viewModel = createMockViewModel(mockMovieId, initialDetails = sampleMovie, isWatchlistedInitial = initialWatchlistStatus)
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 DetailsScreen(
                     viewModel = viewModel,
                     onNavigateBack = mockOnNavigateBack,
@@ -289,18 +280,18 @@ class DetailsScreenTest {
 
         // Click to remove from watchlist (since initial is true)
         watchlistButton.performClick()
-        assertFalse(viewModel.uiState.value.isWatchlisted) // ViewModel state should toggle
+        assertFalse(viewModel.uiState.value.isWatchlisted) // androidx.lifecycle.ViewModel state should toggle
 
         // Click to add to watchlist
         watchlistButton.performClick()
-        assertTrue(viewModel.uiState.value.isWatchlisted) // ViewModel state should toggle back
+        assertTrue(viewModel.uiState.value.isWatchlisted) // androidx.lifecycle.ViewModel state should toggle back
     }
 
-    @Test
+    @org.junit.Test
     fun topAppBar_displaysTitleAndBackButton_backButtonClickInvokesCallback() {
         val viewModel = createMockViewModel(mockMovieId, initialDetails = sampleMovie)
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 DetailsScreen(
                     viewModel = viewModel,
                     onNavigateBack = mockOnNavigateBack,
@@ -310,8 +301,8 @@ class DetailsScreenTest {
             }
         }
 
-        // Check TopAppBar title (uses movie name from details)
-        // The TopAppBar might show this text directly or within a child Text composable.
+        // Check androidx.compose.material3.TopAppBar title (uses movie name from details)
+        // The androidx.compose.material3.TopAppBar might show this text directly or within a child androidx.compose.material3.Text composable.
         // This assertion assumes the title is directly findable by the movie name.
         composeTestRule.onNodeWithText(sampleMovie.item.name).assertIsDisplayed()
 

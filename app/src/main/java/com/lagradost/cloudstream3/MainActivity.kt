@@ -1,76 +1,34 @@
 package com.lagradost.cloudstream3
 
-import android.content.Intent
-import android.content.res.Configuration
-import android.net.Uri
-import android.os.Bundle
-import android.util.Log // Added for logging
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+
 // import androidx.compose.ui.platform.LocalContext // Provided by androidx.compose.runtime.*
-import androidx.compose.ui.layout.ContentScale // Added for Image ContentScale
 // import androidx.compose.ui.platform.LocalContext // Already imported via androidx.compose.runtime.*
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.compose.collectAsStateWithLifecycle // Added for collecting lifecycle-aware flows
-import androidx.mediarouter.app.MediaRouteButton
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.currentBackStackEntryAsState
-import coil.ImageLoader // Added
-import coil.compose.AsyncImage // Added for Coil image loading
-import coil.compose.LocalImageLoader
-import coil.compose.rememberAsyncImagePainter
-import coil.request.ImageRequest
-import coil.network.NetworkHeaders
-import com.google.accompanist.navigation.animation.rememberAnimatedNavController
-import com.google.android.gms.cast.framework.*
-import com.google.android.gms.cast.*
 // import com.google.android.gms.cast.framework.CastContext // Covered by wildcard
-// Removed CastSession import as CastHelper manages session details internally.
+// Removed CastSession import as com.lagradost.cloudstream3.utils.CastHelper manages session details internally.
 // import com.google.android.gms.cast.framework.CastSession //Covered by wildcard
 // import androidx.compose.runtime.CompositionLocalProvider // Covered by wildcard
-import com.lagradost.cloudstream3.ui.AppNavigation
-import com.lagradost.cloudstream3.ui.bottomNavItems
-import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
-import com.lagradost.cloudstream3.utils.CastHelper
 
 
-class MainActivity : ComponentActivity() {
-    // private lateinit var castContext: CastContext // Managed by CastHelper
-    // private val sessionManagerListener = CastSessionManagerListener() // Replaced by CastHelper
-    private lateinit var castHelper: CastHelper
+class MainActivity : androidx.activity.ComponentActivity() {
+    // private lateinit var castContext: CastContext // Managed by com.lagradost.cloudstream3.utils.CastHelper
+    // private val sessionManagerListener = CastSessionManagerListener() // Replaced by com.lagradost.cloudstream3.utils.CastHelper
+    private lateinit var castHelper: com.lagradost.cloudstream3.utils.CastHelper
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        // castContext = CastContext.getSharedInstance(this) // CastHelper will get its own instance
-        castHelper = CastHelper(this) // Initialize CastHelper
+        // castContext = CastContext.getSharedInstance(this) // com.lagradost.cloudstream3.utils.CastHelper will get its own instance
+        castHelper = com.lagradost.cloudstream3.utils.CastHelper(this) // Initialize com.lagradost.cloudstream3.utils.CastHelper
 
-        setContent {
-            // Retrieve the singleton ImageLoader
-            val imageLoader = coil.ImageLoader(LocalContext.current) // Changed Coil.imageLoader to ImageLoader
-            CompositionLocalProvider(coil.compose.LocalImageLoader provides imageLoader) {
-                CloudstreamApp(castHelper) // Pass CastHelper to Composable if needed, or use a ViewModel
+        androidx.activity.compose.setContent {
+            // Retrieve the singleton com.lagradost.cloudstream3.utils.ImageLoader
+            val imageLoader = coil.ImageLoader(androidx.compose.ui.platform.LocalContext.current) // Changed Coil.imageLoader to com.lagradost.cloudstream3.utils.ImageLoader
+            androidx.compose.runtime.CompositionLocalProvider(coil.compose.LocalImageLoader provides imageLoader) {
+                CloudstreamApp(castHelper) // Pass com.lagradost.cloudstream3.utils.CastHelper to androidx.compose.runtime.Composable if needed, or use a androidx.lifecycle.ViewModel
             }
         }
     }
 
-    // onResume and onPause are no longer needed for direct listener management, CastHelper handles it.
+    // onResume and onPause are no longer needed for direct listener management, com.lagradost.cloudstream3.utils.CastHelper handles it.
     // override fun onResume() {
     //     super.onResume()
     //     // It's important that CastSession::class.java is passed here
@@ -85,38 +43,38 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         if (::castHelper.isInitialized) {
-            castHelper.onCleared() // Clean up CastHelper resources
+            castHelper.onCleared() // Clean up com.lagradost.cloudstream3.utils.CastHelper resources
         }
     }
 
     // Example of handling configuration changes if specific non-Compose logic is needed.
-    // UI should adapt via recomposition using LocalConfiguration.current.
-    override fun onConfigurationChanged(newConfig: Configuration) {
+    // UI should adapt via recomposition using androidx.compose.ui.platform.LocalConfiguration.current.
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        Log.d("MainActivity", "Configuration changed: $newConfig")
+        android.util.Log.d("MainActivity", "android.content.res.Configuration changed: $newConfig")
         // Add any specific logic here that isn't handled by Compose recomposition.
         // For example, if you need to manually update non-Compose resources or services.
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-// Updated CloudstreamApp to accept CastHelper, though it might not directly use it here.
+@kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@androidx.compose.runtime.Composable
+// Updated CloudstreamApp to accept com.lagradost.cloudstream3.utils.CastHelper, though it might not directly use it here.
 // This is more for showing how it could be passed down if UI elements need cast status.
-fun CloudstreamApp(castHelper: CastHelper? = null) { // Made castHelper optional for previews
-    CloudstreamTheme {
-        val navController = rememberAnimatedNavController()
+fun CloudstreamApp(castHelper: com.lagradost.cloudstream3.utils.CastHelper? = null) { // Made castHelper optional for previews
+    com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
+        val navController = com.google.accompanist.navigation.animation.rememberAnimatedNavController()
 
         // Example: Collect cast status if your UI needs to react to it
-        // val castStatus by castHelper?.castStatus?.collectAsStateWithLifecycle() ?: mutableStateOf(CastStatus())
+        // val castStatus by castHelper?.castStatus?.collectAsStateWithLifecycle() ?: androidx.compose.runtime.mutableStateOf(CastStatus())
 
-        Scaffold(
+        androidx.compose.material3.Scaffold(
             topBar = {
-                TopAppBar(
-                    title = { Text("Cloudstream") }, // Keeping original simple title
+                androidx.compose.material3.TopAppBar(
+                    title = { androidx.compose.material3.Text("Cloudstream") }, // Keeping original simple title
                     actions = {
-                        AndroidView(factory = { ctx ->
-                            MediaRouteButton(ctx).apply {
+                        androidx.compose.ui.viewinterop.AndroidView(factory = { ctx ->
+                            androidx.mediarouter.app.MediaRouteButton(ctx).apply {
                                 // Styling or tinting if necessary
                                 // Example: Apply tint based on MaterialTheme colors
                                 // setRemoteIndicatorDrawable(MediaRouterThemeHelper.getRemoteIndicatorDrawable(ctx, R.attr.mediaRouteButtonTint))
@@ -126,13 +84,13 @@ fun CloudstreamApp(castHelper: CastHelper? = null) { // Made castHelper optional
                 )
             },
             bottomBar = {
-                NavigationBar {
+                androidx.compose.material3.NavigationBar {
                     val navBackStackEntry by navController.currentBackStackEntryAsState()
                     val currentDestination = navBackStackEntry?.destination
-                    bottomNavItems.forEach { screen -> // bottomNavItems would be defined elsewhere (e.g., ui.Screen)
-                        NavigationBarItem(
-                            icon = { Icon(screen.icon, contentDescription = screen.label) },
-                            label = { Text(screen.label) },
+                    com.lagradost.cloudstream3.ui.bottomNavItems.forEach { screen -> // com.lagradost.cloudstream3.ui.bottomNavItems would be defined elsewhere (e.g., ui.Screen)
+                        androidx.compose.material3.NavigationBarItem(
+                            icon = { androidx.compose.material3.Icon(screen.icon, contentDescription = screen.label) },
+                            label = { androidx.compose.material3.Text(screen.label) },
                             selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
                             onClick = {
                                 navController.navigate(screen.route) {
@@ -148,15 +106,15 @@ fun CloudstreamApp(castHelper: CastHelper? = null) { // Made castHelper optional
                 }
             }
         ) { innerPadding ->
-            AppNavigation(navController = navController, modifier = Modifier.padding(innerPadding))
+            com.lagradost.cloudstream3.ui.AppNavigation(navController = navController, modifier = androidx.compose.ui.Modifier.padding(innerPadding))
         }
     }
 }
 
-@Preview(showBackground = true)
-@Composable
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true)
+@androidx.compose.runtime.Composable
 fun DefaultPreview() {
-    // Pass null or a mock CastHelper if needed for preview,
+    // Pass null or a mock com.lagradost.cloudstream3.utils.CastHelper if needed for preview,
     // or adjust CloudstreamApp to handle null castHelper for previews.
     CloudstreamApp(null)
 }

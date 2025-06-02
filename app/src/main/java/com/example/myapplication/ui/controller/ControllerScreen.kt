@@ -1,44 +1,34 @@
 package com.example.myapplication.ui.controller
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme // Assuming this theme
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
+
+@kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@androidx.compose.runtime.Composable
 fun ControllerScreen(
-    viewModel: ControllerViewModel = viewModel()
+    viewModel: ControllerViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
-    Scaffold(
+    androidx.compose.material3.Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Controller (Placeholder)") })
+            androidx.compose.material3.TopAppBar(title = { androidx.compose.material3.Text("Controller (Placeholder)") })
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
+        androidx.compose.foundation.layout.Column(
+            modifier = androidx.compose.ui.Modifier
                 .padding(paddingValues)
                 .fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
         ) {
-            Text("This is a placeholder for the Controller Screen.", style = MaterialTheme.typography.bodyLarge)
-            // TODO: Implement actual UI if the controller's purpose is defined
+            androidx.compose.material3.Text("This is a placeholder for the Controller Screen.", style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
+            // kotlin.TODO: Implement actual UI if the controller's purpose is defined
         }
     }
 }
 
-@Preview(showBackground = true)
-@Composable
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true)
+@androidx.compose.runtime.Composable
 fun ControllerScreenPreview() {
-    CloudstreamTheme {
+    com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
         ControllerScreen()
     }
 }

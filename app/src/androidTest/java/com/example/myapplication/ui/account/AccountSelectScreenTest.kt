@@ -1,38 +1,30 @@
 package com.example.myapplication.ui.account
 
-import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme // Assuming this theme
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 
-@RunWith(AndroidJUnit4::class)
+
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
 class AccountSelectScreenTest {
 
-    @get:Rule
-    val composeTestRule = createComposeRule()
+    @get:org.junit.Rule
+    val composeTestRule = androidx.compose.ui.test.junit4.createComposeRule()
 
-    // Mock ViewModel for testing the screen in isolation if needed,
-    // but for this test, we'll use the actual ViewModel to ensure integration.
+    // Mock androidx.lifecycle.ViewModel for testing the screen in isolation if needed,
+    // but for this test, we'll use the actual androidx.lifecycle.ViewModel to ensure integration.
     // For more complex ViewModels, mocking is often preferred for UI tests.
 
-    @Test
+    @org.junit.Test
     fun accountSelectScreen_displaysAccountsAndTopBar() {
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 AccountSelectScreen(
-                    viewModel = AccountSelectViewModel(), // Using actual ViewModel
+                    viewModel = AccountSelectViewModel(), // Using actual androidx.lifecycle.ViewModel
                     onAccountSelected = {},
                     onAddNewAccount = {}
                 )
             }
         }
 
-        // Check TopAppBar title
+        // Check androidx.compose.material3.TopAppBar title
         composeTestRule.onNodeWithText("Select Account").assertIsDisplayed()
 
         // Check for placeholder account items
@@ -42,13 +34,13 @@ class AccountSelectScreenTest {
         composeTestRule.onNodeWithText("Add New Account").assertIsDisplayed()
     }
 
-    @Test
+    @org.junit.Test
     fun accountSelectScreen_callsOnAccountSelected_whenNormalAccountClicked() {
-        val selectedAccountId = AtomicReference<String>()
-        val onAccountSelectedCalled = AtomicBoolean(false)
+        val selectedAccountId = java.util.concurrent.atomic.AtomicReference<kotlin.String>()
+        val onAccountSelectedCalled = java.util.concurrent.atomic.AtomicBoolean(false)
 
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 AccountSelectScreen(
                     viewModel = AccountSelectViewModel(),
                     onAccountSelected = { id ->
@@ -62,16 +54,16 @@ class AccountSelectScreenTest {
 
         composeTestRule.onNodeWithText("User Alpha").performClick()
 
-        assert(onAccountSelectedCalled.get()) { "onAccountSelected callback was not called for User Alpha" }
+        kotlin.assert(onAccountSelectedCalled.get()) { "onAccountSelected callback was not called for User Alpha" }
         assertEquals("1", selectedAccountId.get()) // Assuming "User Alpha" has ID "1"
     }
 
-    @Test
+    @org.junit.Test
     fun accountSelectScreen_callsOnAddNewAccount_whenAddAccountClicked() {
-        val onAddNewAccountCalled = AtomicBoolean(false)
+        val onAddNewAccountCalled = java.util.concurrent.atomic.AtomicBoolean(false)
 
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 AccountSelectScreen(
                     viewModel = AccountSelectViewModel(),
                     onAccountSelected = {},
@@ -84,6 +76,6 @@ class AccountSelectScreenTest {
 
         composeTestRule.onNodeWithText("Add New Account").performClick()
 
-        assert(onAddNewAccountCalled.get()) { "onAddNewAccount callback was not called" }
+        kotlin.assert(onAddNewAccountCalled.get()) { "onAddNewAccount callback was not called" }
     }
 }

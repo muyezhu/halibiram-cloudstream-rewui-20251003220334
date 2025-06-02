@@ -1,15 +1,7 @@
 package com.lagradost.cloudstream3.ui.player.composables
 
-import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag // Assuming elements have test tags
+
 // Import other necessary test classes for layout assertions (e.g., Y position)
-import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.unit.dp
-import com.lagradost.cloudstream3.ui.player.PlayerControlsState // For mock state
-import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
-import org.junit.Rule
-import org.junit.Test
 
 /**
  * UI tests for [PlayerControls] composable focusing on responsive layout verification,
@@ -17,28 +9,28 @@ import org.junit.Test
  */
 class PlayerControlsResponsiveTest {
 
-    @get:Rule
-    val composeTestRule = createComposeRule()
+    @get:org.junit.Rule
+    val composeTestRule = androidx.compose.ui.test.junit4.createComposeRule()
 
-    // TODO: Implement a TestRule or utility to explicitly set screen width for tests.
+    // kotlin.TODO: Implement a TestRule or utility to explicitly set screen width for tests.
     // This is crucial for reliably testing wrapping behavior.
 
-    @Test
+    @org.junit.Test
     fun testPlayerControls_ControlsWrapOnNarrowScreen() {
-        // Mock PlayerControlsState
-        val mockState = PlayerControlsState(
+        // Mock com.lagradost.cloudstream3.ui.player.PlayerControlsState
+        val mockState = com.lagradost.cloudstream3.ui.player.PlayerControlsState(
             isPlaying = false,
             isBuffering = false,
             showControls = true,
-            title = "Test Title",
+            title = "org.junit.Test Title",
             // ... other properties
         )
 
         // --- Scenario 1: Wide screen (no wrapping expected) ---
-        // TODO: Set screen width to a wide value (e.g., 600.dp) using a test rule or utility.
+        // kotlin.TODO: kotlin.collections.Set screen width to a wide value (e.g., 600.dp) using a test rule or utility.
 
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 // PlayerControls(state = mockState, /* other lambdas */)
             }
         }
@@ -56,12 +48,12 @@ class PlayerControlsResponsiveTest {
 
 
         // --- Scenario 2: Narrow screen (wrapping IS expected) ---
-        // TODO: Set screen width to a narrow value (e.g., 320.dp) using a test rule or utility.
+        // kotlin.TODO: kotlin.collections.Set screen width to a narrow value (e.g., 320.dp) using a test rule or utility.
         // This width should be small enough to force the FlowRow to wrap.
 
         // Re-render or ensure the composable adapts to the new size.
         composeTestRule.setContent { // Or a custom screen configuration utility
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 // PlayerControls(state = mockState, /* other lambdas */)
             }
         }
@@ -76,7 +68,7 @@ class PlayerControlsResponsiveTest {
         // composeTestRule.onNodeWithTag("PlayerControls_VolumeSlider")
         //    .assertWidthIsAtLeast(80.dp)
 
-        // Note: Precise Y position checking can be tricky due to padding/margins.
+        // Note: Precise Y position checking can be tricky due to androidx.compose.foundation.layout.padding/margins.
         // Checking relative positions (one is above/below another) is often more robust.
         // The actual elements that wrap will depend on their measured sizes and the exact width.
     }

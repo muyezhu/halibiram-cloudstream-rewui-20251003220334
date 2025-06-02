@@ -1,50 +1,33 @@
 package com.lagradost.cloudstream3.ui.settings
 
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.junit.Test
 
-import androidx.compose.material3.Switch
-import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.navigation.NavHostController
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
-import com.lagradost.cloudstream3.utils.DataStoreHelper
-import io.mockk.*
-import kotlinx.coroutines.flow.MutableStateFlow
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
+
 
 /**
  * UI tests for [SettingsScreen].
  */
-@RunWith(AndroidJUnit4::class)
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
 class SettingsScreenTest {
 
-    @get:Rule
-    val composeTestRule = createComposeRule()
+    @get:org.junit.Rule
+    val composeTestRule = androidx.compose.ui.test.junit4.createComposeRule()
 
     private lateinit var mockViewModel: SettingsViewModel
-    private lateinit var mockNavController: NavHostController
+    private lateinit var mockNavController: androidx.navigation.NavHostController
 
-    private lateinit var appThemeStateFlow: MutableStateFlow<DataStoreHelper.AppTheme>
-    private lateinit var dynamicColorEnabledStateFlow: MutableStateFlow<Boolean>
+    private lateinit var appThemeStateFlow: kotlinx.coroutines.flow.MutableStateFlow<com.lagradost.cloudstream3.utils.DataStoreHelper.AppTheme>
+    private lateinit var dynamicColorEnabledStateFlow: kotlinx.coroutines.flow.MutableStateFlow<kotlin.Boolean>
 
-    @Before
+    @org.junit.Before
     fun setUp() {
-        appThemeStateFlow = MutableStateFlow(DataStoreHelper.AppTheme.SystemDefault)
-        dynamicColorEnabledStateFlow = MutableStateFlow(true)
+        appThemeStateFlow = kotlinx.coroutines.flow.MutableStateFlow(com.lagradost.cloudstream3.utils.DataStoreHelper.AppTheme.SystemDefault)
+        dynamicColorEnabledStateFlow = kotlinx.coroutines.flow.MutableStateFlow(true)
 
         mockViewModel = mockk(relaxed = true) {
             every { appTheme } returns appThemeStateFlow
             every { dynamicColorEnabled } returns dynamicColorEnabledStateFlow
-            every { updateAppTheme(any()) } answers { theme -> appThemeStateFlow.value = theme.invocation.args[0] as DataStoreHelper.AppTheme }
-            every { updateDynamicColorEnabled(any()) } answers { enabled -> dynamicColorEnabledStateFlow.value = enabled.invocation.args[0] as Boolean }
+            every { updateAppTheme(any()) } answers { theme -> appThemeStateFlow.value = theme.invocation.args[0] as com.lagradost.cloudstream3.utils.DataStoreHelper.AppTheme }
+            every { updateDynamicColorEnabled(any()) } answers { enabled -> dynamicColorEnabledStateFlow.value = enabled.invocation.args[0] as kotlin.Boolean }
         }
 
         mockNavController = mockk(relaxed = true) {
@@ -54,7 +37,7 @@ class SettingsScreenTest {
 
     private fun setSettingsScreenContent() {
         composeTestRule.setContent {
-            CloudstreamTheme {
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
                 SettingsScreen(
                     navController = mockNavController,
                     viewModel = mockViewModel
@@ -63,36 +46,36 @@ class SettingsScreenTest {
         }
     }
 
-    @Test
+    @org.junit.Test
     fun settingsScreen_initialDisplay_showsCorrectValues() {
-        appThemeStateFlow.value = DataStoreHelper.AppTheme.LightTheme
+        appThemeStateFlow.value = com.lagradost.cloudstream3.utils.DataStoreHelper.AppTheme.LightTheme
         dynamicColorEnabledStateFlow.value = false
         setSettingsScreenContent()
 
-        composeTestRule.onNodeWithText("Settings").assertIsDisplayed() // TopAppBar title
+        composeTestRule.onNodeWithText("Settings").assertIsDisplayed() // androidx.compose.material3.TopAppBar title
 
         // Check Theme setting display
         composeTestRule.onNodeWithText("Theme").assertIsDisplayed()
         composeTestRule.onNodeWithText("Light Theme", substring = true).assertIsDisplayed() // Description for LightTheme
 
-        // Check Dynamic Color setting display
-        composeTestRule.onNodeWithText("Dynamic Color").assertIsDisplayed()
-        composeTestRule.onNode(isToggleable() and has irmãOf(hasText("Dynamic Color"))).assertIsOff()
+        // Check Dynamic android.graphics.Color setting display
+        composeTestRule.onNodeWithText("Dynamic android.graphics.Color").assertIsDisplayed()
+        composeTestRule.onNode(isToggleable() and hasSibling(hasText("Dynamic android.graphics.Color"))).assertIsOff()
     }
 
-    @Test
+    @org.junit.Test
     fun topAppBar_backButtonClick_callsNavController() {
         setSettingsScreenContent()
         composeTestRule.onNodeWithContentDescription("Back").performClick()
         verify { mockNavController.popBackStack() }
     }
 
-    @Test
+    @org.junit.Test
     fun dynamicColorSwitch_interaction_updatesViewModelAndUI() {
         dynamicColorEnabledStateFlow.value = false // Initial state
         setSettingsScreenContent()
 
-        val dynamicColorSwitchNode = composeTestRule.onNode(isToggleable() and has irmãOf(hasText("Dynamic Color")))
+        val dynamicColorSwitchNode = composeTestRule.onNode(isToggleable() and hasSibling(hasText("Dynamic android.graphics.Color")))
         dynamicColorSwitchNode.assertIsOff()
 
         // Click to enable
@@ -108,16 +91,16 @@ class SettingsScreenTest {
         dynamicColorSwitchNode.assertIsOff()
     }
 
-    @Test
+    @org.junit.Test
     fun themeSetting_click_opensThemeSelectionDialog() {
         setSettingsScreenContent()
         composeTestRule.onNodeWithText("Theme").performClick()
         composeTestRule.onNodeWithText("Select Theme").assertIsDisplayed() // Dialog title
     }
 
-    @Test
+    @org.junit.Test
     fun themeSelectionDialog_displaysThemes_selectsThemeAndDismisses() {
-        appThemeStateFlow.value = DataStoreHelper.AppTheme.SystemDefault
+        appThemeStateFlow.value = com.lagradost.cloudstream3.utils.DataStoreHelper.AppTheme.SystemDefault
         setSettingsScreenContent()
 
         // Open dialog
@@ -131,7 +114,7 @@ class SettingsScreenTest {
 
         // Select DarkTheme
         composeTestRule.onNodeWithText("Dark Theme", substring = true).performClick() // Click the row containing the text
-        verify { mockViewModel.updateAppTheme(DataStoreHelper.AppTheme.DarkTheme) }
+        verify { mockViewModel.updateAppTheme(com.lagradost.cloudstream3.utils.DataStoreHelper.AppTheme.DarkTheme) }
         composeTestRule.waitForIdle()
         // Dialog should be dismissed after selection
         composeTestRule.onNodeWithText("Select Theme").assertDoesNotExist()
@@ -139,7 +122,7 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText("Dark Theme", substring = true).assertIsDisplayed() // Description on main screen
     }
 
-    @Test
+    @org.junit.Test
     fun themeSelectionDialog_cancelButton_dismissesDialog() {
         setSettingsScreenContent()
         composeTestRule.onNodeWithText("Theme").performClick()
