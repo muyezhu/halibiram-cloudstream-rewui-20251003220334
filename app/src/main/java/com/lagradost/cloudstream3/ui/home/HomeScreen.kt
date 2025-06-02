@@ -236,3 +236,18 @@ fun ShimmerPlaceholder(modifier: Modifier = Modifier) {
 
     Box(modifier = modifier.background(brush))
 }
+
+@Composable
+fun OptimizedImage(
+    imageUrl: String?,
+    modifier: Modifier = Modifier
+) {
+    AsyncImage(
+        model = imageUrl,
+        contentDescription = "Loaded image",
+        modifier = modifier
+            .size(100.dp)
+            .background(Color.Gray)
+            // TODO: Add error handling to only apply background on error
+    )
+}
