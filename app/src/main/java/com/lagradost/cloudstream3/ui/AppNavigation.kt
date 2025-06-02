@@ -65,6 +65,7 @@ import androidx.navigation.navArgument
 // import coil.request.ImageRequest // No longer used by AppNavigation directly (moved with ContentCard)
 import com.google.accompanist.navigation.animation.AnimatedNavHost
 import com.google.accompanist.navigation.animation.composable
+import com.google.accompanist.navigation.animation.rememberAnimatedNavController
 import com.lagradost.cloudstream3.PlayerViewModelFactory
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ui.details.DetailsScreen // Assuming this exists
