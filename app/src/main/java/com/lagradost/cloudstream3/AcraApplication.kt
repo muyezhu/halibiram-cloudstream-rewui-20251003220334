@@ -23,6 +23,9 @@ import com.lagradost.cloudstream3.utils.DataStore.setKey
 import com.lagradost.cloudstream3.syncproviders.providers.AniListApi
 import com.lagradost.cloudstream3.syncproviders.providers.MALApi
 import com.lagradost.cloudstream3.syncproviders.providers.SimklApi
+import com.lagradost.cloudstream3.syncproviders.providers.OpenSubtitlesApi
+import com.lagradost.cloudstream3.syncproviders.providers.SubDlApi
+import com.lagradost.cloudstream3.syncproviders.providers.LocalList
 // import com.lagradost.cloudstream3.utils.ImageLoader // This is a local class, not the coil one
 import org.acra.ACRA
 import org.acra.ReportField
@@ -63,6 +66,9 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var malApi: MALApi
     @Inject lateinit var aniListApi: AniListApi
     @Inject lateinit var simklApi: SimklApi
+    @Inject lateinit var openSubtitlesApi: OpenSubtitlesApi // Added
+    @Inject lateinit var subDlApi: SubDlApi               // Added
+    @Inject lateinit var localListApi: LocalList           // Added
 
     override fun onCreate() {
         super.onCreate()
@@ -118,6 +124,9 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
         val hiltMalApi: MALApi get() = instance.malApi
         val hiltAniListApi: AniListApi get() = instance.aniListApi
         val hiltSimklApi: SimklApi get() = instance.simklApi
+        val hiltOpenSubtitlesApi: OpenSubtitlesApi get() = instance.openSubtitlesApi // Added
+        val hiltSubDlApi: SubDlApi get() = instance.subDlApi                         // Added
+        val hiltLocalListApi: LocalList get() = instance.localListApi                 // Added
 
         var exceptionHandler: ExceptionHandler? = null
 
