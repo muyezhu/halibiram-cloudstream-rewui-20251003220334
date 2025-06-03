@@ -9,7 +9,9 @@ package com.lagradost.cloudstream3
 // import androidx.compose.runtime.CompositionLocalProvider // Covered by wildcard
 import androidx.compose.ui.res.stringResource // Added for R.string access
 
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : androidx.activity.ComponentActivity() {
     // private lateinit var castContext: CastContext // Managed by com.lagradost.cloudstream3.utils.CastHelper
     // private val sessionManagerListener = CastSessionManagerListener() // Replaced by com.lagradost.cloudstream3.utils.CastHelper
@@ -19,6 +21,14 @@ class MainActivity : androidx.activity.ComponentActivity() {
         super.onCreate(savedInstanceState)
         // castContext = CastContext.getSharedInstance(this) // com.lagradost.cloudstream3.utils.CastHelper will get its own instance
         castHelper = com.lagradost.cloudstream3.utils.CastHelper(this) // Initialize com.lagradost.cloudstream3.utils.CastHelper
+
+        val initialRoute = if (intent?.action == "OPEN_DOWNLOADS_SCREEN") {
+            // Clear the action to prevent re-navigation on config change or activity recreate
+            intent.action = null
+            com.lagradost.cloudstream3.ui.Screen.Download.route
+        } else {
+            com.lagradost.cloudstream3.ui.Screen.Home.route
+        }
 
         androidx.activity.compose.setContent {
             // Retrieve the singleton ImageLoader from AcraApplication
@@ -78,12 +88,23 @@ class MainActivity : androidx.activity.ComponentActivity() {
 @androidx.compose.runtime.Composable
 // Updated CloudstreamApp to accept com.lagradost.cloudstream3.utils.CastHelper, though it might not directly use it here.
 // This is more for showing how it could be passed down if UI elements need cast status.
-fun CloudstreamApp(castHelper: com.lagradost.cloudstream3.utils.CastHelper? = null) { // Made castHelper optional for previews
+fun CloudstreamApp(
+    castHelper: com.lagradost.cloudstream3.utils.CastHelper? = null,
+    initialRoute: String = com.lagradost.cloudstream3.ui.Screen.Home.route // Add initialRoute parameter
+) { // Made castHelper optional for previews
     com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
         val navController = com.google.accompanist.navigation.animation.rememberAnimatedNavController()
 
         // Example: Collect cast status if your UI needs to react to it
         // val castStatus by castHelper?.castStatus?.collectAsStateWithLifecycle() ?: androidx.compose.runtime.mutableStateOf(CastStatus())
+
+        // Navigate to initialRoute if it's different from the default (Home)
+        // This should only happen once.
+        androidx.compose.runtime.LaunchedEffect(initialRoute) {
+            if (initialRoute != com.lagradost.cloudstream3.ui.Screen.Home.route) {
+                navController.navigate(initialRoute)
+            }
+        }
 
         androidx.compose.material3.Scaffold(
             topBar = {
@@ -123,7 +144,12 @@ fun CloudstreamApp(castHelper: com.lagradost.cloudstream3.utils.CastHelper? = nu
                 }
             }
         ) { innerPadding ->
-            com.lagradost.cloudstream3.ui.AppNavigation(navController = navController, modifier = androidx.compose.ui.Modifier.padding(innerPadding))
+            com.lagradost.cloudstream3.ui.AppNavigation(
+                navController = navController,
+                modifier = androidx.compose.ui.Modifier.padding(innerPadding),
+                // Pass initialRoute to AppNavigation if AppNavigation needs to set a different startDestination.
+                // However, the LaunchedEffect above handles initial navigation, so AppNavigation's startDestination can remain default.
+            )
         }
     }
 }
@@ -133,5 +159,5 @@ fun CloudstreamApp(castHelper: com.lagradost.cloudstream3.utils.CastHelper? = nu
 fun DefaultPreview() {
     // Pass null or a mock com.lagradost.cloudstream3.utils.CastHelper if needed for preview,
     // or adjust CloudstreamApp to handle null castHelper for previews.
-    CloudstreamApp(null)
+    CloudstreamApp(null, initialRoute = com.lagradost.cloudstream3.ui.Screen.Home.route) // Provide initialRoute for preview
 }

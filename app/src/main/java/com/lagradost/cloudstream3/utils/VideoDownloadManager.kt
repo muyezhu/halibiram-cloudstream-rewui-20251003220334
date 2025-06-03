@@ -316,13 +316,24 @@ object VideoDownloadManager {
                 builder.setSubText(ep.sourceApiName)
             }
 
-            if (source != null) {
+            if (source != null) { // Keep this check as source might be null
                 val intent = Intent(context, MainActivity::class.java).apply {
-                    data = source.toUri()
+                    // data = source.toUri() // We don't want to open the video player anymore
+                    action = "OPEN_DOWNLOADS_SCREEN" // Custom action
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 }
-                val pendingIntent =
-                    PendingIntentCompat.getActivity(context, 0, intent, 0, false)
+                // Use ep.id as requestCode to ensure PendingIntent is unique per download if needed,
+                // or 0 if a generic intent to open downloads screen is sufficient.
+                // Using a fixed requestCode (e.g., 0 or a specific constant) means clicking any download notification
+                // will trigger the same PendingIntent, which is fine for just opening the DownloadScreen.
+                // If different downloads needed different PendingIntents, ep.id would be better.
+                // For "OPEN_DOWNLOADS_SCREEN", a common intent is likely desired.
+                val pendingIntent = PendingIntent.getActivity(
+                    context,
+                    0, // Request code 0, as the action is generic to open downloads
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
                 builder.setContentIntent(pendingIntent)
             }
 

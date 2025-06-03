@@ -86,6 +86,7 @@ fun CloudstreamTheme(
 ) {
     val appThemeSetting = DataStoreHelper.appTheme
     val dynamicColorEnabledSetting = DataStoreHelper.dynamicColorEnabled
+    val providerThemeSetting = DataStoreHelper.providerTheme // Read provider theme
 
     val actualDarkTheme = when (appThemeSetting) {
         DataStoreHelper.AppTheme.LightTheme -> false
@@ -95,13 +96,20 @@ fun CloudstreamTheme(
 
     val actualDynamicColor = dynamicColorEnabledSetting
 
-    val colorScheme = when {
-        actualDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (actualDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val colorScheme = when (providerThemeSetting) {
+        DataStoreHelper.ProviderTheme.Blue -> if (actualDarkTheme) ProviderBlueDarkColorScheme else ProviderBlueLightColorScheme
+        DataStoreHelper.ProviderTheme.Red -> if (actualDarkTheme) ProviderRedDarkColorScheme else ProviderRedLightColorScheme
+        DataStoreHelper.ProviderTheme.Green -> if (actualDarkTheme) ProviderGreenDarkColorScheme else ProviderGreenLightColorScheme
+        DataStoreHelper.ProviderTheme.Default -> {
+            when {
+                actualDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                    val context = LocalContext.current
+                    if (actualDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+                }
+                actualDarkTheme -> DarkDefaultColorScheme
+                else -> LightDefaultColorScheme
+            }
         }
-        actualDarkTheme -> DarkDefaultColorScheme
-        else -> LightDefaultColorScheme
     }
     val view = LocalView.current
     if (!view.isInEditMode) {

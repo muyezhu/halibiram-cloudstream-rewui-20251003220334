@@ -19,6 +19,8 @@ import androidx.compose.foundation.clickable
 // import androidx.compose.foundation.gestures.detectTapGestures // This is used by ContentCard, which was moved. Review if any remaining composable uses it. It seems not.
 // import androidx.compose.foundation.interaction.MutableInteractionSource // No longer used by AppNavigation directly
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -36,9 +38,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLifecycleOwner // Still used by DetailsScreen's potential effects, keep for now
 // import androidx.compose.ui.res.painterResource // No longer used by AppNavigation directly (moved with ContentCard)
 import androidx.compose.ui.res.stringResource // Used by HomeScreen, SettingsScreen, SelectionDialog
@@ -73,6 +78,7 @@ import com.lagradost.cloudstream3.ui.details.DetailsViewModel
 // import com.lagradost.cloudstream3.ui.details.Episode // No longer used by AppNavigation directly
 import com.lagradost.cloudstream3.ui.home.ContentItem // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.HomePageList // Assuming this exists
+import com.lagradost.cloudstream3.ui.download.DownloadScreen // Added import
 import com.lagradost.cloudstream3.ui.home.HomeScreen // Added import
 import com.lagradost.cloudstream3.ui.home.HomeViewModel
 import com.lagradost.cloudstream3.ui.library.LibraryScreen // Added import
@@ -85,13 +91,18 @@ import com.lagradost.cloudstream3.ui.search.SearchScreen // Assuming this exists
 import com.lagradost.cloudstream3.ui.search.SearchViewModel
 import com.lagradost.cloudstream3.ui.settings.SettingsScreen
 import com.lagradost.cloudstream3.ui.settings.SettingsViewModel
+import com.lagradost.cloudstream3.ui.settings.provider.ProviderSettingsScreen // New import
 import com.lagradost.cloudstream3.utils.CastHelper // Still needed for PlayerViewModelFactory
 import com.lagradost.cloudstream3.utils.ShareUtils
 // import java.util.concurrent.TimeUnit // No longer used by AppNavigation
 
 // AppNavigation NavHost definition
 @Composable
-fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifier) {
+fun AppNavigation(
+    navController: NavHostController,
+    modifier: Modifier = Modifier,
+    onEnterPiPMode: () -> Unit // Added lambda for PiP
+) {
     AnimatedNavHost(
         navController = navController,
         startDestination = Screen.Home.route,
@@ -125,6 +136,19 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
             SettingsScreen(navController = navController, viewModel = settingsViewModel)
         }
         composable(
+            route = Screen.ProviderSettingsScreen.route,
+            arguments = listOf(navArgument("providerInternalName") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val providerInternalName = backStackEntry.arguments?.getString("providerInternalName")
+            // val settingsViewModel = viewModel<SettingsViewModel>() // Or obtain appropriately
+
+            if (providerInternalName != null) {
+                ProviderSettingsScreen(navController = navController, providerInternalName = providerInternalName)
+            } else {
+                Text("Error: Provider internal name not found.") // Should ideally not happen
+            }
+        }
+        composable(
             route = Screen.Details.route,
             arguments = listOf(navArgument("itemId") { type = NavType.StringType })
         ) {
@@ -136,6 +160,9 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
                 },
                 onPlayMovie = { contentId ->
                      navController.navigate(Screen.Player.createPlayerRoute(contentId))
+                },
+                onRecommendationClick = { recommendation -> // New callback implementation
+                    navController.navigate(Screen.Details.createDetailsRoute(recommendation.id))
                 }
             )
         }
@@ -160,8 +187,12 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
             // Call the imported PlayerScreen
             com.lagradost.cloudstream3.ui.player.PlayerScreen(
                 playerViewModel = playerViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onEnterPiPMode = onEnterPiPMode // Pass lambda down
             )
+        }
+        composable(Screen.Download.route) {
+            DownloadScreen()
         }
     }
 }
@@ -192,7 +223,15 @@ fun ErrorStateView(
             )
             onRetry?.let {
                 Spacer(modifier = Modifier.height(24.dp))
-                Button(onClick = it) {
+                val retryButtonRequester = remember { FocusRequester() }
+                val haptic = LocalHapticFeedback.current
+                Button(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        it() // Call the original onRetry lambda
+                    },
+                    modifier = Modifier.focusRequester(retryButtonRequester)
+                ) {
                     Text("Retry")
                 }
             }
@@ -273,7 +312,7 @@ fun SelectionDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismissRequest) {
-                Text("Cancel") // TODO: stringResource
+                Text(stringResource(R.string.cancel))
             }
         }
     )

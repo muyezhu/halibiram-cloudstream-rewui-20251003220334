@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow // Import PlayArrow
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -23,6 +24,10 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
     // Helper function to create route for Player
     fun createPlayerRoute(contentId: String, episodeId: String? = null): String {
         return "player/$contentId" + (episodeId?.let { "?episodeId=$it" } ?: "")
+    }
+
+    object ProviderSettingsScreen : Screen("provider-settings-screen/{providerInternalName}", "Provider Settings", Icons.Filled.Settings) {
+        fun createRoute(providerInternalName: String) = "provider-settings-screen/$providerInternalName"
     }
 }
 
