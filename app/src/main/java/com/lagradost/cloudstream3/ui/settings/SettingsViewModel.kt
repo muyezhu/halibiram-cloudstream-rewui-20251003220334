@@ -1,67 +1,65 @@
 package com.lagradost.cloudstream3.ui.settings
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
-import com.lagradost.cloudstream3.AcraApplication // Added import for AcraApplication
-import com.lagradost.cloudstream3.syncproviders.AccountManager // Added import for AccountManager
+import com.lagradost.cloudstream3.AcraApplication
+import com.lagradost.cloudstream3.plugins.PluginManager // Import PluginManager
+import com.lagradost.cloudstream3.syncproviders.AccountManager
 import com.lagradost.cloudstream3.utils.DataStoreHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+// Data class for extension information
+data class ExtensionInfo(val name: String, val version: String, val status: String)
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
 
     // App Theme
     private val _appTheme = MutableStateFlow(DataStoreHelper.appTheme)
-    val appTheme: StateFlow<DataStoreHelper.AppTheme> = _appTheme
+    val appTheme: StateFlow<DataStoreHelper.AppTheme> = _appTheme.asStateFlow()
 
     // Dynamic Color
     private val _dynamicColorEnabled = MutableStateFlow(DataStoreHelper.dynamicColorEnabled)
-    val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled
+    val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
     // Account Management
     private val _accounts = MutableStateFlow<List<Pair<String, String>>>(emptyList())
-    val accounts: StateFlow<List<Pair<String, String>>> = _accounts
+    val accounts: StateFlow<List<Pair<String, String>>> = _accounts.asStateFlow()
 
     private val _selectedAccountId = MutableStateFlow<String>("no_account") // Default to "no_account"
-    val selectedAccountId: StateFlow<String> = _selectedAccountId
+    val selectedAccountId: StateFlow<String> = _selectedAccountId.asStateFlow()
+
+    // Extension Data
+    private val _extensions = MutableStateFlow<List<ExtensionInfo>>(emptyList())
+    val extensions: StateFlow<List<ExtensionInfo>> = _extensions.asStateFlow()
+
+    private val _extensionErrors = MutableStateFlow<String?>(null)
+    val extensionErrors: StateFlow<String?> = _extensionErrors.asStateFlow()
 
     init {
-        // Initial values are already set by the DataStoreHelper delegates directly
-        // However, if we wanted to load them asynchronously or transform them,
-        // this init block would be the place.
-        // For now, direct initialization of _appTheme and _dynamicColorEnabled is sufficient.
-        loadAccountData() // Load account data
+        loadAccountData()
+        loadExtensions() // Load extensions on init
     }
 
     private fun loadAccountData() {
         val accs = mutableListOf<Pair<String, String>>()
-        accs.add("Guest" to "no_account") // Add guest/no account option
+        accs.add("Guest" to "no_account")
         AccountManager.accountManagers.forEach { accManager ->
-            // Assuming idPrefix is a suitable unique ID for selection.
-            // And name is suitable for display.
             accs.add(accManager.name to accManager.idPrefix)
         }
         _accounts.value = accs
-
-        // Example: Load last selected ID. This key is hypothetical.
         _selectedAccountId.value = AcraApplication.getKey("selected_account_id", "no_account") ?: "no_account"
     }
 
     fun selectAccount(accountId: String) {
-        // Logic to find the corresponding AccountManager and call changeAccount if needed.
-        // For now, just update the state and save it.
         _selectedAccountId.value = accountId
         AcraApplication.setKey("selected_account_id", accountId)
-
         if (accountId != "no_account") {
             val manager = AccountManager.accountManagers.find { it.idPrefix == accountId }
-            // Calling init() on the selected manager might re-check its login status
-            // or perform other initial setup based on the current stored credentials for that account.
             manager?.init()
         }
-        // The primary mechanism for "switching" accounts is that other parts of the app
-        // will read the "selected_account_id" key and use the corresponding AccountManager.
-        // Calling init() here helps ensure the selected manager is in a ready state.
     }
 
     fun updateAppTheme(theme: DataStoreHelper.AppTheme) {
@@ -72,5 +70,42 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun updateDynamicColorEnabled(enabled: Boolean) {
         DataStoreHelper.dynamicColorEnabled = enabled
         _dynamicColorEnabled.value = enabled
+    }
+
+    // Extension Functions
+    fun loadExtensions() {
+        // Placeholder data for now
+        _extensions.value = listOf(
+            ExtensionInfo("Example Extension 1", "1.0.0", "Enabled"),
+            ExtensionInfo("Example Extension 2", "1.2.0", "Disabled"),
+            ExtensionInfo("Example Extension 3", "0.9.0", "Error")
+        )
+        // Clear any previous errors
+        _extensionErrors.value = null
+        // In a real implementation, you would call PluginManager here.
+        // For example:
+        // val loadedPlugins = PluginManager.plugins.values
+        // _extensions.value = loadedPlugins.map { plugin ->
+        //     ExtensionInfo(plugin.name, plugin.version.toString(), plugin.status.toString()) // Adapt based on actual Plugin class
+        // }
+        // _extensionErrors.value = PluginManager.getErrors() // Hypothetical error fetching
+    }
+
+    fun refreshExtensions() {
+        loadExtensions()
+    }
+
+    fun toggleExtension(extensionName: String, enable: Boolean) {
+        Log.d("SettingsViewModel", "Toggling extension: $extensionName to $enable")
+        // Placeholder: In a real implementation, you would interact with PluginManager here.
+        // For example:
+        // val plugin = PluginManager.plugins.values.find { it.name == extensionName }
+        // if (plugin != null) {
+        //     if (enable) PluginManager.enablePlugin(plugin)
+        //     else PluginManager.disablePlugin(plugin)
+        //     loadExtensions() // Refresh list after change
+        // } else {
+        //     _extensionErrors.value = "Extension not found: $extensionName"
+        // }
     }
 }
