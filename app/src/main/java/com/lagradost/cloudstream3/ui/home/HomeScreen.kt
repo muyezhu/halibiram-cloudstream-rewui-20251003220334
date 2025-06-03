@@ -15,8 +15,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MovieFilter // For EmptyStateView
 import androidx.compose.material3.*
@@ -61,8 +63,32 @@ fun HomeScreen(
     onContentClick: (ContentItem) -> Unit
 ) {
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val playInExternalAppState by homeViewModel.playInExternalAppState.collectAsStateWithLifecycle() // Collect the state
+
+    val snackbarHostState = remember { SnackbarHostState() } // For showing Snackbars
+    val context = LocalContext.current // For string resources in LaunchedEffect
+    val lazyListState = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() }
+
+    LaunchedEffect(playInExternalAppState) {
+        when (val state = playInExternalAppState) {
+            is PlayInExternalAppState.Success -> {
+                // Consider if a success message is needed, often it's not if the app switch is clear
+                // snackbarHostState.showSnackbar("Video started in external player.")
+                homeViewModel.resetPlayInExternalAppState()
+            }
+            is PlayInExternalAppState.Error -> {
+                snackbarHostState.showSnackbar(
+                    message = state.message,
+                    duration = SnackbarDuration.Long
+                )
+                homeViewModel.resetPlayInExternalAppState()
+            }
+            PlayInExternalAppState.Idle -> Unit // Do nothing
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) }, // Add SnackbarHost
         topBar = {
             TopAppBar(title = { Text(stringResource(id = R.string.app_name_short)) }) // Used app_name_short as "Cloudstream" might be too long or not a resource
         }
@@ -75,7 +101,7 @@ fun HomeScreen(
             ErrorStateView( // From com.lagradost.cloudstream3.ui
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 errorMessage = homeState.error!!,
-                onRetry = homeViewModel::loadHomeScreen
+                onRetry = homeViewModel::refresh
             )
         } else if (homeState.homeLists.isEmpty()) {
             EmptyStateView( // From com.lagradost.cloudstream3.ui
@@ -85,6 +111,7 @@ fun HomeScreen(
             )
         } else {
             LazyColumn(
+                state = lazyListState, // Pass the saveable state here
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
@@ -116,6 +143,9 @@ fun HomePageCategory(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
         LazyRow(
+            // For horizontal rows, rememberSaveable is often not used unless specifically required
+            // as it can be complex to manage saved states for many nested horizontal lists.
+            // state = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() },
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {

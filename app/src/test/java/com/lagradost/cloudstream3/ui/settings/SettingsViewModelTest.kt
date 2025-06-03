@@ -81,7 +81,7 @@ class SettingsViewModelTest {
         val currentExtensions = viewModel.extensions.value
         assertEquals("Extensions list should remain unchanged with placeholder toggle logic", initialExtensions, currentExtensions)
     }
-
+    
     @Test
     fun `initial extensionErrors state is null`() {
         assertNull("Initially, extensionErrors should be null", viewModel.extensionErrors.value)
