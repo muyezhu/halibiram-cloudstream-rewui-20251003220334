@@ -208,7 +208,8 @@ fun <T> throwAbleToResource(
         }
 
         is NotImplementedError -> {
-            Resource.Failure(false, null, null, "This operation is not implemented.")
+            Log.e("NotImplementedError", "NotImplementedError occurred", throwable)
+            Resource.Failure(false, null, null, "Sorry, this feature isn't available yet. Please report this to the developers if you believe it should be.")
         }
 
         is SSLHandshakeException -> {
