@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast // Temporary for feedback, ideally use SnackbarHostState
+import com.lagradost.cloudstream3.R // Added import for R class
 
 object ShareUtils {
 

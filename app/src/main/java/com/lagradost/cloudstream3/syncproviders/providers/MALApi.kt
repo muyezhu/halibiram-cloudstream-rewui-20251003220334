@@ -29,7 +29,8 @@ import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.client.plugins.logging.*
 import io.ktor.http.*
-import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is here
+// import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is here
+import com.lagradost.cloudstream3.network.KtorClient // Added
 import com.lagradost.cloudstream3.CommonActivity.Companion.APP_STRING // Added import
 import com.lagradost.cloudstream3.utils.AppUtils.unixTime // Added import
 import com.lagradost.cloudstream3.utils.AppUtils.secondsToReadable // Added import
@@ -93,7 +94,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         val url = "$apiUrl/v2/anime?q=$name&limit=$MAL_MAX_SEARCH_LIMIT"
         val auth = getAuth() ?: return emptyList()
         
-        val response = ktorClient.get(url) {
+        val response = KtorClient.instance.get(url) {
             headers {
                 append(HttpHeaders.Authorization, "Bearer $auth")
                 // Removed cacheTime = 0, rely on Ktor client default or explicit Cache-Control if needed
@@ -223,7 +224,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
             "$apiUrl/v2/anime/$internalId?fields=id,title,main_picture,alternative_titles,start_date,end_date,synopsis,mean,rank,popularity,num_list_users,num_scoring_users,nsfw,created_at,updated_at,media_type,status,genres,my_list_status,num_episodes,start_season,broadcast,source,average_episode_duration,rating,pictures,background,related_anime,related_manga,recommendations,studios,statistics"
 
         val auth = getAuth()
-        val response = ktorClient.get(url) {
+        val response = KtorClient.instance.get(url) {
             if (auth != null) {
                 headers {
                     append(HttpHeaders.Authorization, "Bearer $auth")
@@ -347,7 +348,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         if (state == "RequestID$requestId") {
             val currentCode = sanitizer["code"]!!
 
-            val response = ktorClient.submitForm(
+            val response = KtorClient.instance.submitForm(
                 url = "$mainUrl/v1/oauth2/token", // MAL OAuth is typically at myanimelist.net, not api.myanimelist.net
                 formParameters = Parameters.build {
                     append("client_id", key)
@@ -418,7 +419,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         try {
             val refreshToken = AcraApplication.getKey<String>(accountId, MAL_REFRESH_TOKEN_KEY) ?: return
 
-            val response = ktorClient.submitForm(
+            val response = KtorClient.instance.submitForm(
                 url = "$mainUrl/v1/oauth2/token", // MAL OAuth is typically at myanimelist.net
                 formParameters = Parameters.build {
                     append("client_id", key)
@@ -601,7 +602,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         // val res = app.get(url, headers = ..., cacheTime = 0).text
         // return res.toKotlinObject() // Assuming this is a String.toObject extension
         // Using Ktor's automatic JSON parsing:
-        val response = ktorClient.get(url) {
+        val response = KtorClient.instance.get(url) {
             headers {
                 append(HttpHeaders.Authorization, "Bearer $auth")
             }
@@ -615,7 +616,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         // val res = app.get(url, headers = ..., cacheTime = 0).text
         // return parseJson<SmallMalAnime>(res)
         // Using Ktor's automatic JSON parsing:
-        val response = ktorClient.get(url) {
+        val response = KtorClient.instance.get(url) {
             headers {
                 append(HttpHeaders.Authorization, "Bearer $token")
             }
@@ -634,7 +635,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
             // val res = app.get(..., headers = ..., cacheTime = 0).text
             // val values = parseJson<MalRoot>(res)
             // Using Ktor's automatic JSON parsing:
-            val response = ktorClient.get("$apiUrl/v2/users/$user/animelist?fields=list_status&limit=1000&offset=${index * 1000}") {
+            val response = KtorClient.instance.get("$apiUrl/v2/users/$user/animelist?fields=list_status&limit=1000&offset=${index * 1000}") {
                 headers {
                     append(HttpHeaders.Authorization, "Bearer $token")
                 }
@@ -703,7 +704,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         // val user = parseJson<MalUser>(res)
         // Using Ktor's automatic JSON parsing:
         val token = getAuth() ?: return null
-        val response = ktorClient.get("$apiUrl/v2/users/@me") {
+        val response = KtorClient.instance.get("$apiUrl/v2/users/@me") {
             headers {
                 append(HttpHeaders.Authorization, "Bearer $token")
             }
@@ -758,7 +759,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
 
         val token = getAuth() ?: return null
         // MAL API for updating list status expects application/x-www-form-urlencoded
-        val response = ktorClient.put("$apiUrl/v2/anime/$id/my_list_status") {
+        val response = KtorClient.instance.put("$apiUrl/v2/anime/$id/my_list_status") {
             headers {
                 append(HttpHeaders.Authorization, "Bearer $token")
                 // Content-Type might be set automatically by FormDataContent, but explicit can be safer.

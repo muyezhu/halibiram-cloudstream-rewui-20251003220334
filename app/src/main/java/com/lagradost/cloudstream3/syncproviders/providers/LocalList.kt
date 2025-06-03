@@ -101,7 +101,8 @@ class LocalList : SyncAPI {
                             posterUrl = bd.posterUrl,
                             posterHeaders = bd.posterHeaders,
                             quality = bd.quality,
-                            bookmarkedTime = Date(bd.bookmarkedTime), // Convert Long to Date
+                            releaseDate = bd.year?.toYear(), // Added releaseDate from year
+                            lastUpdatedUnixTime = bd.bookmarkedTime, // Corrected: maps to lastUpdatedUnixTime
                             internalId = bd.id, // This is the Int? id from BookmarkedData (SearchResponse)
                             plot = null, // Was bd.plot, now removed
                             rating = null, // Was bd.rating, now removed

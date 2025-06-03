@@ -1,15 +1,18 @@
 package com.lagradost.cloudstream3
 
-// import com.lagradost.cloudstream3.utils.ImageLoader // This is a local class, not the coil one
 import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import coil.ImageLoader
-import coil.ImageLoaderFactory // Added
-// import coil3.PlatformContext // Removed
-// import coil3.SingletonImageLoader // Removed
+import coil.compose.LocalImageLoader
+import coil.compose.rememberAsyncImagePainter
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.network.NetworkHeaders
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import com.lagradost.api.setContext
 import com.lagradost.cloudstream3.plugins.PluginManager
 import com.lagradost.cloudstream3.utils.DataStore.getKey
@@ -17,14 +20,18 @@ import com.lagradost.cloudstream3.utils.DataStore.getKeys
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.utils.DataStore.setKey
+// import com.lagradost.cloudstream3.utils.ImageLoader // This is a local class, not the coil one
 import org.acra.ACRA
 import org.acra.ReportField
+import org.acra.config.CoreConfiguration
+import org.acra.data.CrashReportData
 import org.acra.data.StringFormat
 import org.acra.ktx.initAcra
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.PrintStream
 import java.lang.ref.WeakReference
+import java.util.Locale
 import kotlin.system.exitProcess
 
 class ExceptionHandler(val errorFile: File, val onError: (() -> Unit)) :
@@ -48,7 +55,7 @@ class ExceptionHandler(val errorFile: File, val onError: (() -> Unit)) :
 
 }
 
-class AcraApplication : Application(), ImageLoaderFactory { // Changed from SingletonImageLoader.Factory
+class AcraApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
@@ -76,7 +83,7 @@ class AcraApplication : Application(), ImageLoaderFactory { // Changed from Sing
 
         initAcra {
             //core configuration:
-            buildConfigClass = com.lagradost.cloudstream3.BuildConfig::class.java
+            buildConfigClass = BuildConfig::class.java
             reportFormat = StringFormat.JSON
 
             reportContent = listOf(
@@ -90,15 +97,9 @@ class AcraApplication : Application(), ImageLoaderFactory { // Changed from Sing
         }
     }
 
-    override fun newImageLoader(): ImageLoader { // Signature updated
-        return ImageLoader.Builder(applicationContext)
-            .crossfade(true)
-            // .placeholder(R.drawable.placeholder) // Example
-            // .error(R.drawable.error) // Example
-            // .okHttpClient {} // If using a custom OkHttpClient
-            // .memoryCache { MemoryCache.Builder(applicationContext).maxSizePercent(0.25).build() } // Example
-            // .diskCache { DiskCache.Builder(applicationContext).directory(applicationContext.cacheDir.resolve("image_cache")).maxSizePercent(0.02).build() } // Example
-            .build()
+    override fun newImageLoader(context: PlatformContext): coil3.ImageLoader {
+        // Coil Module will be initialized & setSafe globally when first loadImage() is invoked
+        return com.lagradost.cloudstream3.utils.ImageLoader.buildImageLoader(applicationContext)
     }
 
     companion object {

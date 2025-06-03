@@ -40,7 +40,8 @@ import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.client.plugins.logging.*
 import io.ktor.http.*
-import com.lagradost.cloudstream3.APIHolder.ktorClient
+// import com.lagradost.cloudstream3.APIHolder.ktorClient // Removed
+import com.lagradost.cloudstream3.network.KtorClient // Added
 // Removed okhttp3.Interceptor and okhttp3.Response as HeaderInterceptor is now Ktor-based conceptually
 import java.math.BigInteger
 import java.security.SecureRandom
@@ -435,7 +436,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                     val currentToken = apiToken // Use passed token
 
                     return if (this.status == SimklListStatusType.None.value) {
-                        ktorClient.post("${this.url}/sync/history/remove") { // Use this.url set by apiUrl
+                        KtorClient.instance.post("${this.url}/sync/history/remove") { // Use this.url set by apiUrl
                             headers {
                                 append("Authorization", "Bearer $currentToken")
                                 append("simkl-api-key", CLIENT_ID)
@@ -452,7 +453,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                                 .firstOrNull { it.value == setStatus }?.originalName
                                 ?: SimklListStatusType.Watching.originalName!!
 
-                            ktorClient.post("${this.url}/sync/add-to-list") {
+                            KtorClient.instance.post("${this.url}/sync/add-to-list") {
                                 headers {
                                     append("Authorization", "Bearer $currentToken")
                                     append("simkl-api-key", CLIENT_ID)
@@ -466,7 +467,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                         } ?: true
 
                         val episodeRemovalResponse = removeEpisodes?.let { (seasons, episodes) ->
-                            ktorClient.post("${this.url}/sync/history/remove") { // Use this.url
+                            KtorClient.instance.post("${this.url}/sync/history/remove") { // Use this.url
                                 headers {
                                     append("Authorization", "Bearer $currentToken")
                                     append("simkl-api-key", CLIENT_ID)
@@ -483,7 +484,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                         val realScore = if (shouldRate) score else null
 
                         val historyResponse = if (addEpisodes != null || shouldRate) {
-                            ktorClient.post("${this.url}/sync/history") { // Use this.url
+                            KtorClient.instance.post("${this.url}/sync/history") { // Use this.url
                                 headers {
                                     append("Authorization", "Bearer $currentToken")
                                     append("simkl-api-key", CLIENT_ID)
@@ -545,7 +546,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
             }
 
             debugPrint { "Requesting episodes from $url" }
-            return ktorClient.get(url) {
+            return KtorClient.instance.get(url) {
                 url { parameters.append("client_id", CLIENT_ID) }
             }.body<Array<EpisodeMetadata>>().also {
                 val cacheTimeString = if (hasEnded == true) SimklCache.CacheTimes.OneMonth.value else SimklCache.CacheTimes.ThirtyMinutes.value
@@ -752,7 +753,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
 
     private suspend fun getUser(): SettingsResponse.User? {
         return suspendSafeApiCall {
-            ktorClient.post("$mainUrl/users/settings") {
+            KtorClient.instance.post("$mainUrl/users/settings") {
                 // Headers are applied via the class member `interceptor` logic, now directly.
                 // For Ktor, this means adding them here or through a client feature.
                 // The `token` getter is used for Authorization.
@@ -905,7 +906,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         //         service.originalName to id
         //     }
         // ).parsedSafe()
-        return ktorClient.get("$mainUrl/search/id") { // ktorClient placeholder
+        return KtorClient.instance.get("$mainUrl/search/id") { // KtorClient.instance placeholder
             url {
                 parameters.append("client_id", CLIENT_ID)
                 serviceMap.forEach { (service, id) ->
@@ -921,7 +922,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         // return app.get(
         //     "$mainUrl/search/", params = mapOf("client_id" to CLIENT_ID, "q" to name)
         // ).parsedSafe<Array<MediaObject>>()?.mapNotNull { it.toSyncSearchResult() }
-        return ktorClient.get("$mainUrl/search/") { // ktorClient placeholder
+        return KtorClient.instance.get("$mainUrl/search/") { // KtorClient.instance placeholder
             url {
                 parameters.append("client_id", CLIENT_ID)
                 parameters.append("q", name)
@@ -972,7 +973,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         //     params = params,
         //     interceptor = interceptor
         // ).parsedSafe()
-        return ktorClient.get("$mainUrl/sync/all-items/") { // ktorClient placeholder
+        return KtorClient.instance.get("$mainUrl/sync/all-items/") { // KtorClient.instance placeholder
             headers {
                 append("Authorization", "Bearer $token")
                 append("simkl-api-key", CLIENT_ID)
@@ -986,7 +987,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
 
     private suspend fun getActivities(): ActivitiesResponse? {
         // return app.post("$mainUrl/sync/activities", interceptor = interceptor).parsedSafe()
-        return ktorClient.post("$mainUrl/sync/activities") { // ktorClient placeholder
+        return KtorClient.instance.post("$mainUrl/sync/activities") { // KtorClient.instance placeholder
             headers {
                 append("Authorization", "Bearer $token")
                 append("simkl-api-key", CLIENT_ID)
@@ -1087,7 +1088,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         // val pinAuthResp = app.get(
         //     "$mainUrl/oauth/pin?client_id=$CLIENT_ID&redirect_uri=$APP_STRING://${redirectUrl}"
         // ).parsedSafe<PinAuthResponse>() ?: return null
-        val response = ktorClient.get("$mainUrl/oauth/pin") { // ktorClient placeholder
+        val response = KtorClient.instance.get("$mainUrl/oauth/pin") { // KtorClient.instance placeholder
             url {
                 parameters.append("client_id", CLIENT_ID)
                 parameters.append("redirect_uri", "$APP_STRING://${redirectUrl}")
@@ -1108,7 +1109,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         // val pinAuthResp = app.get(
         //     "$mainUrl/oauth/pin/${pinAuthData.userCode}?client_id=$CLIENT_ID"
         // ).parsedSafe<PinExchangeResponse>() ?: return false
-        val response = ktorClient.get("$mainUrl/oauth/pin/${pinAuthData.userCode}") { // ktorClient placeholder
+        val response = KtorClient.instance.get("$mainUrl/oauth/pin/${pinAuthData.userCode}") { // KtorClient.instance placeholder
             url {
                 parameters.append("client_id", CLIENT_ID)
             }
@@ -1145,7 +1146,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         // val tokenResponse = app.post(
         //     "$mainUrl/oauth/token", json = TokenRequest(code)
         // ).parsedSafe<TokenResponse>() ?: return false
-        val httpResponse = ktorClient.post("$mainUrl/oauth/token") { // ktorClient placeholder
+        val httpResponse = KtorClient.instance.post("$mainUrl/oauth/token") { // KtorClient.instance placeholder
             contentType(ContentType.Application.Json)
             setBody(TokenRequest(code))
         }

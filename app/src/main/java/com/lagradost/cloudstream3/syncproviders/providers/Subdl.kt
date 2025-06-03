@@ -11,7 +11,8 @@ import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.subtitles.AbstractSubApi
 import com.lagradost.cloudstream3.subtitles.AbstractSubtitleEntities
-import com.lagradost.cloudstream3.APIHolder.ktorClient
+// import com.lagradost.cloudstream3.APIHolder.ktorClient // Removed
+import com.lagradost.cloudstream3.network.KtorClient // Added
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
@@ -114,7 +115,7 @@ class SubDlApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi {
             return null
         }
 
-        val response = ktorClient.get(searchQueryUrl) {
+        val response = KtorClient.instance.get(searchQueryUrl) {
             headers {
                 append("Accept", "application/json")
             }
@@ -148,7 +149,7 @@ class SubDlApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi {
     }
 
     private suspend fun initLogin(useremail: String, password: String): Boolean {
-        val tokenResponse = ktorClient.post("$APIURL/login") {
+        val tokenResponse = KtorClient.instance.post("$APIURL/login") {
             contentType(ContentType.Application.Json)
             setBody(mapOf(
                 "email" to useremail,
@@ -158,7 +159,7 @@ class SubDlApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi {
 
         if (tokenResponse?.token == null) return false
 
-        val apiResponse = ktorClient.get("$APIURL/user/userApi") {
+        val apiResponse = KtorClient.instance.get("$APIURL/user/userApi") {
             headers {
                 append("Authorization", "Bearer ${tokenResponse.token}")
             }

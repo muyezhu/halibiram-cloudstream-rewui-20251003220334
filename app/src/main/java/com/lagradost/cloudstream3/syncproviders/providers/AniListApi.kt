@@ -29,7 +29,8 @@ import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.client.plugins.logging.*
 import io.ktor.http.*
-import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is here
+// import com.lagradost.cloudstream3.APIHolder.ktorClient // Assuming ktorClient is here
+import com.lagradost.cloudstream3.network.KtorClient // Added
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import com.lagradost.cloudstream3.utils.DataStore.toKotlinObject
 import com.lagradost.cloudstream3.utils.DataStoreHelper.toYear
@@ -129,24 +130,24 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 
     override suspend fun search(name: String): List<SyncAPI.SyncSearchResult>? {
         val data = searchShows(name) ?: return null
-        return data.data?.page?.media?.map {
+        return data.data?.page?.media?.mapNotNull { mediaItem -> // Changed to mapNotNull
             SyncAPI.SyncSearchResult(
-                it.title.romaji ?: return null,
+                mediaItem.title?.romaji ?: return@mapNotNull null, // Safe call for title
                 this.name,
-                it.id.toString(),
-                getUrlFromId(it.id),
-                it.bannerImage
+                mediaItem.id.toString(), // Assuming id is non-null
+                getUrlFromId(mediaItem.id), // Assuming id is non-null
+                mediaItem.bannerImage
             )
         }
     }
 
-    override suspend fun getResult(id: String): SyncAPI.SyncResult {
+    override suspend fun getResult(id: String): SyncAPI.SyncResult? { // Return type changed to nullable
         val internalId = (Regex("anilist\\.co/anime/(\\d*)").find(id)?.groupValues?.getOrNull(1)
             ?: id).toIntOrNull() ?: throw ErrorLoadingException("Invalid internalId")
-        val season = getSeason(internalId).data.media
+        val season = getSeason(internalId).data?.media ?: return null // Safe call and return null if media is null
 
         return SyncAPI.SyncResult(
-            season.id.toString(),
+            id = season.id?.toString() ?: return null, // season.id can be null
             nextAiring = season.nextAiringEpisode?.let {
                 NextAiring(
                     it.episode ?: return@let null,
@@ -159,7 +160,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
             totalEpisodes = season.episodes,
             synopsis = season.description,
             actors = season.characters?.edges?.mapNotNull { edge ->
-                val node = edge.node ?: return@mapNotNull null
+                val node = edge?.node ?: return@mapNotNull null // edge can be null
                 ActorData(
                     actor = Actor(
                         name = node.name?.userPreferred ?: node.name?.full ?: node.name?.native
@@ -174,9 +175,9 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                     },
                     voiceActor = edge.voiceActors?.firstNotNullOfOrNull { staff ->
                         Actor(
-                            name = staff.name?.userPreferred ?: staff.name?.full
-                            ?: staff.name?.native
-                            ?: return@mapNotNull null,
+                            name = staff?.name?.userPreferred ?: staff?.name?.full // staff can be null
+                            ?: staff?.name?.native
+                            ?: return@firstNotNullOfOrNull null, // return null for firstNotNullOfOrNull
                             image = staff.image?.large ?: staff.image?.medium
                         )
                     }
@@ -184,18 +185,18 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
             },
             publicScore = season.averageScore?.times(100),
             recommendations = season.recommendations?.edges?.mapNotNull { rec ->
-                val recMedia = rec.node.mediaRecommendation
+                val recMedia = rec?.node?.mediaRecommendation ?: return@mapNotNull null // rec or node can be null
                 SyncAPI.SyncSearchResult(
-                    name = recMedia?.title?.userPreferred ?: return@mapNotNull null,
+                    name = recMedia.title?.userPreferred ?: return@mapNotNull null,
                     this.name,
                     recMedia.id?.toString() ?: return@mapNotNull null,
-                    getUrlFromId(recMedia.id),
+                    getUrlFromId(recMedia.id), // Assuming recMedia.id is non-null if name is present
                     recMedia.coverImage?.extraLarge ?: recMedia.coverImage?.large
                     ?: recMedia.coverImage?.medium
                 )
             },
             trailers = when (season.trailer?.site?.lowercase()?.trim()) {
-                "youtube" -> listOf("https://www.youtube.com/watch?v=${season.trailer.id}")
+                "youtube" -> season.trailer.id?.let { trailerId -> listOf("https://www.youtube.com/watch?v=$trailerId") } // Ensure trailer.id is not null
                 else -> null
             }
             //TODO REST
@@ -308,8 +309,8 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                     "variables" to variables
                 )
 
-                // Replace app.post with ktorClient.post
-                val response = ktorClient.post("https://graphql.anilist.co/") {
+                // Replace app.post with KtorClient.instance.post
+                val response = KtorClient.instance.post("https://graphql.anilist.co/") {
                     contentType(ContentType.Application.Json)
                     setBody(requestBody) // Ktor serializes this map to JSON
                     // Timeouts are typically configured on the HttpClient instance itself
@@ -346,17 +347,17 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
             val shows = searchShows(name.replace(blackListRegex, ""))
 
             shows?.data?.page?.media?.find {
-                (malId ?: "NONE") == it.idMal.toString()
+                (malId ?: "NONE") == it.idMal.toString() // Assuming idMal is non-null if item exists
             }?.let { return it }
 
             val filtered =
-                shows?.data?.page?.media?.filter {
-                    (((it.startDate.year ?: year.toString()) == year.toString()
+                shows?.data?.page?.media?.filter { mediaItem -> // mediaItem can be null in list
+                    (((mediaItem.startDate?.year ?: year.toString()) == year.toString() // Safe call for startDate
                             || year == null))
                 }
-            filtered?.forEach {
-                it.title.romaji?.let { romaji ->
-                    if (fixName(romaji) == fixName(name)) return it
+            filtered?.forEach { mediaItem ->
+                mediaItem.title?.romaji?.let { romaji -> // Safe call for title
+                    if (fixName(romaji) == fixName(name)) return mediaItem
                 }
             }
 
@@ -494,8 +495,8 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                    }
                }
         """
-        // Replace app.post with ktorClient.post
-        val response = ktorClient.post("https://graphql.anilist.co") {
+        // Replace app.post with KtorClient.instance.post
+        val response = KtorClient.instance.post("https://graphql.anilist.co") {
             contentType(ContentType.Application.Json)
             setBody(mapOf("query" to q))
             // For cacheTime = 0, add Cache-Control: no-cache header
@@ -544,17 +545,17 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         val main = d.data?.media
         if (main?.mediaListEntry != null) {
             return AniListTitleHolder(
-                title = main.title,
+                title = main.title, // main.title can be null
                 id = id,
-                isFavourite = main.isFavourite,
-                progress = main.mediaListEntry.progress,
-                episodes = main.episodes,
-                score = main.mediaListEntry.score,
-                type = fromIntToAnimeStatus(aniListStatusString.indexOf(main.mediaListEntry.status)),
+                isFavourite = main.isFavourite, // main.isFavourite can be null
+                progress = main.mediaListEntry.progress, // main.mediaListEntry.progress can be null
+                episodes = main.episodes, // main.episodes can be null
+                score = main.mediaListEntry.score, // main.mediaListEntry.score can be null
+                type = fromIntToAnimeStatus(aniListStatusString.indexOf(main.mediaListEntry.status ?: "")), // Handle null status string
             )
         } else {
             return AniListTitleHolder(
-                title = main?.title,
+                title = main?.title, // main can be null
                 id = id,
                 isFavourite = main?.isFavourite,
                 progress = 0,
@@ -577,12 +578,12 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         return suspendSafeApiCall {
             if (!checkToken()) {
                 val token = getAuth() ?: return@suspendSafeApiCall null
-                val response = ktorClient.post("https://graphql.anilist.co/") {
+                val response = KtorClient.instance.post("https://graphql.anilist.co/") {
                     headers {
                         append(HttpHeaders.Authorization, "Bearer $token")
                         // TODO: Re-evaluate MAX_STALE logic if needed, or rely on Ktor's default caching if configured.
                         // For simplicity, only adding no-cache for explicit non-caching.
-                        if (!cache) append(HttpHeaders.CacheControl, HttpHeaders.CacheControlValues.NoCache)
+                        if (!cache) append(HttpHeaders.CacheControl, CacheControl.NoCache.toString()) // Changed to CacheControl.NoCache
                     }
                     contentType(ContentType.Application.Json)
                     setBody(mapOf("query" to q)) // GraphQL query in the body
@@ -664,10 +665,10 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                 this.media.title?.english ?: this.media.title?.romaji // Safe call for title
                 ?: this.media.synonyms?.firstOrNull() // Safe call for synonyms
                 ?: return null, // If no title, cannot create a valid item
-                "https://anilist.co/anime/${this.media.id}/",
-                this.media.id.toString(),
+                "https://anilist.co/anime/${this.media.id}/", // Assuming media.id is non-null if title exists
+                this.media.id.toString(), // Assuming media.id is non-null
                 this.progress ?: 0, // Default if progress is null
-                this.media.episodes,
+                this.media.episodes, // episodes can be null
                 this.score ?: 0, // Default if score is null
                 this.updatedAt?.toLong() ?: 0L, // Default if updatedAt is null
                 "AniList",
@@ -676,16 +677,16 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                 ?: this.media.coverImage?.medium,
                 null,
                 null,
-                this.media.seasonYear?.toYear(), // Safe call
-                null,
-                plot = this.media.description,
+                this.media.seasonYear?.toYear(), // Safe call for seasonYear
+                null, // internalId was removed from LibraryItem constructor, this was media.id before
+                plot = this.media.description, // description can be null
             )
         }
     }
 
     data class Lists(
         @JsonProperty("status") val status: String?,
-        @JsonProperty("entries") val entries: List<Entries>
+        @JsonProperty("entries") val entries: List<Entries?> // entries can be null
     )
 
     data class MediaListCollection(
@@ -697,15 +698,15 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     private fun getAniListListCached(): Array<Lists?>? { // Array elements can be null
-        return AcraApplication.getKey(ANILIST_CACHED_LIST) as? Array<Lists>
+        return AcraApplication.getKey<Array<Lists?>>(ANILIST_CACHED_LIST) // Ensure type matches for getKey
     }
 
-    private suspend fun getAniListAnimeListSmart(): Array<Lists>? {
+    private suspend fun getAniListAnimeListSmart(): Array<Lists?>? { // Return type can have null Lists
         if (getAuth() == null) return null
 
         if (checkToken()) return null
         return if (requireLibraryRefresh) {
-        val list = getFullAniListList()?.data?.mediaListCollection?.lists?.filterNotNull()?.toTypedArray() // filterNotNull before toTypedArray
+        val list = getFullAniListList()?.data?.mediaListCollection?.lists?.toTypedArray() // lists can contain nulls
             if (list != null) {
                 AcraApplication.setKey(ANILIST_CACHED_LIST, list)
             }
@@ -716,10 +717,10 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     override suspend fun getPersonalLibrary(): SyncAPI.LibraryMetadata {
-    val list = getAniListAnimeListSmart()?.filterNotNull()?.groupBy { // filterNotNull for lists
-            convertAniListStringToStatus(it.status ?: "").stringRes
+    val listResult = getAniListAnimeListSmart()?.filterNotNull()?.groupBy { // filterNotNull for lists
+            convertAniListStringToStatus(it.status ?: "").stringRes // handle null status
         }?.mapValues { group ->
-        group.value.mapNotNull { it.entries?.mapNotNull { entry -> entry.toLibraryItem() } }.flatten() // mapNotNull for entries and toLibraryItem
+        group.value.mapNotNull { listEntry -> listEntry.entries?.mapNotNull { entry -> entry?.toLibraryItem() } }.flatten() // mapNotNull for entries and toLibraryItem
         } ?: emptyMap()
 
         // To fill empty lists when AniList does not return them
@@ -799,10 +800,10 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     suspend fun toggleLike(id: Int): Boolean {
         val q = """mutation (${'$'}animeId: Int = $id) {
 				ToggleFavourite (animeId: ${'$'}animeId) {
-					anime {
-						nodes {
+                    anime { // anime can be null
+                        nodes { // nodes can be null
 							id
-							title {
+                            title { // title can be null
 								romaji
 							}
 						}
@@ -811,7 +812,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 			}"""
         val data = postApi(q)
         // Consider checking response content for actual success if API provides more than non-empty string.
-        return !data.isNullOrBlank() 
+        return !data.isNullOrBlank()
     }
 
     /** Used to query a saved MediaItem on the list to get the id for removal */
@@ -924,11 +925,11 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         suspend fun getSeasonRecursive(id: Int) {
             val season = getSeason(id)
             seasons.add(season)
-            if (season.data.media.format?.startsWith("TV") == true) {
-                season.data.media.relations?.edges?.forEach {
-                    if (it.node?.format != null) {
-                        if (it.relationType == "SEQUEL" && it.node.format.startsWith("TV")) {
-                            getSeasonRecursive(it.node.id)
+            if (season?.data?.media?.format?.startsWith("TV") == true) { // Safe call for season, season.data, season.data.media
+                season.data.media.relations?.edges?.forEach { edge -> // edge can be null
+                    if (edge?.node?.format != null) { // edge.node can be null
+                        if (edge.relationType == "SEQUEL" && edge.node.format.startsWith("TV")) {
+                            getSeasonRecursive(edge.node.id) // Assuming edge.node.id is non-null if format is TV
                             return@forEach
                         }
                     }
@@ -989,8 +990,8 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         @JsonProperty("last") val last: String?,
         @JsonProperty("full") val full: String?,
         @JsonProperty("native") val native: String?,
-        @JsonProperty("alternative") val alternative: List<String>?,
-        @JsonProperty("alternativeSpoiler") val alternativeSpoiler: List<String>?,
+        @JsonProperty("alternative") val alternative: List<String?>?, // elements can be null
+        @JsonProperty("alternativeSpoiler") val alternativeSpoiler: List<String?>?, // elements can be null
         @JsonProperty("userPreferred") val userPreferred: String?,
     )
 
@@ -1018,10 +1019,10 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         A background character in the media
          */
         @JsonProperty("role") val role: String?,
-        @JsonProperty("name") val name: String?,
-        @JsonProperty("voiceActors") val voiceActors: List<Staff>?,
+        @JsonProperty("name") val name: String?, // This name seems redundant if node.name is used
+        @JsonProperty("voiceActors") val voiceActors: List<Staff?>?, // elements can be null
         @JsonProperty("favouriteOrder") val favouriteOrder: Int?,
-        @JsonProperty("media") val media: List<SeasonMedia>?,
+        @JsonProperty("media") val media: List<SeasonMedia?>?, // elements can be null
         @JsonProperty("node") val node: Character?,
     )
 
@@ -1036,7 +1037,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         @JsonProperty("last") val last: String?,
         @JsonProperty("full") val full: String?,
         @JsonProperty("native") val native: String?,
-        @JsonProperty("alternative") val alternative: List<String>?,
+        @JsonProperty("alternative") val alternative: List<String?>?, // elements can be null
         @JsonProperty("userPreferred") val userPreferred: String?,
     )
 
@@ -1047,8 +1048,8 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class CharacterConnection(
-        @JsonProperty("edges") val edges: List<CharacterEdge>?,
-        @JsonProperty("nodes") val nodes: List<Character>?,
+        @JsonProperty("edges") val edges: List<CharacterEdge?>?, // elements can be null
+        @JsonProperty("nodes") val nodes: List<Character?>?, // elements can be null
         //@JsonProperty("pageInfo")  pageInfo: PageInfo
     )
 
@@ -1071,7 +1072,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class SeasonEdges(
-        @JsonProperty("edges") val edges: List<SeasonEdge>?,
+        @JsonProperty("edges") val edges: List<SeasonEdge?>?, // elements can be null
     )
 
     data class SeasonEdge(
@@ -1081,11 +1082,11 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class AniListFavoritesMediaConnection(
-        @JsonProperty("nodes") val nodes: List<LikeNode>,
+        @JsonProperty("nodes") val nodes: List<LikeNode?>, // elements can be null
     )
 
     data class AniListFavourites(
-        @JsonProperty("anime") val anime: AniListFavoritesMediaConnection,
+        @JsonProperty("anime") val anime: AniListFavoritesMediaConnection?, // anime can be null
     )
 
     data class MediaTitle(
@@ -1096,9 +1097,9 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class SeasonNode(
-        @JsonProperty("id") val id: Int,
+        @JsonProperty("id") val id: Int, // Assuming id is non-null
         @JsonProperty("format") val format: String?,
-        @JsonProperty("title") val title: Title?,
+        @JsonProperty("title") val title: Title?, // Title itself can be null now based on other data classes
         @JsonProperty("idMal") val idMal: Int?,
         @JsonProperty("coverImage") val coverImage: CoverImage?,
         @JsonProperty("averageScore") val averageScore: Int?
@@ -1144,7 +1145,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class LikeAnime(
-        @JsonProperty("nodes") val nodes: List<LikeNode>?,
+        @JsonProperty("nodes") val nodes: List<LikeNode?>?, // elements can be null
         @JsonProperty("pageInfo") val pageInfo: LikePageInfo?,
     )
 
@@ -1165,35 +1166,35 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     data class AniListTitleHolder(
-        @JsonProperty("title") val title: Title?,
+        @JsonProperty("title") val title: Title?, // Title itself can be null
         @JsonProperty("isFavourite") val isFavourite: Boolean?,
         @JsonProperty("id") val id: Int?,
         @JsonProperty("progress") val progress: Int?,
         @JsonProperty("episodes") val episodes: Int?,
         @JsonProperty("score") val score: Int?,
-        @JsonProperty("type") val type: AniListStatusType?,
+        @JsonProperty("type") val type: AniListStatusType?, // This was AniListStatusType, which is fine.
     )
 
     data class GetDataMediaListEntry(
         @JsonProperty("progress") val progress: Int?,
-        @JsonProperty("status") val status: String?,
+        @JsonProperty("status") val status: String?, // status can be null based on usage in fromIntToAnimeStatus
         @JsonProperty("score") val score: Int?,
     )
 
-    data class Nodes(
+    data class Nodes( // This Nodes class seems specific to Recommendations
         @JsonProperty("id") val id: Int?,
-        @JsonProperty("mediaRecommendation") val mediaRecommendation: MediaRecommendation?
+        @JsonProperty("mediaRecommendation") val mediaRecommendation: MediaRecommendation? // This was SeasonMedia, but MediaRecommendation is more specific
     )
 
     data class GetDataMedia(
         @JsonProperty("isFavourite") val isFavourite: Boolean?,
         @JsonProperty("episodes") val episodes: Int?,
-        @JsonProperty("title") val title: Title?,
+        @JsonProperty("title") val title: Title?, // Title itself can be null
         @JsonProperty("mediaListEntry") val mediaListEntry: GetDataMediaListEntry?
     )
 
-    data class Recommendations(
-        @JsonProperty("nodes") val nodes: List<Nodes>?
+    data class Recommendations( // This Recommendations class seems specific to GetSearchMedia
+        @JsonProperty("nodes") val nodes: List<Nodes?>? // elements can be null
     )
 
     data class GetDataData(
@@ -1210,34 +1211,34 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 
     data class TrailerObject(
         @JsonProperty("id") val id: String?,
-        @JsonProperty("thumbnail") val thumbnail: String?,
         @JsonProperty("site") val site: String?,
+        @JsonProperty("thumbnail") val thumbnail: String?,
     )
 
     data class GetSearchMedia(
-        @JsonProperty("id") val id: Int,
+        @JsonProperty("id") val id: Int, // Assuming id is non-null
         @JsonProperty("idMal") val idMal: Int?,
-        @JsonProperty("seasonYear") val seasonYear: Int,
-        @JsonProperty("title") val title: GetSearchTitle,
-        @JsonProperty("startDate") val startDate: StartedAt,
+        @JsonProperty("seasonYear") val seasonYear: Int, // Assuming non-null
+        @JsonProperty("title") val title: GetSearchTitle?, // title can be null
+        @JsonProperty("startDate") val startDate: StartedAt?, // startDate can be null
         @JsonProperty("averageScore") val averageScore: Int?,
         @JsonProperty("meanScore") val meanScore: Int?,
         @JsonProperty("bannerImage") val bannerImage: String?,
         @JsonProperty("trailer") val trailer: TrailerObject?,
         @JsonProperty("nextAiringEpisode") val nextAiringEpisode: SeasonNextAiringEpisode?,
-        @JsonProperty("recommendations") val recommendations: Recommendations?,
+        @JsonProperty("recommendations") val recommendations: Recommendations?, // This was SeasonEdges before, changed to specific Recommendations
         @JsonProperty("relations") val relations: SeasonEdges?
     )
 
-    data class GetSearchPage(
-        @JsonProperty("Page") val page: GetSearchData?,
+    data class GetSearchPage( // This was GetSearchData before, renamed for clarity
+        @JsonProperty("media") val media: List<GetSearchMedia?>?, // elements can be null
     )
 
-    data class GetSearchData(
-        @JsonProperty("media") val media: List<GetSearchMedia>?,
+    data class GetSearchData( // This was GetSearchPage before, renamed for clarity
+        @JsonProperty("Page") val page: GetSearchPage?, // page can be null
     )
 
     data class GetSearchRoot(
-        @JsonProperty("data") val data: GetSearchPage?,
+        @JsonProperty("data") val data: GetSearchData?, // data can be null
     )
 }
