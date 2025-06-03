@@ -27,6 +27,7 @@ import com.lagradost.cloudstream3.syncproviders.AuthAPI
 import com.lagradost.cloudstream3.syncproviders.InAppAuthAPI
 import com.lagradost.cloudstream3.syncproviders.InAppAuthAPIManager
 import com.lagradost.cloudstream3.utils.AppUtils // Keep for tryParseJson
+import androidx.fragment.app.FragmentActivity // Added import
 
 // okhttp3.Interceptor and okhttp3.Response are no longer needed if not using OkHttp specific interceptors directly with Ktor
 // import okhttp3.Interceptor
@@ -113,6 +114,13 @@ class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi 
         setAuthKey(null)
         removeAccountKeys()
         currentSession = getAuthKey()
+    }
+
+    // OpenSubtitlesApi uses InAppAuthAPI for login (specifically, its `login` method) and
+    // does not use the OAuth2 `authenticate` flow, so this method is intentionally
+    // left empty to prevent the base class's NotImplementedError.
+    override fun authenticate(activity: FragmentActivity) {
+        //intentionally empty
     }
 
     private suspend fun initLogin(username: String, password: String): Boolean {
