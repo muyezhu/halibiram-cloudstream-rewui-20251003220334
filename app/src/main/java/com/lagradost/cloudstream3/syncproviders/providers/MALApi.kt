@@ -1,10 +1,11 @@
 package com.lagradost.cloudstream3.syncproviders.providers
 
+import android.content.Context // Added import
 import android.util.Base64
 import androidx.annotation.StringRes
 import androidx.fragment.app.FragmentActivity
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.lagradost.cloudstream3.AcraApplication // Added for explicit calls
+// import com.lagradost.cloudstream3.AcraApplication // Removed import
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ShowStatus
 import com.lagradost.cloudstream3.TvType
@@ -19,6 +20,8 @@ import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson // Keep for now if some non-network parsing happens
 import com.lagradost.cloudstream3.utils.DataStore.toKotlinObject // Keep for now
+import com.lagradost.cloudstream3.utils.DataStore.getKey // Added import
+import com.lagradost.cloudstream3.utils.DataStore.setKey // Added import
 // Ktor imports
 import io.ktor.client.*
 import io.ktor.client.call.*
@@ -73,7 +76,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     override fun loginInfo(): AuthAPI.LoginInfo? {
-        AcraApplication.getKey<MalUser>(accountId, MAL_USER_KEY)?.let { user -> // Explicit type already provided
+        this.context.getKey<MalUser>(accountId, MAL_USER_KEY)?.let { user -> // Explicit type already provided
             return AuthAPI.LoginInfo(
                 profilePicture = user.picture, // Assuming MalUser has 'picture'
                 name = user.name,
@@ -84,7 +87,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private fun getAuth(): String? {
-        return AcraApplication.getKey<String>( // Explicit type for getKey
+        return this.context.getKey<String>( // Explicit type for getKey
             accountId,
             MAL_TOKEN_KEY
         )
@@ -388,7 +391,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         val request =
             "$mainUrl/v1/oauth2/authorize?response_type=code&client_id=$key&code_challenge=$codeChallenge&state=RequestID$requestId"
 
-        val context = activity ?: AcraApplication.context?.get() // Use .get() for WeakReference
+        val context = activity ?: this.context // Use this.context
         context?.let {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(request))
             if (activity == null) { // If using application context, add NEW_TASK flag
@@ -405,9 +408,9 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         try {
             if (response != "") {
                 val token = parseJson<ResponseToken>(response)
-                AcraApplication.setKey(accountId, MAL_UNIXTIME_KEY, (token.expiresIn + unixTime))
-                AcraApplication.setKey(accountId, MAL_REFRESH_TOKEN_KEY, token.refreshToken)
-                AcraApplication.setKey(accountId, MAL_TOKEN_KEY, token.accessToken)
+                this.context.setKey(accountId, MAL_UNIXTIME_KEY, (token.expiresIn + unixTime))
+                this.context.setKey(accountId, MAL_REFRESH_TOKEN_KEY, token.refreshToken)
+                this.context.setKey(accountId, MAL_TOKEN_KEY, token.accessToken)
                 requireLibraryRefresh = true
             }
         } catch (e: Exception) {
@@ -417,7 +420,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
 
     private suspend fun refreshToken() {
         try {
-            val refreshToken = AcraApplication.getKey<String>(accountId, MAL_REFRESH_TOKEN_KEY) ?: return
+            val refreshToken = this.context.getKey<String>(accountId, MAL_REFRESH_TOKEN_KEY) ?: return
 
             val response = KtorClient.instance.submitForm(
                 url = "$mainUrl/v1/oauth2/token", // MAL OAuth is typically at myanimelist.net
@@ -535,14 +538,14 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     private fun getMalAnimeListCached(): Array<Data>? {
-        return AcraApplication.getKey<Array<Data>>(MAL_CACHED_LIST) // Explicit type, result is nullable
+        return this.context.getKey<Array<Data>>(MAL_CACHED_LIST) // Explicit type, result is nullable
     }
 
     private suspend fun getMalAnimeListSmart(): Array<Data>? {
         if (getAuth() == null) return null
         return if (requireLibraryRefresh) {
             val list = getMalAnimeList()
-            AcraApplication.setKey(MAL_CACHED_LIST, list)
+            this.context.setKey(MAL_CACHED_LIST, list)
             list
         } else {
             getMalAnimeListCached()
@@ -689,7 +692,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private suspend fun checkMalToken() {
-        if (unixTime > (AcraApplication.getKey<Long>( // Explicit type for getKey
+        if (unixTime > (this.context.getKey<Long>( // Explicit type for getKey
                 accountId,
                 MAL_UNIXTIME_KEY
             ) ?: 0L)
@@ -711,7 +714,7 @@ class MALApi(index: Int) : AccountManager(index), SyncAPI {
         }
         val user = response.body<MalUser>() // Ktor parses to MalUser
         if (setSettings) {
-            AcraApplication.setKey(accountId, MAL_USER_KEY, user)
+            this.context.setKey(accountId, MAL_USER_KEY, user)
             registerAccount()
         }
         return user
