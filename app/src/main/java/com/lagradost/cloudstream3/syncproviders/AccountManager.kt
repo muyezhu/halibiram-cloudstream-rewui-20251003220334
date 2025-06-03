@@ -30,11 +30,16 @@ abstract class AccountManager constructor(
             get() = AcraApplication.hiltSimklApi.also { api ->
                 LoadResponse.Companion.simklIdPrefix = api.idPrefix
             }
-        val openSubtitlesApi = OpenSubtitlesApi(0)
-        val addic7ed = Addic7ed()
-        val subDlApi = SubDlApi(0)
-        val localListApi = LocalList()
-        val subSourceApi = SubSourceApi()
+
+        // Updated to use Hilt-provided instances via AcraApplication
+        val openSubtitlesApi: OpenSubtitlesApi
+            get() = AcraApplication.hiltOpenSubtitlesApi
+        val addic7ed = Addic7ed() // Assuming Addic7ed is not Hilt managed / has no @Inject constructor
+        val subDlApi: SubDlApi
+            get() = AcraApplication.hiltSubDlApi
+        val localListApi: LocalList
+            get() = AcraApplication.hiltLocalListApi
+        val subSourceApi = SubSourceApi() // Assuming SubSourceApi is not Hilt managed
 
         // used to login via app intent
         val OAuth2Apis
@@ -45,7 +50,7 @@ abstract class AccountManager constructor(
         // this needs init with context and can be accessed in settings
         val accountManagers
             get() = listOf(
-                malApi, aniListApi, openSubtitlesApi, subDlApi, simklApi //nginxApi
+                malApi, aniListApi, openSubtitlesApi, subDlApi, simklApi
             )
 
         // used for active syncing
