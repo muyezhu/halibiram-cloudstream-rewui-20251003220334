@@ -326,12 +326,15 @@ fun OptimizedImage(
     imageUrl: String?,
     modifier: Modifier = Modifier
 ) {
+    var imageError by remember { mutableStateOf(false) }
+
     AsyncImage(
         model = imageUrl,
         contentDescription = "Loaded image",
+        onError = { imageError = true },
         modifier = modifier
             .size(100.dp)
-            .background(Color.Gray)
-            // TODO: Add error handling to only apply background on error
+            .then(if (imageError) Modifier.background(Color.Gray) else Modifier)
+            // TODO: Add error handling to only apply background on error - Done
     )
 }
