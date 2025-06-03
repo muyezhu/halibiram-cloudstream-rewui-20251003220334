@@ -63,6 +63,7 @@ data class PlayerControlsState(
     val resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT, // Added resizeMode
     val currentVolume: Float = 1.0f,
     val isMuted: Boolean = false,
+    val isInPictureInPictureMode: Boolean = false, // Added for PiP state
 )
 
 class PlayerViewModel(
@@ -526,6 +527,25 @@ class PlayerViewModel(
         releasePlayer() // Releases local ExoPlayer
         detachRemoteMediaClientListener() // Changed from unregisterRemoteMediaClientCallback
         castHelper.onCleared() // Added: Clean up CastHelper resources
+    }
+
+    fun setPictureInPictureMode(isPip: Boolean) {
+        _uiState.value = _uiState.value.copy(isInPictureInPictureMode = isPip)
+        if (isPip) {
+            // Typically, when entering PiP, controls should be hidden.
+            // And playback should continue.
+            _uiState.value = _uiState.value.copy(showControls = false)
+            // Ensure playback continues if it was playing
+            if(exoPlayer?.isPlaying == false && !_isCasting.value) { // only touch local player
+                exoPlayer?.play()
+            }
+            // PiP usually means user is multitasking, so don't auto-hide controls timer.
+            cancelControlsVisibilityTimer()
+        } else {
+            // When exiting PiP, restore controls visibility based on playback state
+            // For example, show them temporarily.
+            forceShowControls()
+        }
     }
 
     fun setVolume(volume: Float) {

@@ -91,7 +91,11 @@ import com.lagradost.cloudstream3.utils.ShareUtils
 
 // AppNavigation NavHost definition
 @Composable
-fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifier) {
+fun AppNavigation(
+    navController: NavHostController,
+    modifier: Modifier = Modifier,
+    onEnterPiPMode: () -> Unit // Added lambda for PiP
+) {
     AnimatedNavHost(
         navController = navController,
         startDestination = Screen.Home.route,
@@ -160,7 +164,8 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
             // Call the imported PlayerScreen
             com.lagradost.cloudstream3.ui.player.PlayerScreen(
                 playerViewModel = playerViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onEnterPiPMode = onEnterPiPMode // Pass lambda down
             )
         }
     }
