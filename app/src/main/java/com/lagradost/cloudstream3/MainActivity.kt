@@ -8,6 +8,7 @@ package com.lagradost.cloudstream3
 // import com.google.android.gms.cast.framework.CastSession //Covered by wildcard
 // import androidx.compose.runtime.CompositionLocalProvider // Covered by wildcard
 
+import com.lagradost.cloudstream3.events.GlobalAppEvents
 
 class MainActivity : androidx.activity.ComponentActivity() {
     // private lateinit var castContext: CastContext // Managed by com.lagradost.cloudstream3.utils.CastHelper
@@ -60,15 +61,15 @@ class MainActivity : androidx.activity.ComponentActivity() {
         // Placeholder events to resolve DataStoreHelper errors
         // TODO: Implement actual event logic (e.g., using SingleLiveEvent or SharedFlow)
         fun bookmarksUpdatedEvent(updated: Boolean) {
-            // Actual implementation needed
+            GlobalAppEvents.postBookmarksUpdated(updated)
         }
 
         fun reloadLibraryEvent(updated: Boolean) {
-            // Actual implementation needed
+            GlobalAppEvents.postLibraryReload(updated)
         }
 
         fun reloadHomeEvent(updated: Boolean) {
-            // Actual implementation needed
+            GlobalAppEvents.postHomeReload(updated)
         }
     }
 }
