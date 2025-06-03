@@ -43,29 +43,6 @@ const val AllLanguagesName = "universal"
 const val USER_AGENT =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36"
 
-// Definitions for Provider-Specific Settings
-enum class SettingType {
-    BOOLEAN, // true / false
-    STRING,  // Any text
-    INT,     // Integer number
-    FLOAT,   // Floating point number
-    LIST     // Single choice from a predefined list of options
-}
-
-data class SettingDefinition(
-    val key: String, // Unique key for storing/retrieving the setting value (e.g., "preferred_quality")
-    val name: String, // User-facing name of the setting (e.g., "Preferred Video Quality")
-    val description: String? = null, // Optional user-facing description
-    val type: SettingType,
-    val defaultValue: String, // Default value, always stored and represented as a String. Provider must handle conversion.
-                            // For BOOLEAN, "true" or "false". For INT/FLOAT, numeric string. For LIST, one of the option keys.
-    val options: List<Pair<String, String>>? = null, // For LIST type: list of (valueToSave, displayNameForOption) pairs.
-                                                    // Example: listOf("720" to "HD (720p)", "1080" to "Full HD (1080p)")
-    val validationRegex: String? = null // Optional regex for validating STRING, INT, or FLOAT inputs.
-                                       // For INT, could be "^-?\d+$". For FLOAT, "^-?\d*\.?\d+$".
-)
-// End of Definitions for Provider-Specific Settings
-
 class ErrorLoadingException(message: String? = null) : Exception(message)
 
 //val baseHeader = mapOf("User-Agent" to USER_AGENT)
@@ -577,23 +554,6 @@ abstract class MainAPI {
 
     /** List of [MainPageData] defining the structure of the provider's homepage. */
     open val mainPage = listOf(MainPageData("", "", false))
-
-    /**
-     * Returns a list of setting definitions for this provider.
-     * These settings can be configured by the user in the UI.
-     * The 'context' parameter is provided if Android-specific resources (like string resources)
-     * are needed for setting names/descriptions, though direct string literals are also common.
-     *
-     * @param context Optional platform-specific context (e.g., Android Context). Can be null.
-     *                Providers should ideally not rely heavily on this for KMP compatibility.
-     * @return A list of [SettingDefinition] objects, or null/empty list if no settings are available.
-     *         Return an empty list if settings are supported but none are currently defined.
-     *         Return null if settings are not supported at all by this provider.
-     */
-    @Prerelease // This is a new API feature for providers
-    open fun getSettings(context: Any? = null): List<SettingDefinition>? {
-        return null // Default implementation: no settings
-    }
 
     /**
      * Fetches data for the provider's main page (homepage).

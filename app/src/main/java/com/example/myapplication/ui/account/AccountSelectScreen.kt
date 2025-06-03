@@ -44,7 +44,7 @@ fun AccountSelectScreen(
                 AccountListItem(
                     accountItem = account,
                     onClick = {
-                        if (account.id == "3") { // Assuming "3" is the placeholder ID for "Add New Account"
+                        if (account.id == AccountConstants.ADD_NEW_ACCOUNT_ID) { // Assuming "3" is the placeholder ID for "Add New Account"
                             onAddNewAccount()
                         } else {
                             viewModel.selectAccount(account.id)

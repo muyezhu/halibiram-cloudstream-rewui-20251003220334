@@ -1,67 +1,114 @@
 package com.lagradost.cloudstream3.ui.home
 
+import android.app.Application
+import io.ktor.client.*
+import io.ktor.client.request.*
+import org.jsoup.Jsoup
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 // Placeholder data structures
+/**
+ * Represents a single content item on the home screen.
+ * @property id Unique identifier for the content item.
+ * @property title The title of the content item.
+ * @property posterUrl Optional URL for the content's poster image.
+ */
 data class ContentItem(
     val id: String,
     val title: String,
     val posterUrl: String? // Placeholder, ideally use a proper image loading library later
 )
 
+/**
+ * Represents a list of content items grouped under a title on the home screen.
+ * @property title The title of the list (e.g., "Trending Movies").
+ * @property items A list of [ContentItem]s in this section.
+ */
 data class HomePageList(
     val title: String,
     val items: List<ContentItem>
 )
 
+/**
+ * Represents the overall state of the home screen.
+ * @property isLoading True if data is currently being loaded, false otherwise.
+ * @property homeLists A list of [HomePageList]s to be displayed.
+ * @property error An optional error message if data loading failed.
+ */
 data class HomeState(
     val isLoading: Boolean = true,
     val homeLists: List<HomePageList> = emptyList(),
     val error: String? = null
 )
 
-// Sealed class for the external play action state
+/**
+ * Represents the state of an action to play content in an external application.
+ */
 sealed class PlayInExternalAppState {
+    /** Initial idle state. */
     object Idle : PlayInExternalAppState()
+    /** State indicating successful initiation of external playback. */
     object Success : PlayInExternalAppState()
+    /** State indicating an error occurred while trying to play in an external app.
+     * @property message The error message.
+     */
     data class Error(val message: String) : PlayInExternalAppState()
 }
 
-// Sealed class for the share content action state
+/**
+ * Represents the state of an action to share content.
+ */
 sealed class ShareContentState {
+    /** Initial idle state. */
     object Idle : ShareContentState()
+    /** State indicating an error occurred while trying to share content.
+     * @property message The error message.
+     */
     data class Error(val message: String) : ShareContentState()
     // No explicit Success state needed as the system UI handles it.
 }
 
-@HiltViewModel
-class HomeViewModel @Inject constructor(
-    @ApplicationContext private val context: Context
-) : ViewModel() {
+/**
+ * ViewModel responsible for managing the data and state for the Home screen.
+ * It fetches home screen content and handles user interactions like refreshing,
+ * playing content in external apps, copying links, and sharing content.
+ * @param application The application instance.
+ */
+class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(HomeState())
+    /**
+     * StateFlow emitting the current [HomeState], observed by the UI to update itself.
+     */
     val uiState: StateFlow<HomeState> = _uiState.asStateFlow()
 
     private val _playInExternalAppState = MutableStateFlow<PlayInExternalAppState>(PlayInExternalAppState.Idle)
+    /**
+     * StateFlow emitting the current [PlayInExternalAppState], observed by the UI to show feedback.
+     */
     val playInExternalAppState: StateFlow<PlayInExternalAppState> = _playInExternalAppState.asStateFlow()
 
     private val _copyLinkStatus = MutableStateFlow<Boolean>(false)
+    /**
+     * StateFlow emitting true if a link was successfully copied to the clipboard, false otherwise or when reset.
+     */
     val copyLinkStatus: StateFlow<Boolean> = _copyLinkStatus.asStateFlow()
 
     private val _shareContentState = MutableStateFlow<ShareContentState>(ShareContentState.Idle)
+    /**
+     * StateFlow emitting the current [ShareContentState], observed by the UI to show feedback on sharing attempts.
+     */
     val shareContentState: StateFlow<ShareContentState> = _shareContentState.asStateFlow()
 
     init {
@@ -92,15 +139,24 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Refreshes the home screen data by setting the UI state to loading and then
+     * triggering a reload of the home screen content.
+     */
     fun refresh() {
         _uiState.value = HomeState(isLoading = true)
         loadHomeScreenData()
     }
 
+    /**
+     * Attempts to play the given content URI string in an external video player application.
+     * Updates [playInExternalAppState] to reflect the outcome (Success or Error).
+     * @param contentUriString The URI string of the content to be played.
+     */
     fun playInExternalApp(contentUriString: String) {
         viewModelScope.launch {
             try {
-                // val context = getApplication<Application>().applicationContext // Removed
+                val context = getApplication<Application>().applicationContext
                 val contentUri = Uri.parse(contentUriString)
                 val intent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(contentUri, "video/*") // Adjust mime type if necessary
@@ -117,14 +173,23 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Resets the [playInExternalAppState] to [PlayInExternalAppState.Idle].
+     * Should be called by the UI after observing a Success or Error state to allow for new actions.
+     */
     fun resetPlayInExternalAppState() {
         _playInExternalAppState.value = PlayInExternalAppState.Idle
     }
 
+    /**
+     * Copies the given link to the system clipboard.
+     * Updates [copyLinkStatus] to true on success, false on failure.
+     * @param link The string link to be copied.
+     */
     fun copyLinkToClipboard(link: String) {
         viewModelScope.launch {
             try {
-                // val context = getApplication<Application>().applicationContext // Removed
+                val context = getApplication<Application>().applicationContext
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager // Safe cast
                 if (clipboard != null) {
                     val clip = ClipData.newPlainText("Copied Link", link)
@@ -145,14 +210,23 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Resets the [copyLinkStatus] to false.
+     * Should be called by the UI after observing the status to allow for new copy actions.
+     */
     fun resetCopyLinkStatus() {
         _copyLinkStatus.value = false
     }
 
+    /**
+     * Initiates a system share intent to share the provided link.
+     * Updates [shareContentState] to reflect errors if any occur.
+     * @param link The string link to be shared.
+     */
     fun shareContentLink(link: String) {
         viewModelScope.launch {
             try {
-                // val context = getApplication<Application>().applicationContext // Removed
+                val context = getApplication<Application>().applicationContext
                 val sendIntent: Intent = Intent().apply {
                     action = Intent.ACTION_SEND
                     putExtra(Intent.EXTRA_TEXT, link)
@@ -173,6 +247,10 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Resets the [shareContentState] to [ShareContentState.Idle].
+     * Should be called by the UI after observing an Error state to allow for new share actions.
+     */
     fun resetShareContentState() {
         _shareContentState.value = ShareContentState.Idle
     }

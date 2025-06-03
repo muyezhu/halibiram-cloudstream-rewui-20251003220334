@@ -868,9 +868,16 @@ Asegúrese de comprender las redes de torrents antes de continuar.</string>
     <string name="no_app_found_to_play_content">No app found to play this content</string>
     <string name="could_not_open_in_external_player">Could not open in external player: %s</string>
 
-    <string name="player_select_subtitle_dialog_title">Select Subtitle</string>
-    <string name="player_select_quality_dialog_title">Select Quality</string>
-    <string name="generic_error_message">An unexpected error occurred.</string>
-    <string name="details_no_info_available">No details available for this item.</string>
-    <string name="poster_for_details_item">Poster for %s</string>
+    <!-- Strings for AccountSelectEntryPointActivity -->
+    <string name="account_selected_toast">Selected account: %s (Placeholder)</string>
+    <string name="navigate_to_account_creation_toast">Navigate to account creation (Placeholder)</string>
+
+    <!-- String for MainActivity Toolbar -->
+    <string name="app_name_toolbar">Cloudstream</string>
+
+    <!-- Strings for ControllerScreen -->
+    <string name="controller_title_placeholder">Controller (Placeholder)</string>
+
+    <!-- Strings for AccountSelectViewModel -->
+    <string name="account_add_new">Add New Account</string>
 </resources>
