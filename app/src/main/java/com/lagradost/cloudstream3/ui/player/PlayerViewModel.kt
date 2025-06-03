@@ -13,11 +13,13 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters // Added for explicit builder usage
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.mediarouter.app.MediaRouteButton
 import com.google.android.gms.cast.MediaError
 import com.google.android.gms.cast.MediaSeekOptions
 import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.framework.* // Wildcard import for Google Cast
 import com.google.android.gms.cast.* // Wildcard import for Google Cast
+import com.lagradost.cloudstream3.utils.DataStoreHelper
 // import com.google.android.gms.cast.MediaMetadata // Covered by wildcard
 // import com.google.android.gms.cast.MediaInfo // Covered by wildcard
 // import com.google.android.gms.cast.MediaLoadRequestData // Covered by wildcard
@@ -76,7 +78,7 @@ class PlayerViewModel(
 
     // _isCasting will be updated by observeCastStatus
     private val _isCasting = MutableStateFlow(false)
-    val isCasting: StateFlow<Boolean> = _isCasting.asStateFlow()
+    // val isCasting: StateFlow<Boolean> = _isCasting.asStateFlow() // uiState.isCasting is the source of truth now
 
     private var exoPlayer: ExoPlayer? = null
     // Removed: castSession: CastSession?
@@ -189,10 +191,12 @@ class PlayerViewModel(
 
     init {
         observeCastStatus() // Added
-        initializePlayer()
-        // setupCastListener() // Removed
-        loadMedia() // loadMedia will now check isCasting
+        initializePlayer() // Initializes ExoPlayer and sets initial volume
+        loadMedia() // loadMedia will now check isCasting, and attempt to resume position
         startControlsVisibilityTimer()
+
+        // Load persisted resize mode
+        _uiState.value = _uiState.value.copy(resizeMode = DataStoreHelper.resizeMode)
     }
 
     private fun observeCastStatus() {
@@ -278,29 +282,65 @@ class PlayerViewModel(
             exoPlayer = ExoPlayer.Builder(getApplication<Application>().applicationContext).build()
             exoPlayer?.addListener(playerListener)
 
-            // Initialize volume based on persisted state
+            // Initialize volume based on persisted state (or default if not persisted)
+            // For now, using uiState's initial values as volume persistence is not yet added.
             val initialVolume = if (_uiState.value.isMuted) 0f else _uiState.value.currentVolume
             exoPlayer?.volume = initialVolume
             if (initialVolume > 0f) {
                 volumeBeforeMute = initialVolume
             } else {
-                // If initial state is muted or volume is 0, ensure volumeBeforeMute has a sensible default
-                // _uiState.value.currentVolume could be 0 from previous session.
-                // volumeBeforeMute default is 0.5f, which is fine.
-                // If _uiState.value.currentVolume is > 0 but isMuted is true, then initialVolume is 0.
-                // In this case, volumeBeforeMute should be _uiState.value.currentVolume.
-                if (_uiState.value.currentVolume > 0f) {
+                if (_uiState.value.currentVolume > 0f) { // If it was muted but had a volume
                     volumeBeforeMute = _uiState.value.currentVolume
                 }
+                // else volumeBeforeMute remains its default 0.5f
             }
         }
     }
 
-    fun getExoPlayerInstance(): ExoPlayer? = if (_isCasting.value) null else exoPlayer
+    fun getExoPlayerInstance(): ExoPlayer? = if (_uiState.value.isCasting) null else exoPlayer
+
+    // Make loadMedia public for retry mechanisms
+    fun loadMedia() {
+        // Placeholder for actual media loading logic (e.g., from contentId/episodeId)
+        // This should fetch media URL, title, subtitles etc.
+        // For now, it just simulates loading and sets up a dummy MediaItem for ExoPlayer
+        // and a dummy MediaInfo for Cast
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isBuffering = true, error = null)
+            delay(500) // Simulate loading delay
+
+            val mediaTitle = contentId ?: "Sample Video"
+            val mediaUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" // Placeholder URL
+
+            if (_uiState.value.isCasting) {
+                castHelper.loadRemoteMedia(mediaUrl, mediaTitle, null, null)
+                // RemoteMediaClient listener will update UI based on cast playback.
+            } else {
+                exoPlayer?.let { player ->
+                    val mediaItem = MediaItem.Builder()
+                        .setUri(mediaUrl)
+                        // .setSubtitleConfigurations(listOfSubtitles) // If you have subtitles
+                        .build()
+                    player.setMediaItem(mediaItem)
+                    player.prepare()
+                    // Attempt to resume position
+                    val resumePosition = DataStoreHelper.getViewPos(contentId.hashCode())?.position ?: 0L
+                    if (resumePosition > 0) {
+                        player.seekTo(resumePosition)
+                    }
+                    player.playWhenReady = true // Autoplay
+                }
+            }
+            _uiState.value = _uiState.value.copy(
+                title = mediaTitle,
+                // isBuffering will be set to false by player events
+            )
+        }
+    }
 
 
     fun togglePlayPause() {
-        if (_isCasting.value) {
+        if (_uiState.value.isCasting) { // Use uiState.isCasting
             castHelper.getCastSession()?.remoteMediaClient?.togglePlayback()
         } else {
             exoPlayer?.let { player ->
@@ -317,7 +357,7 @@ class PlayerViewModel(
 
     fun seekTo(positionMs: Long) {
         val safePosition = positionMs.coerceAtLeast(0L)
-        if (_isCasting.value) {
+        if (_uiState.value.isCasting) { // Use uiState.isCasting
             castHelper.getCastSession()?.remoteMediaClient?.seek(MediaSeekOptions.Builder().setPosition(safePosition).build())
         } else {
             exoPlayer?.seekTo(safePosition.coerceIn(0, exoPlayer?.duration ?: Long.MAX_VALUE))
@@ -331,7 +371,7 @@ class PlayerViewModel(
     }
 
     fun selectSubtitleTrack(trackId: String?) {
-        if (_isCasting.value) return // Subtitle selection on cast device is handled differently (e.g., via Cast SDK UI components or custom messages)
+        if (_uiState.value.isCasting) return // Use uiState.isCasting; Subtitle selection on cast device is handled differently
         val player = exoPlayer ?: return
 
         val textGroup = player.currentTracks.groups.find { it.type == C.TRACK_TYPE_TEXT }?.mediaTrackGroup
@@ -371,7 +411,7 @@ class PlayerViewModel(
     }
 
     fun selectVideoQuality(trackId: String?) {
-        if (_isCasting.value) return
+        if (_uiState.value.isCasting) return // Use uiState.isCasting
         val player = exoPlayer ?: return
 
         val videoGroup = player.currentTracks.groups.find { it.type == C.TRACK_TYPE_VIDEO }?.mediaTrackGroup
@@ -427,13 +467,13 @@ class PlayerViewModel(
     }
 
     private fun startPlaybackProgress() {
-        if (_isCasting.value) {
+        if (_uiState.value.isCasting) { // Use uiState.isCasting
             playbackProgressJob?.cancel()
             return
         }
         playbackProgressJob?.cancel()
         playbackProgressJob = viewModelScope.launch {
-            while (isActive && _uiState.value.isPlaying && !_isCasting.value) {
+            while (isActive && _uiState.value.isPlaying && !_uiState.value.isCasting) { // Use uiState.isCasting
                 delay(1000) // Update every second
                 val currentPosition = exoPlayer?.currentPosition ?: _uiState.value.currentPositionMs
                 _uiState.value = _uiState.value.copy(currentPositionMs = currentPosition)
@@ -446,7 +486,7 @@ class PlayerViewModel(
         hideControlsJob?.cancel()
         hideControlsJob = viewModelScope.launch {
             delay(5000) // Hide controls after 5 seconds of inactivity
-            if (_uiState.value.isPlaying || (_isCasting.value && _uiState.value.isPlaying)) { // Only hide if playing (local or cast)
+            if (_uiState.value.isPlaying || (_uiState.value.isCasting && _uiState.value.isPlaying)) { // Use uiState.isCasting; Only hide if playing (local or cast)
                 _uiState.value = _uiState.value.copy(showControls = false)
             }
         }
@@ -473,11 +513,20 @@ class PlayerViewModel(
         super.onCleared()
         playbackProgressJob?.cancel()
         hideControlsJob?.cancel()
+
+        // Save current playback position
+        exoPlayer?.let {
+            // Using contentId.hashCode() as a placeholder for Int ID.
+            // A more robust ID generation/mapping might be needed if contentId is not suitable.
+            val idToSave = contentId?.hashCode() ?: 0 // Example: handle null contentId
+            if (idToSave != 0) {
+                DataStoreHelper.setViewPos(idToSave, it.currentPosition, it.duration)
+            }
+        }
+
         releasePlayer() // Releases local ExoPlayer
         detachRemoteMediaClientListener() // Changed from unregisterRemoteMediaClientCallback
         castHelper.onCleared() // Added: Clean up CastHelper resources
-        // Removed: sessionManagerListener and direct castContext interaction
-        // remoteMediaClient and castSession are managed by CastHelper or not needed directly
     }
 
     fun setPictureInPictureMode(isPip: Boolean) {
@@ -500,42 +549,49 @@ class PlayerViewModel(
     }
 
     fun setVolume(volume: Float) {
-        if (_isCasting.value) {
+        if (_uiState.value.isCasting) { // Use uiState.isCasting
             // TODO: Implement volume control for cast device if possible through CastHelper
-            // For now, local ExoPlayer volume control is handled here.
-            // Cast volume is typically controlled by physical device buttons or Google Home app.
             return
         }
 
         val clampedVolume = volume.coerceIn(0.0f, 1.0f)
         exoPlayer?.volume = clampedVolume
-        // Listener onVolumeChanged will update the _uiState.
-        // If volume is set to > 0, it implies unmuting.
         if (clampedVolume > 0f) {
-            volumeBeforeMute = clampedVolume // Store this as the last known non-mute volume
+            volumeBeforeMute = clampedVolume
         }
     }
 
     fun toggleMute() {
-        if (_isCasting.value) {
+        if (_uiState.value.isCasting) { // Use uiState.isCasting
             // TODO: Implement mute toggle for cast device if possible
             return
         }
 
         val currentVolume = exoPlayer?.volume ?: _uiState.value.currentVolume
-        val isCurrentlyMuted = currentVolume == 0f // More reliable than _uiState.value.isMuted before listener update
+        val isCurrentlyMutedByVolume = currentVolume == 0f
 
-        if (isCurrentlyMuted) { // Unmute
-            // Restore to volumeBeforeMute, ensuring it's a non-zero value.
+        if (isCurrentlyMutedByVolume) { // Unmute
             val volumeToRestore = if (volumeBeforeMute > 0f) volumeBeforeMute else 0.5f
             exoPlayer?.volume = volumeToRestore
-            // volumeBeforeMute remains the same, as it's the volume we restored to.
         } else { // Mute
-            if (currentVolume > 0f) { // Store the current volume before muting
+            if (currentVolume > 0f) {
                 volumeBeforeMute = currentVolume
             }
             exoPlayer?.volume = 0f
         }
-        // Listener onVolumeChanged will update the _uiState.
+    }
+
+    fun setResizeMode(newMode: Int) {
+        _uiState.value = _uiState.value.copy(resizeMode = newMode)
+        DataStoreHelper.resizeMode = newMode // Persist the new resize mode
+        exoPlayer?.let {
+            // This might not directly apply resizeMode if PlayerView is not updated.
+            // The PlayerView in PlayerScreen.kt should use uiState.resizeMode in its update block.
+        }
+        startControlsVisibilityTimer() // User interaction
+    }
+
+    fun setUpCastButton(button: MediaRouteButton) {
+        castHelper.setUpMediaRouteButton(button)
     }
 }
