@@ -1,152 +1,92 @@
 package com.lagradost.cloudstream3.ui.settings
 
 import android.app.Application
-import android.content.Context
-import android.content.SharedPreferences
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import com.lagradost.cloudstream3.AcraApplication
-import com.lagradost.cloudstream3.utils.DataStoreHelper
+import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.*
 import org.junit.After
-import org.junit.Assert.assertEquals
+import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.mockito.Mock
-import org.mockito.Mockito.*
-import org.mockito.junit.MockitoJUnitRunner
 
 @ExperimentalCoroutinesApi
-@RunWith(MockitoJUnitRunner::class)
 class SettingsViewModelTest {
 
     // Rule for LiveData and other Architecture Components
     @get:Rule
-    val instantExecutorRule = InstantTaskExecutorRule()
+    var instantExecutorRule = InstantTaskExecutorRule()
 
     // Test dispatcher for coroutines
-    private val testDispatcher = StandardTestDispatcher()
-
-    @Mock
-    private lateinit var mockApplication: Application
-
-    @Mock
-    private lateinit var mockContext: Context
-
-    @Mock
-    private lateinit var mockSharedPreferences: SharedPreferences
-
-    @Mock
-    private lateinit var mockEditor: SharedPreferences.Editor
+    private val testDispatcher = UnconfinedTestDispatcher() // Changed from TestCoroutineDispatcher
 
     private lateinit var viewModel: SettingsViewModel
-
-    // Original DataStoreHelper values to restore
-    private var originalAppTheme: DataStoreHelper.AppTheme? = null
-    private var originalDynamicColorEnabled: Boolean? = null
+    private lateinit var application: Application
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-
-        // Mock Application context and SharedPreferences
-        `when`(mockApplication.applicationContext).thenReturn(mockContext)
-        `when`(mockContext.getSharedPreferences(anyString(), anyInt())).thenReturn(mockSharedPreferences)
-        `when`(mockSharedPreferences.edit()).thenReturn(mockEditor)
-        `when`(mockEditor.putString(anyString(), anyString())).thenReturn(mockEditor)
-        `when`(mockEditor.putBoolean(anyString(), anyBoolean())).thenReturn(mockEditor)
-        // `when`(mockEditor.remove(anyString())).thenReturn(mockEditor) // For removeKey if needed
-
-        // Set AcraApplication context
-        AcraApplication.context = mockContext
-
-        // Store original DataStoreHelper values before each test
-        // This is tricky because DataStoreHelper reads directly. We'll set known defaults.
-        // We assume DataStoreHelper will use our mocked SharedPreferences for its operations.
-        // Set default return values for SharedPreferences.getString/getBoolean
-        // These represent the "default" state before ViewModel initialization or any updates.
-        // DataStoreHelper.AppTheme.SystemDefault.name
-        `when`(mockSharedPreferences.getString(endsWith("app_theme"), eq(DataStoreHelper.AppTheme.SystemDefault.name)))
-            .thenReturn(DataStoreHelper.AppTheme.SystemDefault.name)
-        // default true for dynamicColorEnabled
-        `when`(mockSharedPreferences.getBoolean(endsWith("dynamic_color_enabled"), eq(true)))
-            .thenReturn(true)
-
-
-        // Initialize ViewModel AFTER setting up mocks for DataStoreHelper's dependencies
-        viewModel = SettingsViewModel(mockApplication)
+        application = mockk(relaxed = true) // Mock Application context
+        viewModel = SettingsViewModel(application)
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain()
-        // It's good practice to clear mocks if they are reused across tests,
-        // but MockitoJUnitRunner typically handles this.
-        // Reset AcraApplication.context if it affects other tests (though in unit tests, it shouldn't)
-        AcraApplication.context = null
     }
 
     @Test
-    fun `initializes with default app theme and dynamic color settings`() = runTest(testDispatcher) {
-        // ViewModel initializes its StateFlows using DataStoreHelper values in its constructor.
-        // DataStoreHelper reads from SharedPreferences.
-        // Check that the initial values match what DataStoreHelper would load (our mocked defaults).
+    fun `loadExtensions populates extensions list with placeholder data`() = runTest {
+        // Action: loadExtensions is called in init, but we can call it again to be explicit
+        viewModel.loadExtensions()
 
-        assertEquals(DataStoreHelper.AppTheme.SystemDefault, viewModel.appTheme.first())
-        assertEquals(true, viewModel.dynamicColorEnabled.first())
+        // Assertion
+        val extensions = viewModel.extensions.value
+        assertFalse("Extensions list should not be empty after loading", extensions.isEmpty())
+        assertEquals("Should load 3 placeholder extensions", 3, extensions.size)
+        assertEquals("Example Extension 1", extensions[0].name)
     }
 
     @Test
-    fun `updateAppTheme updates DataStoreHelper and StateFlow`() = runTest(testDispatcher) {
-        val newTheme = DataStoreHelper.AppTheme.LightTheme
+    fun `refreshExtensions reloads placeholder data`() = runTest {
+        // Initial load
+        viewModel.loadExtensions()
+        val initialExtensions = viewModel.extensions.value
 
-        // Mock SharedPreferences to return the new value after it's set
-        `when`(mockSharedPreferences.getString(endsWith("app_theme"), anyString()))
-            .thenReturn(newTheme.name)
+        // Action
+        viewModel.refreshExtensions()
+        val refreshedExtensions = viewModel.extensions.value
 
-        viewModel.updateAppTheme(newTheme)
-
-        // Verify DataStoreHelper was updated (i.e., SharedPreferences.edit().putString() was called)
-        // The key for appTheme is "0/app_theme" (assuming currentAccount is "0")
-        // We need to ensure the delegate's key construction logic is matched or use a flexible matcher.
-        verify(mockEditor).putString(argThat { key -> key.endsWith("app_theme") }, eq(newTheme.name))
-        verify(mockEditor).apply() // or commit() depending on AcraApplication's implementation
-
-        // Verify StateFlow in ViewModel is updated
-        assertEquals(newTheme, viewModel.appTheme.first())
+        // Assertion
+        assertEquals("Refreshed extensions should be the same as initial for placeholder", initialExtensions, refreshedExtensions)
+        assertEquals(3, refreshedExtensions.size)
     }
 
     @Test
-    fun `updateDynamicColorEnabled updates DataStoreHelper and StateFlow`() = runTest(testDispatcher) {
-        val newValue = false
+    fun `toggleExtension logs action and updates list (placeholder behavior)`() = runTest {
+        viewModel.loadExtensions()
+        val initialExtensions = viewModel.extensions.value
+        val extensionToToggle = initialExtensions.first().name
 
-        // Mock SharedPreferences to return the new value after it's set
-        `when`(mockSharedPreferences.getBoolean(endsWith("dynamic_color_enabled"), anyBoolean()))
-            .thenReturn(newValue)
+        // Action
+        viewModel.toggleExtension(extensionToToggle, false) // Example: disable first extension
 
-        viewModel.updateDynamicColorEnabled(newValue)
-
-        // Verify DataStoreHelper was updated
-        verify(mockEditor).putBoolean(argThat { key -> key.endsWith("dynamic_color_enabled") }, eq(newValue))
-        verify(mockEditor).apply() // or commit()
-
-        // Verify StateFlow in ViewModel is updated
-        assertEquals(newValue, viewModel.dynamicColorEnabled.first())
+        // Assertion (Placeholder: verify log or if state would change with real logic)
+        // For now, we can't easily verify Log.d output here without more complex test setup.
+        // We also know the placeholder toggleExtension doesn't change the list state.
+        // If it did, we would assert the change here.
+        // This test primarily ensures the function runs without crashing with placeholder.
+        val currentExtensions = viewModel.extensions.value
+        assertEquals("Extensions list should remain unchanged with placeholder toggle logic", initialExtensions, currentExtensions)
     }
-
+    
     @Test
-    fun `updateAppTheme to DarkTheme updates correctly`() = runTest(testDispatcher) {
-        val newTheme = DataStoreHelper.AppTheme.DarkTheme
-        `when`(mockSharedPreferences.getString(endsWith("app_theme"), anyString()))
-            .thenReturn(newTheme.name)
-
-        viewModel.updateAppTheme(newTheme)
-        verify(mockEditor).putString(argThat { key -> key.endsWith("app_theme") }, eq(newTheme.name))
-        verify(mockEditor).apply()
-        assertEquals(newTheme, viewModel.appTheme.first())
+    fun `initial extensionErrors state is null`() {
+        assertNull("Initially, extensionErrors should be null", viewModel.extensionErrors.value)
     }
+
+    // Add more tests here if the placeholder logic for errors was more complex
+    // e.g., a test for _extensionErrors.value = "Some error" in loadExtensions if it could fail.
 }

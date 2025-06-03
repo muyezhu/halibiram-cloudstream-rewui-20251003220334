@@ -1,10 +1,11 @@
-@file:OptIn(ExperimentalMaterial3Api::class) // Added OptIn for Material3 components
+@file:OptIn(ExperimentalMaterial3Api::class)
 package com.lagradost.cloudstream3.ui.settings
 
-import android.util.Log // Added import for Log
-import androidx.compose.material3.ExperimentalMaterial3Api // Explicit import
+import android.util.Log
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn // Ensure LazyColumn is imported
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -17,20 +18,20 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable // Specifically import Composable
-import androidx.compose.runtime.getValue // Specifically import getValue
-import androidx.compose.runtime.mutableStateOf // Specifically import mutableStateOf
-import androidx.compose.runtime.remember // Specifically import remember
-import androidx.compose.runtime.setValue // Specifically import setValue
-// import androidx.compose.runtime.collectAsState // Replaced by collectAsStateWithLifecycle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle // Added import
-import androidx.compose.ui.Alignment // Already imported by wildcard
-import androidx.compose.ui.Modifier // Already imported by wildcard
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp // Already imported by wildcard
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
-import com.lagradost.cloudstream3.utils.DataStoreHelper // Assuming AppTheme is here
+import com.lagradost.cloudstream3.utils.DataStoreHelper
+import com.lagradost.cloudstream3.ui.settings.extensions.ExtensionsScreen // Import ExtensionsScreen
 
 @Composable
 fun SettingsScreen(
@@ -54,7 +55,7 @@ fun SettingsScreen(
             )
         }
     ) { paddingValues ->
-        androidx.compose.foundation.lazy.LazyColumn(
+        LazyColumn( // Changed to LazyColumn
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
@@ -63,7 +64,7 @@ fun SettingsScreen(
                 SettingItem(
                     title = "Theme",
                     description = appTheme.name.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
-                        .replace(Regex("([a-z])([A-Z])"), "$1 $2"), // Add space before capital letters for readability
+                        .replace(Regex("([a-z])([A-Z])"), "$1 $2"),
                     onClick = { showThemeDialog = true }
                 )
             }
@@ -78,11 +79,11 @@ fun SettingsScreen(
             }
 
             item {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { // Adjusted padding for the section
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(
                         text = "Accounts",
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(bottom = 8.dp) // Add some space below the title
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
 
                     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
@@ -93,7 +94,7 @@ fun SettingsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { viewModel.selectAccount(id) }
-                                .padding(vertical = 8.dp), // Padding for each account item
+                                .padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
@@ -105,22 +106,29 @@ fun SettingsScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(8.dp)) // Add some spacing
+                    Spacer(Modifier.height(8.dp))
 
                     TextButton(
                         onClick = {
-                            // TODO: Implement navigation to a detailed account management screen or show detailed options.
                             Log.d("SettingsScreen", "Manage Accounts clicked - Not yet implemented")
                         },
-                        // modifier = Modifier.padding(start = 16.dp) // Align with other settings text - Adjusted to fill width for consistency
-                        modifier = Modifier.fillMaxWidth() // Make button width consistent
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Manage Accounts")
                     }
+                }
+            }
 
-                    // TODO: Implement navigation to a detailed account management screen where users can add/remove accounts,
-                    // re-authenticate, or manage specific sync provider settings. This screen would interact more deeply
-                    // with the methods available in AccountManager and its subclasses (e.g., login(), logOut()).
+            // Extensions Section
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(
+                        text = "Extensions",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    // Embed the ExtensionsScreen Composable
+                    ExtensionsScreen(viewModel = viewModel)
                 }
             }
 
