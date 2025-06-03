@@ -88,7 +88,7 @@ fun CloudstreamApp(castHelper: com.lagradost.cloudstream3.utils.CastHelper? = nu
         androidx.compose.material3.Scaffold(
             topBar = {
                 androidx.compose.material3.TopAppBar(
-                    title = { androidx.compose.material3.Text(stringResource(R.string.app_name_toolbar)) },
+                    title = { androidx.compose.material3.Text(stringResource(R.string.app_name_toolbar)) }, 
                     actions = {
                         androidx.compose.ui.viewinterop.AndroidView(factory = { ctx ->
                             androidx.mediarouter.app.MediaRouteButton(ctx).apply {

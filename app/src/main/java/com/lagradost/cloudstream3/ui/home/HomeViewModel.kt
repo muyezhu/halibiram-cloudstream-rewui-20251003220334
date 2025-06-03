@@ -49,8 +49,9 @@ data class HomePageList(
  */
 data class HomeState(
     val isLoading: Boolean = true,
-    val homeLists: List<HomePageList> = emptyList(),
-    val error: String? = null
+    val homeLists: MutableList<HomePageList> = mutableListOf(),
+    val error: String? = null,
+    val currentPage: Int = 1
 )
 
 /**
@@ -112,30 +113,35 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val shareContentState: StateFlow<ShareContentState> = _shareContentState.asStateFlow()
 
     init {
-        loadHomeScreenData()
+        loadHomeScreenData(1) // Load initial page
     }
 
-    private fun loadHomeScreenData() {
+    private fun loadHomeScreenData(page: Int) {
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true)
             // Simulate network delay
             kotlinx.coroutines.delay(1000)
 
-            // Placeholder data
-            val placeholderLists = listOf(
+            // Placeholder data - In a real scenario, page parameter would be used to fetch specific page data
+            val newItems = listOf(
                 HomePageList(
-                    "Trending Movies",
-                    (1..10).map { ContentItem("movie$it", "Movie Title $it", "https://example.com/poster.jpg") }
+                    "Page $page - Trending Movies",
+                    (1..5).map { ContentItem("movie_p${page}_$it", "Movie Title $it (Page $page)", "https://example.com/poster.jpg") }
                 ),
                 HomePageList(
-                    "Popular TV Shows",
-                    (1..10).map { ContentItem("tv$it", "TV Show Title $it", "https://example.com/poster.jpg") }
-                ),
-                HomePageList(
-                    "Continue Watching",
-                    (1..3).map { ContentItem("continue$it", "Continued Show $it", "https://example.com/poster.jpg") }
+                    "Page $page - Popular TV Shows",
+                    (1..5).map { ContentItem("tv_p${page}_$it", "TV Show Title $it (Page $page)", "https://example.com/poster.jpg") }
                 )
             )
-            _uiState.value = HomeState(isLoading = false, homeLists = placeholderLists)
+
+            val currentLists = _uiState.value.homeLists
+            currentLists.addAll(newItems)
+
+            _uiState.value = _uiState.value.copy(
+                isLoading = false,
+                homeLists = currentLists,
+                currentPage = page
+            )
         }
     }
 
@@ -144,8 +150,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      * triggering a reload of the home screen content.
      */
     fun refresh() {
-        _uiState.value = HomeState(isLoading = true)
-        loadHomeScreenData()
+        _uiState.value = HomeState(isLoading = true, currentPage = 1) // Reset to page 1 on refresh
+        loadHomeScreenData(1)
+    }
+
+    fun loadMoreItems() {
+        val nextPage = _uiState.value.currentPage + 1
+        // Optional: Add a check to prevent loading if already loading or max page reached
+        // if (_uiState.value.isLoading) return
+        loadHomeScreenData(nextPage)
     }
 
     /**
