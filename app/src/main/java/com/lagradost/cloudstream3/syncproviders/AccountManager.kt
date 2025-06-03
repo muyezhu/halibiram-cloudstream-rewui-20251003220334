@@ -12,7 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
-abstract class AccountManager @Inject constructor(
+abstract class AccountManager constructor(
     protected val dataStoreHelper: DataStoreHelper,
     @ApplicationContext protected val context: Context,
     private val defIndex: Int

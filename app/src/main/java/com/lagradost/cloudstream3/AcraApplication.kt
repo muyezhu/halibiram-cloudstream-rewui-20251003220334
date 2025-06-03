@@ -38,27 +38,9 @@ import java.util.Locale
 import kotlin.system.exitProcess
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
-    override fun uncaughtException(thread: Thread, error: Throwable) {
-        error?.let { ACRA.errorReporter.handleException(it) }
-        try {
-            PrintStream(errorFile).use { ps ->
-                ps.println("Currently loading extension: ${PluginManager.currentlyLoading ?: "none"}")
-                ps.println("Fatal exception on thread ${thread.name} (${thread.id})")
-                error.printStackTrace(ps)
-            }
-        } catch (ignored: FileNotFoundException) {
-        }
-        try {
-            onError.invoke()
-        } catch (ignored: Exception) {
-        }
-        exitProcess(1)
-    }
-
-}
 
 @HiltAndroidApp // This annotation was already here, ensuring it stays.
-class AcraApplication : Application(), SingletonImageLoader.Factory {
+class AcraApplication : android.app.Application(), SingletonImageLoader.Factory {
 
     @Inject lateinit var malApi: MALApi
     @Inject lateinit var aniListApi: AniListApi

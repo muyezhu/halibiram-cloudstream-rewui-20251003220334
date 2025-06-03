@@ -140,7 +140,7 @@ object SingleSelectionHelper {
                 // Fallback or error needed if no view to anchor to.
                 // Or, if the activity hosts a full-screen compose view, anchor might not be needed.
                 // For simplicity, let's assume it might show as a centered dialog if no anchor.
-                 selectionDialogData.value = SelectionDialogData(
+                selectionDialogData.value = SelectionDialogData(
                     title = "Select Option", // Generic title
                     items = options,
                     initialSelection = emptyList(),
@@ -421,3 +421,5 @@ object SingleSelectionHelper {
 //         }
 //     }
 // }
+
+}
