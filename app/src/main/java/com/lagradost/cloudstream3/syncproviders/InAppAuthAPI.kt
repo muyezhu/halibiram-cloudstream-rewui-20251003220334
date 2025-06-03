@@ -1,5 +1,6 @@
 package com.lagradost.cloudstream3.syncproviders
 
+import android.content.Intent // Ensure this import is present
 import androidx.annotation.WorkerThread
 
 interface InAppAuthAPI : AuthAPI {
@@ -111,4 +112,7 @@ abstract class InAppAuthAPIManager(defIndex: Int) : AccountManager(defIndex), In
             AuthAPI.LoginInfo(accountIndex = accountIndex, name = it)
         }
     }
+
+    // Add the new function here
+    open fun handleRedirect(intent: Intent?): Boolean = throw NotImplementedError()
 }
