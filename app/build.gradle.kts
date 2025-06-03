@@ -5,6 +5,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
+    id("kotlin-kapt")
+    id("dagger.hilt.android.plugin")
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
@@ -159,6 +161,11 @@ android {
 }
 
 dependencies {
+    implementation("com.google.dagger:hilt-android:2.48")
+    kapt("com.google.dagger:hilt-compiler:2.48")
+    implementation("javax.inject:javax.inject:1")
+    implementation("androidx.hilt:hilt-work:1.1.0")
+    kapt("androidx.hilt:hilt-compiler:1.1.0")
     implementation(platform(libs.androidx.compose.bom))
     // Compose
     implementation(libs.androidx.compose.ui)
@@ -357,4 +364,8 @@ dokka {
             }
         }
     }
+}
+
+kapt {
+    correctErrorTypes = true
 }

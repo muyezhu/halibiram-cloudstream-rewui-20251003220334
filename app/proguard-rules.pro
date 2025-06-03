@@ -19,3 +19,12 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Hilt
+-keep class dagger.hilt.** { *; }
+-keep class * extends dagger.hilt.android.HiltAndroidApp
+-keep @dagger.hilt.android.lifecycle.HiltViewModel class * { *; }
+-dontwarn dagger.hilt.**
+
+# Custom application classes
+-keep class com.lagradost.cloudstream3.core.** { *; }
+-keep class com.lagradost.cloudstream3.di.** { *; }
