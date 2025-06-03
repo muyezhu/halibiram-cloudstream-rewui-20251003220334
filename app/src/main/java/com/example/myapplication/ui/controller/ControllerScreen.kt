@@ -38,7 +38,10 @@ fun ControllerScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("This is a placeholder for the Controller Screen.", style = MaterialTheme.typography.bodyLarge)
-            // Original kotlin.TODO: Implement actual UI if the controller's purpose is defined
+            // TODO: The purpose of this controller and its associated screen is currently undefined.
+            // Clarification is needed before any UI can be implemented.
+            // If this feature is not planned or deemed unnecessary, consider removing
+            // ControllerViewModel.kt, ControllerScreen.kt, and ControllerEntryPointActivity.kt.
             Log.i("ControllerScreen", "Displaying placeholder UI. Actual implementation pending controller's purpose definition.")
         }
     }
