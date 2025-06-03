@@ -20,7 +20,7 @@ kotlinxSerializationJson = "1.6.0"
 # Jsoup Version
 jsoup = "1.17.2"
 
-hilt = "2.51.1"
+hilt = "2.52"
 
 # Google Cast SDK Version
 castFramework = "21.4.0"
