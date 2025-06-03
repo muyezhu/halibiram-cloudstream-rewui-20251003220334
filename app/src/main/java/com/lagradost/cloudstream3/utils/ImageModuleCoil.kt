@@ -1,7 +1,5 @@
 package com.lagradost.cloudstream3.utils
 
-package com.lagradost.cloudstream3.utils
-
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
@@ -85,8 +83,8 @@ object ImageLoader {
     ) {
         // clear image to avoid loading & flickering issue at fast scrolling (e.g, an image recycler)
         // this.load(null) // Clearing explicitly might not be needed or could be done differently.
-                        // Coil handles placeholder/error drawables. Let's test without it first.
-                        // If flickering is an issue, it can be restored or managed via placeholder.
+        // Coil handles placeholder/error drawables. Let's test without it first.
+        // If flickering is an issue, it can be restored or managed via placeholder.
 
         val imageLoader = AcraApplication.imageLoader ?: run {
             Log.e(TAG, "ImageLoader not initialized in AcraApplication. Cannot load image.")

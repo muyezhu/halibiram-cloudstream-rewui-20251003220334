@@ -567,7 +567,7 @@ abstract class MainAPI {
         page: Int,
         request: MainPageRequest,
     ): HomePageResponse? {
-        logError("$name provider has not implemented getMainPage. Returning null.")
+        logError(ErrorLoadingException("$name provider has not implemented getMainPage. Returning null."))
         return null
     }
 
@@ -579,7 +579,7 @@ abstract class MainAPI {
      */
     // @WorkerThread
     open suspend fun search(query: String): List<SearchResponse>? {
-        logError("$name provider has not implemented search. Returning empty list.")
+        logError(ErrorLoadingException("$name provider has not implemented search. Returning empty list."))
         return emptyList()
     }
 
@@ -591,7 +591,7 @@ abstract class MainAPI {
      */
     // @WorkerThread
     open suspend fun quickSearch(query: String): List<SearchResponse>? {
-        logError("$name provider has not implemented quickSearch. Returning empty list.")
+        logError(ErrorLoadingException("$name provider has not implemented quickSearch. Returning empty list."))
         return emptyList()
     }
 
@@ -603,7 +603,7 @@ abstract class MainAPI {
      */
     // @WorkerThread
     open suspend fun load(url: String): LoadResponse? {
-        logError("$name provider has not implemented load. Returning null.")
+        logError(ErrorLoadingException("$name provider has not implemented load. Returning null."))
         return null
     }
 
@@ -635,7 +635,7 @@ abstract class MainAPI {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        logError("$name provider has not implemented loadLinks. Returning false.")
+        logError(ErrorLoadingException("$name provider has not implemented loadLinks. Returning false."))
         return false
     }
 

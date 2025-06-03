@@ -1,10 +1,11 @@
 [versions]
 # Core Build and Language Versions
 kotlin = "2.0.0"
-androidGradlePlugin = "8.10.1"
+androidGradlePlugin = "8.9.2"
 composeBom = "2024.05.00"
 # SDK Versions
 compileSdk = "35"
+ksp = "2.0.0-1.0.21"
 minSdk = "26" # Updated from 21 as per plan for app/library consistency
 targetSdk = "35"
 jvmTarget = "17" # Updated from 1.8
@@ -19,7 +20,7 @@ kotlinxSerializationJson = "1.6.0"
 # Jsoup Version
 jsoup = "1.17.2"
 
-hilt = "2.48"
+hilt = "2.51.1"
 
 # Google Cast SDK Version
 castFramework = "21.4.0"
@@ -206,6 +207,7 @@ android-library = { id = "com.android.library", version.ref = "androidGradlePlug
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 org-jetbrains-kotlin-plugin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokkaGradlePlugin" }
 buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfigGradlePlugin" }
 

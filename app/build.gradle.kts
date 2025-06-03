@@ -10,7 +10,7 @@ plugins {
     alias(libs.plugins.dokka)
     alias(libs.plugins.org.jetbrains.kotlin.plugin.compose)
     alias(libs.plugins.hilt)
-    kotlin("kapt")
+    alias(libs.plugins.ksp)
 
     id("com.google.gms.google-services")
 }
@@ -173,7 +173,7 @@ dependencies {
 
     // Hilt
     implementation(libs.hilt.android)
-    kapt(libs.hilt.compiler)
+    ksp(libs.hilt.compiler)
 
     // Material Components (for older XML themes/styles if still used or by transitive dependencies)
     implementation(libs.material)

@@ -208,7 +208,8 @@ fun <T> throwAbleToResource(
         }
 
         is NotImplementedError -> {
-            Log.e("NotImplementedError", "NotImplementedError occurred", throwable)
+            Log.e("NotImplementedError", "NotImplementedError occurred")
+            logError(throwable)
             Resource.Failure(false, null, null, "Sorry, this feature isn't available yet. Please report this to the developers if you believe it should be.")
         }
 
@@ -243,3 +244,4 @@ suspend fun <T> safeApiCall(
         }
     }
 }
+
