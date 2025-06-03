@@ -20,6 +20,7 @@ import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.framework.* // Wildcard import for Google Cast
 import com.google.android.gms.cast.* // Wildcard import for Google Cast
 import com.lagradost.cloudstream3.utils.DataStoreHelper
+import androidx.core.net.toUri
 // import com.google.android.gms.cast.MediaMetadata // Covered by wildcard
 // import com.google.android.gms.cast.MediaInfo // Covered by wildcard
 // import com.google.android.gms.cast.MediaLoadRequestData // Covered by wildcard
@@ -92,6 +93,8 @@ class PlayerViewModel @Inject constructor(
 
     private val contentId: String? = savedStateHandle.get<String>("contentId")
     private val episodeId: String? = savedStateHandle.get<String>("episodeId") // Optional
+    private val localFileUri: String? = savedStateHandle.get<String>("localFileUri")
+    private val titleArg: String? = savedStateHandle.get<String>("title")
 
     private var playbackProgressJob: Job? = null
     private var hideControlsJob: Job? = null
@@ -305,40 +308,64 @@ class PlayerViewModel @Inject constructor(
 
     // Make loadMedia public for retry mechanisms
     fun loadMedia() {
-        // Placeholder for actual media loading logic (e.g., from contentId/episodeId)
-        // This should fetch media URL, title, subtitles etc.
-        // For now, it just simulates loading and sets up a dummy MediaItem for ExoPlayer
-        // and a dummy MediaInfo for Cast
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isBuffering = true, error = null)
-            delay(500) // Simulate loading delay
+            _uiState.update { it.copy(isLoading = true, isBuffering = true, error = null, title = titleArg ?: it.title) }
+            try {
+                if (!localFileUri.isNullOrBlank()) {
+                    val mediaUri = localFileUri.toUri()
+                    val displayName = titleArg ?: mediaUri.lastPathSegment ?: "Local Media"
+                    _uiState.update { it.copy(title = displayName) }
 
-            val mediaTitle = contentId ?: "Sample Video"
-            val mediaUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" // Placeholder URL
-
-            if (_uiState.value.isCasting) {
-                castHelper.loadRemoteMedia(mediaUrl, mediaTitle, null, null)
-                // RemoteMediaClient listener will update UI based on cast playback.
-            } else {
-                exoPlayer?.let { player ->
-                    val mediaItem = MediaItem.Builder()
-                        .setUri(mediaUrl)
-                        // .setSubtitleConfigurations(listOfSubtitles) // If you have subtitles
-                        .build()
-                    player.setMediaItem(mediaItem)
-                    player.prepare()
-                    // Attempt to resume position
-                    val resumePosition = DataStoreHelper.getViewPos(contentId.hashCode())?.position ?: 0L
-                    if (resumePosition > 0) {
-                        player.seekTo(resumePosition)
+                    if (_uiState.value.isCasting) {
+                        // TODO: Potentially adapt castHelper.loadRemoteMedia for local files if possible/secure
+                        // For now, local file playback is not supported on cast devices through this path.
+                        // Or, if localFileUri is a publicly accessible URI, it might work.
+                        // This example assumes localFileUri is a content:// or file:// URI.
+                        _uiState.update { it.copy(isLoading = false, isBuffering = false, error = "Local file playback on Cast is not supported via this URI.") }
+                    } else {
+                        exoPlayer?.let { player ->
+                            val mediaItem = MediaItem.fromUri(mediaUri)
+                            player.setMediaItem(mediaItem)
+                            player.prepare()
+                            // player.playWhenReady = true // Autoplay if desired
+                            _uiState.update { it.copy(isLoading = false, isBuffering = false, durationMs = player.duration ?: 0L) }
+                        } ?: _uiState.update { it.copy(isLoading = false, isBuffering = false, error = "Player not initialized") }
                     }
-                    player.playWhenReady = true // Autoplay
+                } else if (contentId != null) {
+                    // Existing online media loading logic
+                    // For now, using placeholder logic as in the original file
+                    _uiState.update { it.copy(isBuffering = true, error = null) }
+                    delay(500) // Simulate loading delay
+
+                    val mediaTitle = titleArg ?: contentId // Use titleArg or fallback to contentId
+                    val mediaUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" // Placeholder URL
+
+                    if (_uiState.value.isCasting) {
+                        castHelper.loadRemoteMedia(mediaUrl, mediaTitle, null, null)
+                        // RemoteMediaClient listener will update UI based on cast playback.
+                    } else {
+                        exoPlayer?.let { player ->
+                            val mediaItem = MediaItem.Builder()
+                                .setUri(mediaUrl)
+                                .build()
+                            player.setMediaItem(mediaItem)
+                            player.prepare()
+                            val resumePosition = DataStoreHelper.getViewPos(contentId.hashCode())?.position ?: 0L
+                            if (resumePosition > 0) {
+                                player.seekTo(resumePosition)
+                            }
+                            // player.playWhenReady = true // Autoplay
+                        }
+                    }
+                    _uiState.update { it.copy(title = mediaTitle, isLoading = false, isBuffering = false) }
+                    // isBuffering will be set to false by player events if successful
+                } else {
+                    _uiState.update { it.copy(isLoading = false, isBuffering = false, error = "No content to load.") }
                 }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, isBuffering = false, error = e.message ?: "Failed to load media") }
+                android.util.Log.e("PlayerViewModel", "Error loading media", e)
             }
-            _uiState.value = _uiState.value.copy(
-                title = mediaTitle,
-                // isBuffering will be set to false by player events
-            )
         }
     }
 

@@ -868,27 +868,15 @@ Asegúrese de comprender las redes de torrents antes de continuar.</string>
     <string name="no_app_found_to_play_content">No app found to play this content</string>
     <string name="could_not_open_in_external_player">Could not open in external player: %s</string>
 
-    <!-- Strings for AccountSelectEntryPointActivity -->
-    <string name="account_selected_toast">Selected account: %s (Placeholder)</string>
-    <string name="navigate_to_account_creation_toast">Navigate to account creation (Placeholder)</string>
-
-    <!-- String for MainActivity Toolbar -->
-    <string name="app_name_toolbar">Cloudstream</string>
-
-    <!-- Strings for ControllerScreen -->
-    <string name="controller_title_placeholder">Controller (Placeholder)</string>
-
-    <!-- Strings for AccountSelectViewModel -->
-    <string name="account_add_new">Add New Account</string>
-    <string name="detail_error">Error: %s</string>
-    <string name="detail_no_details_available">No details available.</string>
-    <string name="episode_format_text">Episode %s</string>
-    <string name="home_no_content_available">No content available at the moment.</string>
-    <string name="updater_update_available">Update Available</string>
-    <string name="updater_version">Version: %s</string>
-    <string name="updater_version_na">N/A</string>
-    <string name="updater_no_changelog">No changelog available.</string>
-    <string name="updater_download_button">Download</string>
-    <string name="updater_skip_button">Skip</string>
-    <string name="updater_later_button">Later</string>
+    <string name="player_select_subtitle_dialog_title">Select Subtitle</string>
+    <string name="player_select_quality_dialog_title">Select Quality</string>
+    <string name="generic_error_message">An unexpected error occurred.</string>
+    <string name="details_no_info_available">No details available for this item.</string>
+    <string name="poster_for_details_item">Poster for %s</string>
+    <string name="offline_message_banner">You are currently offline</string>
+    <string name="title_downloads">Downloads</string>
+    <string name="no_downloads_message">You haven\'t downloaded anything yet.</string>
+    <string name="download_item_size_mb">Size: %1$dMB</string>
+    <string name="home_empty_offline_message">You are offline. Check your connection or browse your downloads.</string>
+    <string name="home_empty_online_message">No content available at the moment.</string>
 </resources>
