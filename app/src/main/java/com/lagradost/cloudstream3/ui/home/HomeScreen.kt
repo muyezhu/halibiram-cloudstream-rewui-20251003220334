@@ -15,8 +15,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MovieFilter // For EmptyStateView
 import androidx.compose.material3.*
@@ -61,23 +63,25 @@ fun HomeScreen(
     onContentClick: (ContentItem) -> Unit
 ) {
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
 
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(stringResource(id = R.string.app_name_short)) }) // Used app_name_short as "Cloudstream" might be too long or not a resource
         }
     ) { paddingValues ->
-        if (homeState.isLoading) {
+        // Show loading indicator for initial load or page load, but not full screen if items exist
+        if (homeState.isLoading && homeState.homeLists.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-        } else if (homeState.error != null) {
+        } else if (homeState.error != null && homeState.homeLists.isEmpty()) { // Show error only if no items are displayed
             ErrorStateView( // From com.lagradost.cloudstream3.ui
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 errorMessage = homeState.error!!,
-                onRetry = homeViewModel::loadHomeScreen
+                onRetry = homeViewModel::refresh // Changed to refresh to reset state correctly
             )
-        } else if (homeState.homeLists.isEmpty()) {
+        } else if (homeState.homeLists.isEmpty()) { // This will be shown if not loading, no error, but list is empty
             EmptyStateView( // From com.lagradost.cloudstream3.ui
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 message = "No content available at the moment.", // TODO: stringResource
@@ -85,6 +89,7 @@ fun HomeScreen(
             )
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
@@ -98,6 +103,34 @@ fun HomeScreen(
                         )
                     )
                 }
+
+                // Loading indicator at the bottom of the list when loading more items
+                if (homeState.isLoading && homeState.homeLists.isNotEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                }
+            }
+
+            // Side effect to load more items
+            LaunchedEffect(listState, homeState.isLoading) {
+                snapshotFlow { listState.layoutInfo }
+                    .collect { layoutInfo ->
+                        val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index
+                        if (lastVisibleItemIndex != null &&
+                            lastVisibleItemIndex >= layoutInfo.totalItemsCount - 1 - 3 /* Buffer to load earlier */ &&
+                            !homeState.isLoading
+                        ) {
+                            homeViewModel.loadMoreItems()
+                        }
+                    }
             }
         }
     }
@@ -146,7 +179,7 @@ fun ContentCard(
     )
 
     Card(
-        onClick = onClick,
+        onClick = onClick, // onClick is stable if onContentClick and item are stable or remembered
         modifier = modifier
             .width(150.dp)
             .graphicsLayer {
@@ -164,13 +197,18 @@ fun ContentCard(
             }
     ) {
         Column {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
+            // Remember the ImageRequest to avoid re-creating it on every recomposition
+            // unless item.posterUrl or LocalContext changes.
+            val imageRequest = remember(item.posterUrl, LocalContext.current) {
+                ImageRequest.Builder(LocalContext.current)
                     .data(item.posterUrl)
                     .crossfade(true)
                     .error(R.drawable.default_cover) // Ensure this drawable exists
                     .placeholder(R.drawable.default_cover) // Ensure this drawable exists
-                    .build(),
+                    .build()
+            }
+            AsyncImage(
+                model = imageRequest,
                 contentDescription = item.title,
                 modifier = Modifier
                     .height(200.dp)
