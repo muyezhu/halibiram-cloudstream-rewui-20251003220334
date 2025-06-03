@@ -144,6 +144,16 @@ object DataStoreHelper {
     var appTheme: AppTheme by UserPreferenceDelegate("app_theme", AppTheme.SystemDefault)
     var dynamicColorEnabled: Boolean by UserPreferenceDelegate("dynamic_color_enabled", true)
 
+    enum class ProviderTheme {
+        Default,
+        Blue,
+        Red,
+        Green
+        // Add more themes here if needed
+    }
+
+    var providerTheme: ProviderTheme by UserPreferenceDelegate("provider_theme", ProviderTheme.Default)
+
     data class Account(
         @JsonProperty("keyIndex")
         val keyIndex: Int,
