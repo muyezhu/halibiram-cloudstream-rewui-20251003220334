@@ -4,10 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow // Added for recommendations
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack // Added for back button
 import androidx.compose.material.icons.filled.Favorite
@@ -15,11 +13,15 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 // import androidx.compose.runtime.collectAsState // Replaced by collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember // Added for FocusRequester
+import androidx.compose.ui.focus.FocusRequester // Added
+import androidx.compose.ui.focus.focusRequester // Added
+import androidx.compose.ui.focus.focusOrder // Added
+import androidx.compose.ui.hapticfeedback.HapticFeedback // Added
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType // Added
+import androidx.compose.ui.platform.LocalHapticFeedback // Added
 import androidx.lifecycle.compose.collectAsStateWithLifecycle // Added import
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,9 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext // Added for ImageRequest
 import androidx.compose.ui.res.stringResource
-import androidx.compose.material.icons.filled.Info // For EmptyStateView icon
-import com.lagradost.cloudstream3.ui.ErrorStateView
-import com.lagradost.cloudstream3.ui.EmptyStateView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -52,30 +51,37 @@ fun DetailsScreen(
     viewModel: DetailsViewModel,
     onNavigateBack: () -> Unit,
     onPlayEpisode: (contentId: String, episodeId: String) -> Unit,
-    onPlayMovie: (contentId: String) -> Unit,
-    onRecommendationClick: (com.lagradost.cloudstream3.ui.home.ContentItem) -> Unit // Added
+    onPlayMovie: (contentId: String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val watchlistMessage by viewModel.watchlistMessage.collectAsStateWithLifecycle() // Collect message
+    val haptic = LocalHapticFeedback.current // Instance for DetailsScreen level
 
-    val snackbarHostState = remember { SnackbarHostState() }
-    val episodesListState = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() }
-    val recommendationsListState = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() }
+    val (
+        backButton, playButton, watchlistButton, seasonTabsRef, episodesListRef, recommendationsListRef
+    ) = remember { FocusRequester.createRefs() }
 
-    LaunchedEffect(watchlistMessage) {
-        watchlistMessage?.let {
-            snackbarHostState.showSnackbar(message = it)
-            viewModel.clearWatchlistMessage() // Reset the message state
-        }
+    // Initial focus on the back button
+    LaunchedEffect(Unit) {
+        backButton.requestFocus()
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) }, // Add SnackbarHost
         topBar = {
             TopAppBar(
                 title = { Text(uiState.details?.item?.name ?: "Details") },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNavigateBack()
+                        },
+                        modifier = Modifier
+                            .focusRequester(backButton)
+                            .focusOrder(backButton) {
+                                // Define next focus target if needed, e.g., playButton
+                                next = playButton // Example, depends on layout
+                            }
+                    ) {
                         Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
@@ -90,10 +96,10 @@ fun DetailsScreen(
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
                 uiState.error != null -> {
-                    ErrorStateView(
-                        modifier = Modifier.align(Alignment.Center).fillMaxSize(),
-                        errorMessage = uiState.error ?: stringResource(R.string.generic_error_message),
-                        onRetry = { viewModel.refresh() }
+                    Text( // TODO: Replace with ErrorStateView from AppNavigation?
+                        text = "Error: ${uiState.error}",
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.align(Alignment.Center).padding(16.dp)
                     )
                 }
                 uiState.details != null -> {
@@ -141,31 +147,50 @@ fun DetailsScreen(
 
                         // Action Buttons
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), // Changed arrangement
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp), // Added padding for visual separation
+                            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Button(
                                 onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     if (details.seasons.isNullOrEmpty()) { // Is a movie
                                         onPlayMovie(details.item.id)
                                     } else { // Is a TV Show
                                         val firstEpisodeId = details.seasons.firstOrNull()?.episodes?.firstOrNull()?.id
                                         if (firstEpisodeId != null) {
                                             onPlayEpisode(details.item.id, firstEpisodeId)
-                                        } else {
-                                            // Optionally: Show a toast or log if no episodes found
                                         }
                                     }
                                 },
-                                enabled = details.seasons.isNullOrEmpty() || details.seasons?.firstOrNull()?.episodes?.isNotEmpty() == true
+                                enabled = details.seasons.isNullOrEmpty() || details.seasons?.firstOrNull()?.episodes?.isNotEmpty() == true,
+                                modifier = Modifier
+                                    .focusRequester(playButton)
+                                    .focusOrder(playButton) {
+                                        previous = backButton // Or left = backButton if more appropriate
+                                        right = watchlistButton // Next item in the row
+                                        down = seasonTabsRef // Navigate down to season tabs
+                                    }
                             ) {
                                 Icon(Icons.Filled.PlayArrow, contentDescription = "Play")
                                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                                 Text(text = if (details.seasons.isNullOrEmpty()) "Play Movie" else "Play First Episode")
                             }
 
-                            IconButton(onClick = { viewModel.toggleWatchlist() }) {
+                            IconButton(
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.toggleWatchlist()
+                                },
+                                modifier = Modifier
+                                    .focusRequester(watchlistButton)
+                                    .focusOrder(watchlistButton) {
+                                        left = playButton // Previous item in the row
+                                        down = seasonTabsRef // Navigate down to season tabs
+                                    }
+                            ) {
                                 Icon(
                                     imageVector = if (uiState.isWatchlisted) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                     contentDescription = "Toggle Watchlist",
@@ -183,49 +208,96 @@ fun DetailsScreen(
                                 SeasonTabs(
                                     seasons = seasons,
                                     selectedSeasonNumber = uiState.selectedSeasonNumber,
-                                    onSeasonSelected = { viewModel.selectSeason(it) }
+                                    onSeasonSelected = { viewModel.selectSeason(it) },
+                                    modifier = Modifier
+                                        .focusRequester(seasonTabsRef)
+                                        .focusOrder(seasonTabsRef) {
+                                            // up = playButton // Example focus order from play button
+                                            // down = episodesListRef // Next focus to episode list
+                                        }
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
 
                                 val selectedSeason = seasons.find { it.seasonNumber == uiState.selectedSeasonNumber }
                                 selectedSeason?.let {
                                     LazyColumn(
-                                    state = episodesListState, // Apply the state
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                        // Removed heightIn(max = 300.dp)
+                                            .focusRequester(episodesListRef)
+                                            .focusOrder(episodesListRef) {
+                                                up = seasonTabsRef // From list block to tabs block
+                                                down = recommendationsListRef // From list block to recommendations block
+                                            }
                                     ) {
-                                        items(it.episodes, key = { episode -> episode.id }) { episode ->
-                                            EpisodeItem(episode = episode, onClick = {
-                                                onPlayEpisode(details.item.id, episode.id)
-                                            })
+                                        val episodes = it.episodes
+                                        val episodeFocusRequesters = remember(episodes.size) {
+                                            List(episodes.size) { FocusRequester() }
+                                        }
+
+                                        items(episodes.size, key = { index -> episodes[index].id }) { episodeIndex ->
+                                            val episode = episodes[episodeIndex]
+                                            val episodeItemModifier = Modifier
+                                                .focusRequester(episodeFocusRequesters[episodeIndex])
+                                                .focusOrder(episodeFocusRequesters[episodeIndex]) {
+                                                    if (episodeIndex > 0) {
+                                                        up = episodeFocusRequesters[episodeIndex - 1]
+                                                    } else {
+                                                        // First item's 'up' goes to the SeasonTabs block
+                                                        up = seasonTabsRef
+                                                    }
+                                                    if (episodeIndex < episodes.size - 1) {
+                                                        down = episodeFocusRequesters[episodeIndex + 1]
+                                                    } else {
+                                                        // Last item's 'down' goes to the RecommendationsList block
+                                                        down = recommendationsListRef
+                                                    }
+                                                }
+                                            EpisodeItem(
+                                                episode = episode,
+                                                onClick = { onPlayEpisode(details.item.id, episode.id) },
+                                                modifier = episodeItemModifier
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp)) // Corrected Spacer placement
+                        Spacer(modifier = Modifier.height(8.dp))
                         details.recommendations?.let { recommendations ->
                             if (recommendations.isNotEmpty()) {
                                 Text(text = "Recommendations", style = MaterialTheme.typography.headlineSmall)
                                 Spacer(modifier = Modifier.height(8.dp))
                                 LazyRow(
-                                    state = recommendationsListState, // Apply the state
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .focusRequester(recommendationsListRef)
+                                        .focusOrder(recommendationsListRef) {
+                                            up = episodesListRef // From recommendations block to episodes block
+                                        },
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    items(recommendations, key = { recommendation -> recommendation.id }) { recommendation ->
-                                        // Assuming ContentCard is defined in AppNavigation or similar scope
-                                        // For now, using a simple Text as a placeholder if ContentCard is not accessible
-                                        // If ContentCard is accessible, use:
-                                        // ContentCard(item = recommendation, onClick = { /* nav to rec details */ })
+                                    val recommendationItems = recommendations
+                                    val recommendationFocusRequesters = remember(recommendationItems.size) {
+                                        List(recommendationItems.size) { FocusRequester() }
+                                    }
+                                    items(recommendationItems.size, key = { index -> recommendationItems[index].id }) { recommendationIndex ->
+                                        val recommendation = recommendationItems[recommendationIndex]
+                                        val recommendationItemModifier = Modifier
+                                            .focusRequester(recommendationFocusRequesters[recommendationIndex])
+                                            .focusOrder(recommendationFocusRequesters[recommendationIndex]) {
+                                                if (recommendationIndex > 0) left = recommendationFocusRequesters[recommendationIndex - 1]
+                                                if (recommendationIndex < recommendationItems.size - 1) right = recommendationFocusRequesters[recommendationIndex + 1]
+                                                up = episodesListRef // All items' 'up' can go to episode list
+                                            }
+                                            .padding(vertical = 4.dp)
+                                            .clickable {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                /* TODO: Handle click */
+                                            }
+
                                         Text(
-                                            text = recommendation.name, // Assuming recommendation has a name property
-                                            modifier = Modifier
-                                                .padding(vertical = 4.dp)
-                                                .clickable {
-                                                    onRecommendationClick(recommendation) // Changed
-                                                }
+                                            text = recommendation.name,
+                                            modifier = recommendationItemModifier
                                         )
                                     }
                                 }
@@ -234,10 +306,9 @@ fun DetailsScreen(
                     }
                 }
                 else -> {
-                    EmptyStateView(
-                        modifier = Modifier.align(Alignment.Center).fillMaxSize(),
-                        message = stringResource(R.string.details_no_info_available),
-                        icon = Icons.Filled.Info
+                     Text( // TODO: Replace with EmptyStateView from AppNavigation?
+                        text = "No details available.",
+                        modifier = Modifier.align(Alignment.Center).padding(16.dp)
                     )
                 }
             }
@@ -247,31 +318,65 @@ fun DetailsScreen(
 
 @Composable
 fun SeasonTabs(
-    seasons: List<Season>, // Assuming Season is defined in ViewModel
+    seasons: List<Season>,
     selectedSeasonNumber: Int,
-    onSeasonSelected: (Int) -> Unit
+    onSeasonSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier, // Ensure modifier is accepted
+    episodesListFocusRequester: FocusRequester,
+    actionButtonsFocusRequester: FocusRequester // e.g., playButton or a collective one
 ) {
+    val haptic = LocalHapticFeedback.current // Haptic feedback for Tabs
+    val tabFocusRequesters = remember(seasons.size) { List(seasons.size) { FocusRequester() } }
+
+    // Optional: If needed, focus the selected tab when the list of seasons changes or selection changes.
+    LaunchedEffect(selectedSeasonNumber, seasons) {
+        val selectedIndex = seasons.indexOfFirst { it.seasonNumber == selectedSeasonNumber }
+        if (selectedIndex != -1 && selectedIndex < tabFocusRequesters.size) {
+            // tabFocusRequesters[selectedIndex].requestFocus() // This might be too aggressive
+        }
+    }
+
     ScrollableTabRow(
         selectedTabIndex = seasons.indexOfFirst { it.seasonNumber == selectedSeasonNumber }.coerceAtLeast(0),
-        edgePadding = 0.dp
+        edgePadding = 0.dp,
+        modifier = modifier // Apply the modifier passed (which includes parent's focusRequester and focusOrder)
     ) {
-        seasons.forEach { season ->
+        seasons.forEachIndexed { index, season ->
             Tab(
                 selected = season.seasonNumber == selectedSeasonNumber,
-                onClick = { onSeasonSelected(season.seasonNumber) },
-                text = { Text(text = "${stringResource(R.string.season)} ${season.seasonNumber}") }
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSeasonSelected(season.seasonNumber)
+                },
+                text = { Text(text = "Season ${season.seasonNumber}") },
+                modifier = Modifier
+                    .focusRequester(tabFocusRequesters[index])
+                    .focusOrder(tabFocusRequesters[index]) {
+                        if (index > 0) left = tabFocusRequesters[index - 1]
+                        if (index < seasons.size - 1) right = tabFocusRequesters[index + 1]
+                        down = episodesListFocusRequester
+                        up = actionButtonsFocusRequester
+                    }
             )
         }
     }
 }
 
 @Composable
-fun EpisodeItem(episode: Episode, onClick: () -> Unit) { // Assuming Episode is defined in ViewModel
+fun EpisodeItem(
+    episode: Episode,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier // Added modifier for focus
+) {
+    val haptic = LocalHapticFeedback.current // Haptic feedback for EpisodeItem
     Card(
-        modifier = Modifier
+        modifier = modifier // Apply the modifier here
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clickable(onClick = onClick)
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .semantics(mergeDescendants = true) { role = Role.Button },
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -281,7 +386,7 @@ fun EpisodeItem(episode: Episode, onClick: () -> Unit) { // Assuming Episode is 
         ) {
             Column {
                 Text(
-                    text = episode.title ?: "${stringResource(R.string.episode)} ${episode.episodeNumber}",
+                    text = episode.title ?: "Episode ${episode.episodeNumber}", // TODO: stringResource
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

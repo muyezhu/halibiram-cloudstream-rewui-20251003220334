@@ -14,11 +14,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusOrder
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MovieFilter // For EmptyStateView
 import androidx.compose.material3.*
@@ -32,9 +33,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource // Added for TopAppBar title (assuming "Cloudstream" is a string res)
 // import androidx.compose.ui.unit.dp // Already present
@@ -63,25 +67,23 @@ fun HomeScreen(
     onContentClick: (ContentItem) -> Unit
 ) {
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
 
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(stringResource(id = R.string.app_name_short)) }) // Used app_name_short as "Cloudstream" might be too long or not a resource
         }
     ) { paddingValues ->
-        // Show loading indicator for initial load or page load, but not full screen if items exist
-        if (homeState.isLoading && homeState.homeLists.isEmpty()) {
+        if (homeState.isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-        } else if (homeState.error != null && homeState.homeLists.isEmpty()) { // Show error only if no items are displayed
+        } else if (homeState.error != null) {
             ErrorStateView( // From com.lagradost.cloudstream3.ui
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 errorMessage = homeState.error!!,
-                onRetry = homeViewModel::refresh // Changed to refresh to reset state correctly
+                onRetry = homeViewModel::loadHomeScreen
             )
-        } else if (homeState.homeLists.isEmpty()) { // This will be shown if not loading, no error, but list is empty
+        } else if (homeState.homeLists.isEmpty()) {
             EmptyStateView( // From com.lagradost.cloudstream3.ui
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 message = "No content available at the moment.", // TODO: stringResource
@@ -89,48 +91,40 @@ fun HomeScreen(
             )
         } else {
             LazyColumn(
-                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                items(homeState.homeLists, key = { it.title }) { list ->
+                val categories = homeState.homeLists
+                val categoryFocusRequesters = remember(categories.size) { List(categories.size) { FocusRequester() } }
+
+                // Request focus for the first category when the screen is first composed
+                LaunchedEffect(Unit) {
+                    categoryFocusRequesters.firstOrNull()?.requestFocus()
+                }
+
+                items(categories.size, key = { index -> categories[index].title }) { index ->
+                    val list = categories[index]
+                    val categoryModifier = Modifier
+                        .animateItemPlacement(
+                            animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
+                        )
+                        .focusRequester(categoryFocusRequesters[index]) // Explicitly make the category a focus target
+                        .focusOrder(categoryFocusRequesters[index]) {
+                            if (index > 0) up = categoryFocusRequesters[index - 1]
+                            if (index < categories.size - 1) down = categoryFocusRequesters[index + 1]
+                        }
+
                     HomePageCategory(
                         homePageList = list,
                         onContentClick = onContentClick,
-                        modifier = Modifier.animateItemPlacement(
-                            animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
-                        )
+                        modifier = categoryModifier,
+                        // Pass requesters for up/down navigation between categories' content cards
+                        currentCategoryFocusRequester = categoryFocusRequesters[index],
+                        previousCategoryFocusRequester = if (index > 0) categoryFocusRequesters[index - 1] else null,
+                        nextCategoryFocusRequester = if (index < categories.size - 1) categoryFocusRequesters[index + 1] else null
                     )
                 }
-
-                // Loading indicator at the bottom of the list when loading more items
-                if (homeState.isLoading && homeState.homeLists.isNotEmpty()) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator()
-                        }
-                    }
-                }
-            }
-
-            // Side effect to load more items
-            LaunchedEffect(listState, homeState.isLoading) {
-                snapshotFlow { listState.layoutInfo }
-                    .collect { layoutInfo ->
-                        val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index
-                        if (lastVisibleItemIndex != null &&
-                            lastVisibleItemIndex >= layoutInfo.totalItemsCount - 1 - 3 /* Buffer to load earlier */ &&
-                            !homeState.isLoading
-                        ) {
-                            homeViewModel.loadMoreItems()
-                        }
-                    }
             }
         }
     }
@@ -140,9 +134,30 @@ fun HomeScreen(
 fun HomePageCategory(
     homePageList: HomePageList,
     onContentClick: (ContentItem) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    currentCategoryFocusRequester: FocusRequester,
+    previousCategoryFocusRequester: FocusRequester?,
+    nextCategoryFocusRequester: FocusRequester?
 ) {
-    Column(modifier = modifier.padding(vertical = 8.dp)) {
+    // Get the list of focus requesters for the ContentCards in this row
+    val contentCardFocusRequesters = remember(homePageList.items.size) { List(homePageList.items.size) { FocusRequester() } }
+
+    // Attempt to focus the first item in the row when the category itself gains focus.
+    // This is a simplified approach. A more robust solution might use onFocusChanged.
+    LaunchedEffect(currentCategoryFocusRequester, contentCardFocusRequesters) {
+        // This key combination implies that if either the category or its items change,
+        // we re-evaluate. A better key might be LocalFocusManager.current.currentFocusedItem
+        // if that were easily usable in LaunchedEffect, or a state that changes when this row *should* be active.
+        // For now, this will trigger if the category's own requester instance changes (unlikely)
+        // or if the number of items changes (which rebuilds contentCardFocusRequesters).
+        // A more direct way: if the modifier for the Column included .onFocusChanged { if (it.isFocused) ... }
+        // For now, let's assume this effect is primarily for initial focus or when the category itself is targeted.
+        // It might not reliably trigger *every* time the category becomes the active one via keyboard.
+        // This is a known challenge with declarative focus in Compose.
+        contentCardFocusRequesters.firstOrNull()?.requestFocus()
+    }
+
+    Column(modifier = modifier.padding(vertical = 8.dp)) { // modifier already has .focusRequester(currentCategoryFocusRequester).focusOrder(...)
         Text(
             text = homePageList.title,
             style = MaterialTheme.typography.titleLarge,
@@ -152,13 +167,30 @@ fun HomePageCategory(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(homePageList.items, key = { it.id }) { item ->
+            val items = homePageList.items
+            // Create a list of focus requesters, one for each item in the row
+            // val focusRequesters = remember { List(items.size) { FocusRequester() } } // Moved to top of composable
+
+            items(items.size, key = { index -> items[index].id }) { index ->
+                val itemData = items[index]
+                // Build the focus order modifier for the current item
+                val focusOrderModifier = Modifier.focusOrder(contentCardFocusRequesters[index]) {
+                    if (index > 0) left = contentCardFocusRequesters[index - 1]
+                    if (index < items.size - 1) right = contentCardFocusRequesters[index + 1]
+
+                    // Navigate to previous/next category's first item (or the category row itself)
+                    previousCategoryFocusRequester?.let { up = it }
+                    nextCategoryFocusRequester?.let { down = it }
+                }
+
                 ContentCard(
-                    item = item,
-                    onClick = { onContentClick(item) },
+                    item = itemData,
+                    onClick = { onContentClick(itemData) },
                     modifier = Modifier.animateItemPlacement(
                         animationSpec = tween(durationMillis = 300, easing = LinearOutSlowInEasing)
-                    )
+                    ),
+                    focusRequester = contentCardFocusRequesters[index], // Pass the specific requester
+                    focusOrderModifier = focusOrderModifier     // Pass the constructed focus order
                 )
             }
         }
@@ -169,8 +201,11 @@ fun HomePageCategory(
 fun ContentCard(
     item: ContentItem,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester,
+    focusOrderModifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     var isPressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.98f else 1f,
@@ -179,9 +214,14 @@ fun ContentCard(
     )
 
     Card(
-        onClick = onClick, // onClick is stable if onContentClick and item are stable or remembered
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         modifier = modifier
             .width(150.dp)
+            .focusRequester(focusRequester)
+            .then(focusOrderModifier) // Apply focusOrderModifier here
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -197,18 +237,13 @@ fun ContentCard(
             }
     ) {
         Column {
-            // Remember the ImageRequest to avoid re-creating it on every recomposition
-            // unless item.posterUrl or LocalContext changes.
-            val imageRequest = remember(item.posterUrl, LocalContext.current) {
-                ImageRequest.Builder(LocalContext.current)
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
                     .data(item.posterUrl)
                     .crossfade(true)
                     .error(R.drawable.default_cover) // Ensure this drawable exists
                     .placeholder(R.drawable.default_cover) // Ensure this drawable exists
-                    .build()
-            }
-            AsyncImage(
-                model = imageRequest,
+                    .build(),
                 contentDescription = item.title,
                 modifier = Modifier
                     .height(200.dp)
