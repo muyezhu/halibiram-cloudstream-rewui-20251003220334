@@ -10,9 +10,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack // Added for back button
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Info // Added for EmptyStateView
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import com.lagradost.cloudstream3.ui.EmptyStateView // Added import
 import com.lagradost.cloudstream3.ui.ErrorStateView
 // import androidx.compose.runtime.collectAsState // Replaced by collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -307,8 +309,9 @@ fun DetailsScreen(
                     }
                 }
                 else -> {
-                    ErrorStateView(
-                        errorMessage = "No details available.",
+                    EmptyStateView(
+                        message = "No details available.",
+                        icon = Icons.Filled.Info,
                         modifier = Modifier.align(Alignment.Center).padding(16.dp)
                     )
                 }
@@ -387,7 +390,7 @@ fun EpisodeItem(
         ) {
             Column {
                 Text(
-                    text = episode.title ?: stringResource(R.string.episode_number_format, episode.episodeNumber),
+                    text = episode.title ?: "Episode ${episode.episodeNumber}", // TODO: stringResource
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
