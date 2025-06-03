@@ -250,7 +250,10 @@ class PlayerViewModel @Inject constructor(
                     currentPositionMs = mediaStatus.streamPosition,
                     durationMs = mediaStatus.mediaInfo?.streamDuration ?: _uiState.value.durationMs,
                     isBuffering = mediaStatus.playerState == MediaStatus.PLAYER_STATE_BUFFERING,
-                    error = null
+                    error = null,
+                    // Update currentVolume and isMuted from the cast media status
+                    currentVolume = mediaStatus.streamVolume.toFloat(), // streamVolume is Double, convert to Float
+                    isMuted = mediaStatus.isMute
                 )
                 if (mediaStatus.playerState == MediaStatus.PLAYER_STATE_PLAYING) {
                     startControlsVisibilityTimer()
@@ -581,8 +584,9 @@ class PlayerViewModel @Inject constructor(
 
     fun setVolume(volume: Float) {
         if (_uiState.value.isCasting) { // Use uiState.isCasting
-            // TODO: Implement volume control for cast device if possible through CastHelper
-            return
+            castHelper.getCastSession()?.remoteMediaClient?.setStreamVolume(volume.toDouble())
+            // UI state will be updated via RemoteMediaClient.Callback.onStatusUpdated
+            return // Do not proceed to local player volume control
         }
 
         val clampedVolume = volume.coerceIn(0.0f, 1.0f)
@@ -594,8 +598,11 @@ class PlayerViewModel @Inject constructor(
 
     fun toggleMute() {
         if (_uiState.value.isCasting) { // Use uiState.isCasting
-            // TODO: Implement mute toggle for cast device if possible
-            return
+            val remoteMediaClient = castHelper.getCastSession()?.remoteMediaClient
+            val currentMuteState = _uiState.value.isMuted // Should be up-to-date from RemoteMediaClient.Callback
+            remoteMediaClient?.setStreamMute(!currentMuteState)
+            // UI state will be updated via RemoteMediaClient.Callback.onStatusUpdated
+            return // Do not proceed to local player mute control
         }
 
         val currentVolume = exoPlayer?.volume ?: _uiState.value.currentVolume
