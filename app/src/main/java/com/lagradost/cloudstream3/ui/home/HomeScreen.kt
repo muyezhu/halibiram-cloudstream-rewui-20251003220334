@@ -86,7 +86,7 @@ fun HomeScreen(
         } else if (homeState.homeLists.isEmpty()) {
             EmptyStateView( // From com.lagradost.cloudstream3.ui
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
-                message = "No content available at the moment.", // TODO: stringResource
+                message = stringResource(R.string.home_no_content_available),
                 icon = Icons.Filled.MovieFilter
             )
         } else {
