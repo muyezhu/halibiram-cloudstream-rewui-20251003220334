@@ -33,6 +33,7 @@ import java.io.PrintStream
 import java.lang.ref.WeakReference
 import java.util.Locale
 import kotlin.system.exitProcess
+import dagger.hilt.android.HiltAndroidApp
 
 class ExceptionHandler(val errorFile: File, val onError: (() -> Unit)) :
     Thread.UncaughtExceptionHandler {

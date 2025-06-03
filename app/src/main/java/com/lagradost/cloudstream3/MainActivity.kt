@@ -8,7 +8,9 @@ package com.lagradost.cloudstream3
 // import com.google.android.gms.cast.framework.CastSession //Covered by wildcard
 // import androidx.compose.runtime.CompositionLocalProvider // Covered by wildcard
 
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : androidx.activity.ComponentActivity() {
     // private lateinit var castContext: CastContext // Managed by com.lagradost.cloudstream3.utils.CastHelper
     // private val sessionManagerListener = CastSessionManagerListener() // Replaced by com.lagradost.cloudstream3.utils.CastHelper

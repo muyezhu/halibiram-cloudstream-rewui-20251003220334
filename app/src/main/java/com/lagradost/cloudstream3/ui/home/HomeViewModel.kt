@@ -1,18 +1,16 @@
 package com.lagradost.cloudstream3.ui.home
 
-import android.app.Application
-import io.ktor.client.*
-import io.ktor.client.request.*
-import org.jsoup.Jsoup
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,7 +48,10 @@ sealed class ShareContentState {
     // No explicit Success state needed as the system UI handles it.
 }
 
-class HomeViewModel(application: Application) : AndroidViewModel(application) {
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    @ApplicationContext private val context: Context
+) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeState())
     val uiState: StateFlow<HomeState> = _uiState.asStateFlow()
 
@@ -99,7 +100,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun playInExternalApp(contentUriString: String) {
         viewModelScope.launch {
             try {
-                val context = getApplication<Application>().applicationContext
+                // val context = getApplication<Application>().applicationContext // Removed
                 val contentUri = Uri.parse(contentUriString)
                 val intent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(contentUri, "video/*") // Adjust mime type if necessary
@@ -123,7 +124,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun copyLinkToClipboard(link: String) {
         viewModelScope.launch {
             try {
-                val context = getApplication<Application>().applicationContext
+                // val context = getApplication<Application>().applicationContext // Removed
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager // Safe cast
                 if (clipboard != null) {
                     val clip = ClipData.newPlainText("Copied Link", link)
@@ -151,7 +152,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun shareContentLink(link: String) {
         viewModelScope.launch {
             try {
-                val context = getApplication<Application>().applicationContext
+                // val context = getApplication<Application>().applicationContext // Removed
                 val sendIntent: Intent = Intent().apply {
                     action = Intent.ACTION_SEND
                     putExtra(Intent.EXTRA_TEXT, link)

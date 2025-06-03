@@ -1,14 +1,22 @@
 package com.lagradost.cloudstream3.ui.settings
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import com.lagradost.cloudstream3.AcraApplication // Added import for AcraApplication
+import android.content.Context
+import androidx.lifecycle.ViewModel
+// import com.lagradost.cloudstream3.AcraApplication // Removed
 import com.lagradost.cloudstream3.syncproviders.AccountManager // Added import for AccountManager
 import com.lagradost.cloudstream3.utils.DataStoreHelper
+import com.lagradost.cloudstream3.utils.DataStore.getKey
+import com.lagradost.cloudstream3.utils.DataStore.setKey
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-class SettingsViewModel(application: Application) : AndroidViewModel(application) {
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context
+) : ViewModel() {
 
     // App Theme
     private val _appTheme = MutableStateFlow(DataStoreHelper.appTheme)
@@ -44,14 +52,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _accounts.value = accs
 
         // Example: Load last selected ID. This key is hypothetical.
-        _selectedAccountId.value = AcraApplication.getKey("selected_account_id", "no_account") ?: "no_account"
+        _selectedAccountId.value = context.getKey("selected_account_id", "no_account") ?: "no_account"
     }
 
     fun selectAccount(accountId: String) {
         // Logic to find the corresponding AccountManager and call changeAccount if needed.
         // For now, just update the state and save it.
         _selectedAccountId.value = accountId
-        AcraApplication.setKey("selected_account_id", accountId)
+        context.setKey("selected_account_id", accountId)
 
         if (accountId != "no_account") {
             val manager = AccountManager.accountManagers.find { it.idPrefix == accountId }
