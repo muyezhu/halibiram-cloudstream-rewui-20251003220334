@@ -2,100 +2,91 @@ package com.lagradost.cloudstream3.ui.settings
 
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import com.lagradost.cloudstream3.MainCoroutineRule
-import com.lagradost.cloudstream3.utils.DataStoreHelper
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.*
+import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.mockito.Mock
-import org.mockito.MockitoAnnotations
-import org.mockito.kotlin.*
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @ExperimentalCoroutinesApi
-@RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [28])
 class SettingsViewModelTest {
 
+    // Rule for LiveData and other Architecture Components
     @get:Rule
-    val mainCoroutineRule = MainCoroutineRule()
+    var instantExecutorRule = InstantTaskExecutorRule()
 
-    @get:Rule
-    val instantTaskExecutorRule = InstantTaskExecutorRule()
-
-    @Mock
-    private lateinit var application: Application
+    // Test dispatcher for coroutines
+    private val testDispatcher = UnconfinedTestDispatcher() // Changed from TestCoroutineDispatcher
 
     private lateinit var viewModel: SettingsViewModel
+    private lateinit var application: Application
 
     @Before
     fun setUp() {
-        MockitoAnnotations.openMocks(this)
-        // No SavedStateHandle for SettingsViewModel
+        Dispatchers.setMain(testDispatcher)
+        application = mockk(relaxed = true) // Mock Application context
+        viewModel = SettingsViewModel(application)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
     }
 
     @Test
-    fun `appTheme is initialized from DataStoreHelper and can be updated`() = runTest {
-        val initialTheme = DataStoreHelper.AppTheme.LightTheme
-        val newTheme = DataStoreHelper.AppTheme.DarkTheme
+    fun `loadExtensions populates extensions list with placeholder data`() = runTest {
+        // Action: loadExtensions is called in init, but we can call it again to be explicit
+        viewModel.loadExtensions()
 
-        // Mock DataStoreHelper's appTheme getter and setter
-        mockStatic(DataStoreHelper::class.java) {
-            whenever(DataStoreHelper.appTheme).thenReturn(initialTheme) // For initial load
-            // For the setter, we can't directly verify the assignment to a property delegate easily.
-            // We verify that the ViewModel's state flow updates correctly,
-            // implying the setter was called and the StateFlow was subsequently updated.
-            // A more integration-like test would be needed to confirm SharedPreferences write.
-             doAnswer { invocation ->
-                 // When DataStoreHelper.appTheme = newTheme is called,
-                 // we need to make sure our mock for the getter also returns newTheme afterwards
-                 // if the ViewModel were to re-read it.
-                 whenever(DataStoreHelper.appTheme).thenReturn(invocation.getArgument(0))
-                 null // setter returns Unit
-             }.whenever(DataStoreHelper).appTheme = any()
-
-
-            viewModel = SettingsViewModel(application) // Initialize ViewModel AFTER mocks for initial values
-        }
-
-        // Verify initial theme
-        assertEquals(initialTheme, viewModel.appTheme.value)
-
-        // Update theme
-        viewModel.updateAppTheme(newTheme)
-
-        // Verify theme is updated in StateFlow
-        assertEquals(newTheme, viewModel.appTheme.value)
-
-        // The verification that DataStoreHelper.appTheme was actually set to newTheme
-        // is implicitly tested by the fact that viewModel.updateAppTheme internally assigns to it,
-        // and our StateFlow reflects this. Direct verify on the delegate setter is complex.
+        // Assertion
+        val extensions = viewModel.extensions.value
+        assertFalse("Extensions list should not be empty after loading", extensions.isEmpty())
+        assertEquals("Should load 3 placeholder extensions", 3, extensions.size)
+        assertEquals("Example Extension 1", extensions[0].name)
     }
 
     @Test
-    fun `dynamicColorEnabled is initialized from DataStoreHelper and can be updated`() = runTest {
-        val initialDynamicColor = true
-        val newDynamicColor = false
+    fun `refreshExtensions reloads placeholder data`() = runTest {
+        // Initial load
+        viewModel.loadExtensions()
+        val initialExtensions = viewModel.extensions.value
 
-        mockStatic(DataStoreHelper::class.java) {
-            whenever(DataStoreHelper.dynamicColorEnabled).thenReturn(initialDynamicColor)
-             doAnswer { invocation ->
-                 whenever(DataStoreHelper.dynamicColorEnabled).thenReturn(invocation.getArgument(0))
-                 null
-             }.whenever(DataStoreHelper).dynamicColorEnabled = any()
+        // Action
+        viewModel.refreshExtensions()
+        val refreshedExtensions = viewModel.extensions.value
 
-            viewModel = SettingsViewModel(application)
-        }
-
-        assertEquals(initialDynamicColor, viewModel.dynamicColorEnabled.value)
-
-        viewModel.updateDynamicColorEnabled(newDynamicColor)
-        assertEquals(newDynamicColor, viewModel.dynamicColorEnabled.value)
+        // Assertion
+        assertEquals("Refreshed extensions should be the same as initial for placeholder", initialExtensions, refreshedExtensions)
+        assertEquals(3, refreshedExtensions.size)
     }
+
+    @Test
+    fun `toggleExtension logs action and updates list (placeholder behavior)`() = runTest {
+        viewModel.loadExtensions()
+        val initialExtensions = viewModel.extensions.value
+        val extensionToToggle = initialExtensions.first().name
+
+        // Action
+        viewModel.toggleExtension(extensionToToggle, false) // Example: disable first extension
+
+        // Assertion (Placeholder: verify log or if state would change with real logic)
+        // For now, we can't easily verify Log.d output here without more complex test setup.
+        // We also know the placeholder toggleExtension doesn't change the list state.
+        // If it did, we would assert the change here.
+        // This test primarily ensures the function runs without crashing with placeholder.
+        val currentExtensions = viewModel.extensions.value
+        assertEquals("Extensions list should remain unchanged with placeholder toggle logic", initialExtensions, currentExtensions)
+    }
+    
+    @Test
+    fun `initial extensionErrors state is null`() {
+        assertNull("Initially, extensionErrors should be null", viewModel.extensionErrors.value)
+    }
+
+    // Add more tests here if the placeholder logic for errors was more complex
+    // e.g., a test for _extensionErrors.value = "Some error" in loadExtensions if it could fail.
 }
