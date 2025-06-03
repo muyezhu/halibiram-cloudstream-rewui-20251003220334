@@ -96,7 +96,11 @@ import com.lagradost.cloudstream3.utils.ShareUtils
 
 // AppNavigation NavHost definition
 @Composable
-fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifier) {
+fun AppNavigation(
+    navController: NavHostController,
+    modifier: Modifier = Modifier,
+    onEnterPiPMode: () -> Unit // Added lambda for PiP
+) {
     AnimatedNavHost(
         navController = navController,
         startDestination = Screen.Home.route,
@@ -141,6 +145,9 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
                 },
                 onPlayMovie = { contentId ->
                      navController.navigate(Screen.Player.createPlayerRoute(contentId))
+                },
+                onRecommendationClick = { recommendation -> // New callback implementation
+                    navController.navigate(Screen.Details.createDetailsRoute(recommendation.id))
                 }
             )
         }
@@ -165,7 +172,8 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
             // Call the imported PlayerScreen
             com.lagradost.cloudstream3.ui.player.PlayerScreen(
                 playerViewModel = playerViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onEnterPiPMode = onEnterPiPMode // Pass lambda down
             )
         }
     }
@@ -286,7 +294,7 @@ fun SelectionDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismissRequest) {
-                Text("Cancel") // TODO: stringResource
+                Text(stringResource(R.string.cancel))
             }
         }
     )

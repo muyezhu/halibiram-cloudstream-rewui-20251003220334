@@ -13,9 +13,12 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lagradost.cloudstream3.events.GlobalAppEvents
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 // Placeholder data structures
@@ -64,7 +67,26 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val shareContentState: StateFlow<ShareContentState> = _shareContentState.asStateFlow()
 
     init {
-        loadHomeScreenData()
+        loadHomeScreenData() // Existing call
+
+        // Listen for home reload events
+        GlobalAppEvents.homeReloadFlow
+            .onEach { shouldReload ->
+                if (shouldReload) {
+                    refresh() // Or loadHomeScreenData() directly, depending on desired behavior
+                }
+            }
+            .launchIn(viewModelScope)
+        
+        // Add similar listeners for other global events if HomeViewModel needs to react to them
+        // For example, if bookmarks changes should also cause a home screen refresh:
+        // GlobalAppEvents.bookmarksUpdatedFlow
+        //     .onEach { updated ->
+        //         if (updated) {
+        //             refresh() 
+        //         }
+        //     }
+        //     .launchIn(viewModelScope)
     }
 
     private fun loadHomeScreenData() {

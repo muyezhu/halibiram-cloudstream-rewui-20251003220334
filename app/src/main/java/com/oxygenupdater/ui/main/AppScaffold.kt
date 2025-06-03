@@ -26,6 +26,12 @@ import androidx.navigation.compose.rememberNavController
 import com.oxygenupdater.R
 import com.oxygenupdater.ui.search.SearchScreen // Assuming SearchScreen is available
 
+/**
+ * [AppScaffold] is the main entry point for the app's UI.
+ * It sets up the top app bar, bottom navigation bar, and hosts the navigation graph.
+ *
+ * @param navController The [NavController] used for navigation within the app.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppScaffold() {

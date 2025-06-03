@@ -13,15 +13,20 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.* // Already indirectly imported, but good for clarity
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.* // Already imported
 import androidx.compose.ui.Modifier // Already imported
 import androidx.compose.ui.Alignment // Already imported
 import androidx.compose.ui.graphics.Color // Already imported
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp // Already imported
 import androidx.compose.ui.platform.LocalContext // Already imported
 // import androidx.compose.ui.platform.LocalLifecycleOwner // Already imported
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import com.lagradost.cloudstream3.R
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +53,9 @@ fun PlayerScreen(
     // val castHelper = remember { CastHelper(context.applicationContext) } // Removed: ViewModel handles this
 
     val uiState by playerViewModel.uiState.collectAsStateWithLifecycle()
+
+    var showSubtitleDialog by remember { mutableStateOf(false) }
+    var showQualityDialog by remember { mutableStateOf(false) }
 
     // ExoPlayer instance is now managed by the ViewModel and obtained from uiState or a getter if preferred
     val exoPlayer = remember(uiState.isCasting) {
@@ -153,10 +161,10 @@ fun PlayerScreen(
                             update = { playerViewModel.setUpCastButton(it) },
                             modifier = Modifier.size(48.dp)
                         )
-                        IconButton(onClick = { /* TODO: show subtitle dialog */ Log.d("PlayerScreen", "Subtitle button clicked") }) {
+                        IconButton(onClick = { showSubtitleDialog = true }) {
                             Icon(Icons.Filled.ClosedCaption, contentDescription = "Subtitles", tint = Color.White)
                         }
-                        IconButton(onClick = { /* TODO: show quality dialog */ Log.d("PlayerScreen", "Settings button clicked") }) {
+                        IconButton(onClick = { showQualityDialog = true }) {
                             Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
                         }
                     }
@@ -216,6 +224,66 @@ fun PlayerScreen(
              )
         }
     }
+
+    if (showSubtitleDialog) {
+        TrackSelectionDialog(
+            title = stringResource(R.string.player_select_subtitle_dialog_title),
+            availableTracks = uiState.availableSubtitles.map { it.id to it.language },
+            selectedTrackId = uiState.selectedSubtitleTrackId,
+            onTrackSelected = { trackId ->
+                playerViewModel.selectSubtitleTrack(trackId)
+                showSubtitleDialog = false
+            },
+            onDismissRequest = { showSubtitleDialog = false }
+        )
+    }
+
+    if (showQualityDialog) {
+        TrackSelectionDialog(
+            title = stringResource(R.string.player_select_quality_dialog_title),
+            availableTracks = uiState.availableQualities.map { it.id to it.label },
+            selectedTrackId = uiState.selectedQualityTrackId,
+            onTrackSelected = { trackId ->
+                playerViewModel.selectVideoQuality(trackId)
+                showQualityDialog = false
+            },
+            onDismissRequest = { showQualityDialog = false }
+        )
+    }
+}
+
+@Composable
+fun TrackSelectionDialog(
+    title: String,
+    availableTracks: List<Pair<String, String>>, // Pair of (ID, DisplayName)
+    selectedTrackId: String?,
+    onTrackSelected: (String?) -> Unit, // Allow null for "Auto" or "Off" if ID is null
+    onDismissRequest: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text(text = title, color = MaterialTheme.colorScheme.onSurface) }, // Ensure text color contrasts with dialog background
+        text = {
+            LazyColumn {
+                items(availableTracks) { (id, name) ->
+                    Text(
+                        text = name,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onTrackSelected(id) }
+                            .padding(vertical = 12.dp),
+                        color = if (id == selectedTrackId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, // Highlight selected
+                        fontWeight = if (id == selectedTrackId) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
 }
 
 // Copied from AppNavigation.kt
