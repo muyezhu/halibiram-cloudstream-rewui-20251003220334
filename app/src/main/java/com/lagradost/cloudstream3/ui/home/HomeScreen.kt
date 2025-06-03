@@ -43,6 +43,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource // Added for TopAppBar title (assuming "Cloudstream" is a string res)
 // import androidx.compose.ui.unit.dp // Already present
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lagradost.cloudstream3.AcraApplication
+import com.lagradost.cloudstream3.utils.ConnectivityObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.ImageLoader
 import coil.compose.LocalImageLoader
@@ -68,6 +70,9 @@ fun HomeScreen(
 ) {
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
+    val networkStatus by AcraApplication.connectivityObserver.observe()
+        .collectAsStateWithLifecycle(initialValue = ConnectivityObserver.Status.Available)
+
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(stringResource(id = R.string.app_name_short)) }) // Used app_name_short as "Cloudstream" might be too long or not a resource
@@ -84,10 +89,15 @@ fun HomeScreen(
                 onRetry = homeViewModel::loadHomeScreen
             )
         } else if (homeState.homeLists.isEmpty()) {
-            EmptyStateView( // From com.lagradost.cloudstream3.ui
+            val emptyMessage = if (networkStatus == ConnectivityObserver.Status.Unavailable || networkStatus == ConnectivityObserver.Status.Lost) {
+                stringResource(R.string.home_empty_offline_message)
+            } else {
+                stringResource(R.string.home_empty_online_message)
+            }
+            EmptyStateView(
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
-                message = "No content available at the moment.", // TODO: stringResource
-                icon = Icons.Filled.MovieFilter
+                message = emptyMessage,
+                icon = if (networkStatus == ConnectivityObserver.Status.Unavailable || networkStatus == ConnectivityObserver.Status.Lost) Icons.Filled.WifiOff else Icons.Filled.MovieFilter
             )
         } else {
             LazyColumn(

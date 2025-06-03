@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import com.lagradost.cloudstream3.ui.ErrorStateView
 // import androidx.compose.runtime.collectAsState // Replaced by collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember // Added for FocusRequester
@@ -96,10 +97,10 @@ fun DetailsScreen(
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
                 uiState.error != null -> {
-                    Text( // TODO: Replace with ErrorStateView from AppNavigation?
-                        text = "Error: ${uiState.error}",
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.align(Alignment.Center).padding(16.dp)
+                    ErrorStateView(
+                        errorMessage = uiState.error!!, // Error is not null here
+                        onRetry = { viewModel.loadDetails() }, // Assuming viewModel.loadDetails() is the retry mechanism
+                        modifier = Modifier.fillMaxSize().align(Alignment.Center).padding(16.dp)
                     )
                 }
                 uiState.details != null -> {

@@ -90,8 +90,12 @@ import com.lagradost.cloudstream3.ui.search.SearchScreen // Assuming this exists
 import com.lagradost.cloudstream3.ui.search.SearchViewModel
 import com.lagradost.cloudstream3.ui.settings.SettingsScreen
 import com.lagradost.cloudstream3.ui.settings.SettingsViewModel
+import com.lagradost.cloudstream3.ui.download.DownloadsScreen
+import com.lagradost.cloudstream3.ui.download.UiDownloadItem
 import com.lagradost.cloudstream3.utils.CastHelper // Still needed for PlayerViewModelFactory
 import com.lagradost.cloudstream3.utils.ShareUtils
+import com.lagradost.cloudstream3.utils.VideoDownloadManager
+import android.widget.Toast
 // import java.util.concurrent.TimeUnit // No longer used by AppNavigation
 
 // AppNavigation NavHost definition
@@ -152,10 +156,12 @@ fun AppNavigation(
             )
         }
         composable(
-            route = Screen.Player.route,
+            route = Screen.Player.route, // Updated route definition from Screen.kt will be used
             arguments = listOf(
-                navArgument("contentId") { type = NavType.StringType },
-                navArgument("episodeId") { type = NavType.StringType; nullable = true }
+                navArgument("contentId") { type = NavType.StringType; nullable = true }, // Now nullable
+                navArgument("episodeId") { type = NavType.StringType; nullable = true },
+                navArgument("localFileUri") { type = NavType.StringType; nullable = true }, // New argument
+                navArgument("title") { type = NavType.StringType; nullable = true } // New argument for title
             )
         ) { navBackStackEntry -> // navBackStackEntry provides access to arguments & SavedStateHandle
             val context = LocalContext.current
@@ -174,6 +180,25 @@ fun AppNavigation(
                 playerViewModel = playerViewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onEnterPiPMode = onEnterPiPMode // Pass lambda down
+            )
+        }
+        composable(Screen.Downloads.route) {
+            DownloadsScreen(
+                // downloadsViewModel will be provided by compose.viewModel()
+                onPlayItem = { uiDownloadItem ->
+                    val context = LocalContext.current
+                    val fileInfoResult = VideoDownloadManager.getDownloadFileInfoAndUpdateSettings(context, uiDownloadItem.id)
+
+                    fileInfoResult?.let { infoResult ->
+                        val localFileUri = infoResult.path // This is the Uri
+                        val title = uiDownloadItem.fileInfo.displayName.substringBeforeLast('.').ifEmpty { uiDownloadItem.fileInfo.displayName }
+
+                        navController.navigate(Screen.Player.createPlayerRoute(localFileUri = localFileUri, title = title))
+                    } ?: run {
+                        Log.e("DownloadsScreen", "Could not find file info for ID: ${uiDownloadItem.id}")
+                        Toast.makeText(context, "Error: File not found or could not be accessed.", Toast.LENGTH_SHORT).show()
+                    }
+                }
             )
         }
     }

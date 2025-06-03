@@ -873,4 +873,10 @@ Asegúrese de comprender las redes de torrents antes de continuar.</string>
     <string name="generic_error_message">An unexpected error occurred.</string>
     <string name="details_no_info_available">No details available for this item.</string>
     <string name="poster_for_details_item">Poster for %s</string>
+    <string name="offline_message_banner">You are currently offline</string>
+    <string name="title_downloads">Downloads</string>
+    <string name="no_downloads_message">You haven\'t downloaded anything yet.</string>
+    <string name="download_item_size_mb">Size: %1$dMB</string>
+    <string name="home_empty_offline_message">You are offline. Check your connection or browse your downloads.</string>
+    <string name="home_empty_online_message">No content available at the moment.</string>
 </resources>

@@ -20,6 +20,8 @@ import com.lagradost.cloudstream3.utils.DataStore.getKeys
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.utils.DataStore.setKey
+import com.lagradost.cloudstream3.utils.ConnectivityObserver
+import com.lagradost.cloudstream3.utils.NetworkConnectivityObserver
 // import com.lagradost.cloudstream3.utils.ImageLoader // This is a local class, not the coil one
 import org.acra.ACRA
 import org.acra.ReportField
@@ -59,6 +61,8 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+
+        connectivityObserver = NetworkConnectivityObserver(applicationContext)
 
         ExceptionHandler(filesDir.resolve("last_error")) {
             // Safely attempt to restart the application.
@@ -104,6 +108,7 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
 
     companion object {
         var exceptionHandler: ExceptionHandler? = null
+        lateinit var connectivityObserver: ConnectivityObserver
 
         /** Use to get activity from Context */
         tailrec fun Context.getActivity(): Activity? {
