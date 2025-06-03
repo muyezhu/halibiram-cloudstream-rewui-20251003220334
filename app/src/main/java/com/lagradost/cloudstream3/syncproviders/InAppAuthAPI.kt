@@ -1,6 +1,5 @@
 package com.lagradost.cloudstream3.syncproviders
 
-import android.content.Intent // Ensure this import is present
 import androidx.annotation.WorkerThread
 
 interface InAppAuthAPI : AuthAPI {
@@ -42,77 +41,33 @@ abstract class InAppAuthAPIManager(defIndex: Int) : AccountManager(defIndex), In
     }
 
     override fun logOut() {
-        // Remove stored account data
-        dataStoreHelper.removeKey("${accountId}_username")
-        dataStoreHelper.removeKey("${accountId}_password")
-        dataStoreHelper.removeKey("${accountId}_email")
-        dataStoreHelper.removeKey("${accountId}_server")
-        // Add any other provider-specific keys here, e.g., tokens
-
-        // Call removeAccountKeys from parent AccountManager
-        removeAccountKeys()
+        throw NotImplementedError()
     }
 
-    abstract override val idPrefix: String
+    override val idPrefix: String
+        get() = throw NotImplementedError()
 
-    abstract override val name: String
+    override val name: String
+        get() = throw NotImplementedError()
 
     override val icon: Int? = null
 
     override suspend fun login(data: InAppAuthAPI.LoginData): Boolean {
-        if (!storesPasswordInPlainText && data.password != null) {
-            // Cannot store password if storesPasswordInPlainText is false
-            return false
-        }
-
-        if (data.username == null && requiresUsername) {
-            return false
-        }
-
-        if (data.email == null && requiresEmail) {
-            return false
-        }
-
-        if (data.server == null && requiresServer) {
-            return false
-        }
-
-        // Switch to a new account context before saving data
-        switchToNewAccount()
-
-        // Store the login data
-        data.username?.let { dataStoreHelper.setKey("${accountId}_username", it) }
-        if (storesPasswordInPlainText) {
-            data.password?.let { dataStoreHelper.setKey("${accountId}_password", it) }
-        }
-        data.email?.let { dataStoreHelper.setKey("${accountId}_email", it) }
-        data.server?.let { dataStoreHelper.setKey("${accountId}_server", it) }
-
-        // Register the account as active
-        registerAccount()
-        return true
+        throw NotImplementedError()
     }
 
     override fun getLatestLoginData(): InAppAuthAPI.LoginData? {
-        val username = dataStoreHelper.getKey<String>("${accountId}_username")
-        val password = if (storesPasswordInPlainText) dataStoreHelper.getKey<String>("${accountId}_password") else null
-        val email = dataStoreHelper.getKey<String>("${accountId}_email")
-        val server = dataStoreHelper.getKey<String>("${accountId}_server")
-
-        return if (username != null || password != null || email != null || server != null) {
-            InAppAuthAPI.LoginData(username, password, server, email)
-        } else {
-            null
-        }
+        throw NotImplementedError()
     }
 
     override fun loginInfo(): AuthAPI.LoginInfo? {
-        val username = dataStoreHelper.getKey<String>("${accountId}_username")
-        return username?.let {
-            AuthAPI.LoginInfo(accountIndex = accountIndex, name = it)
+        val loginData = getLatestLoginData()
+        return loginData?.let {
+            AuthAPI.LoginInfo(
+                name = it.username,
+                accountIndex = accountIndex,
+                profilePicture = null
+            )
         }
     }
-
-    // Add the new function here
-    open fun handleRedirect(intent: Intent?): Boolean = throw NotImplementedError()
 }
