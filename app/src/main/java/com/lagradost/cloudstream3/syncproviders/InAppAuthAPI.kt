@@ -62,11 +62,13 @@ abstract class InAppAuthAPIManager(defIndex: Int) : AccountManager(defIndex), In
 
     override fun loginInfo(): AuthAPI.LoginInfo? {
         val loginData = getLatestLoginData()
-        return loginData?.let {
+        return if (loginData == null) {
+            null
+        } else {
             AuthAPI.LoginInfo(
-                name = it.username,
-                accountIndex = accountIndex,
-                profilePicture = null
+                name = loginData.username ?: loginData.email,
+                profilePicture = null,
+                accountIndex = this.defIndex
             )
         }
     }
