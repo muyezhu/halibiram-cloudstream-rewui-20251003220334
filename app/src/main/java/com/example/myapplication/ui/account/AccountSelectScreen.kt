@@ -1,30 +1,46 @@
 package com.example.myapplication.ui.account
 
+import android.util.Log
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
 
-
-@kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@androidx.compose.runtime.Composable
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun AccountSelectScreen(
-    viewModel: AccountSelectViewModel = androidx.lifecycle.viewmodel.compose.viewModel(),
-    onAccountSelected: (kotlin.String) -> kotlin.Unit, // Callback for when a real account is selected
-    onAddNewAccount: () -> kotlin.Unit // Callback for when "Add New Account" is selected
+    viewModel: AccountSelectViewModel = viewModel(),
+    onAccountSelected: (String) -> Unit, // Callback for when a real account is selected
+    onAddNewAccount: () -> Unit // Callback for when "Add New Account" is selected
 ) {
     val accounts by viewModel.accounts.collectAsState()
-    // val selectedAccountId by androidx.lifecycle.viewmodel.compose.viewModel.selectedAccountId.collectAsState() // If needed for UI state
+    // val selectedAccountId by viewModel.selectedAccountId.collectAsState() // If needed for UI state
 
-    androidx.compose.material3.Scaffold(
+    Scaffold(
         topBar = {
-            androidx.compose.material3.TopAppBar(title = { androidx.compose.material3.Text("Select Account") })
+            TopAppBar(title = { Text("Select Account") })
         }
     ) { paddingValues ->
-        androidx.compose.foundation.lazy.LazyColumn(
-            modifier = androidx.compose.ui.Modifier
+        LazyColumn(
+            modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            androidx.compose.foundation.lazy.items(accounts) { account ->
+            items(accounts) { account ->
                 AccountListItem(
                     accountItem = account,
                     onClick = {
@@ -41,30 +57,32 @@ fun AccountSelectScreen(
     }
 }
 
-@androidx.compose.runtime.Composable
-fun AccountListItem(accountItem: AccountItem, onClick: () -> kotlin.Unit) {
-    androidx.compose.material3.Card(
-        modifier = androidx.compose.ui.Modifier
+@Composable
+fun AccountListItem(accountItem: AccountItem, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        androidx.compose.foundation.layout.Row(
-            modifier = androidx.compose.ui.Modifier
+        Row(
+            modifier = Modifier
                 .padding(16.dp)
                 .fillMaxWidth(),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            androidx.compose.material3.Text(text = accountItem.displayName, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge)
-            // kotlin.TODO: Add avatar/icon if available
+            Text(text = accountItem.displayName, style = MaterialTheme.typography.bodyLarge)
+            // Original kotlin.TODO: Add avatar/icon if available
+            Log.d("AccountSelectScreen", "Placeholder icon shown for account: ${accountItem.displayName}. Avatar TODO.")
+            Icon(Icons.Filled.Person, contentDescription = "Account Avatar Placeholder")
         }
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true)
-@androidx.compose.runtime.Composable
+@Preview(showBackground = true)
+@Composable
 fun AccountSelectScreenPreview() {
-    com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
+    CloudstreamTheme {
         AccountSelectScreen(
             onAccountSelected = {},
             onAddNewAccount = {}

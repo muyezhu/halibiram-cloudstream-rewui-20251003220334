@@ -173,7 +173,9 @@
 
         <activity android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
-            android:exported="false" />
+            android:exported="false"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true" />
 
         <activity
             android:name=".ui.account.AccountSelectEntryPointActivity"

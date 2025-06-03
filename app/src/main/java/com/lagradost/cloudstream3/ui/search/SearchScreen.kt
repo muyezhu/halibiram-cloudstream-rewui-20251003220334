@@ -2,11 +2,14 @@ package com.lagradost.cloudstream3.ui.search
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 // import androidx.compose.foundation.layout.* // Already imported by wildcard
 // import androidx.compose.material3.* // Already imported by wildcard
 import androidx.compose.ui.Modifier // Already imported by wildcard
@@ -14,6 +17,7 @@ import androidx.compose.ui.Alignment // Already imported by wildcard
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp // Already imported by wildcard
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle // Changed import
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lagradost.cloudstream3.ui.home.ContentCard // Assuming ContentCard is accessible
 
@@ -23,7 +27,10 @@ fun SearchScreen(
     searchViewModel: SearchViewModel = viewModel(),
     onContentClick: (String) -> Unit // Callback for when a search result is clicked
 ) {
-    val searchState by searchViewModel.uiState.collectAsState()
+    val searchState by searchViewModel.uiState.collectAsStateWithLifecycle() // Changed to collectAsStateWithLifecycle
+
+    val resultsListState = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() }
+    val suggestionsListState = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() }
 
     Scaffold(
         topBar = {
@@ -72,6 +79,7 @@ fun SearchScreen(
                     }
                 } else if (searchState.searchResults.isNotEmpty()){
                     LazyColumn(
+                        state = resultsListState, // Apply state
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -85,7 +93,10 @@ fun SearchScreen(
                 } else if (searchState.relevantSuggestions.isNotEmpty() && searchState.searchQuery.isNotEmpty()) {
                     // Display suggestions if no results and query is not blank
                      Text("Suggestions:", style = MaterialTheme.typography.titleMedium)
-                     LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                     LazyColumn(
+                        state = suggestionsListState, // Apply state
+                        modifier = Modifier.fillMaxWidth()
+                     ) {
                         items(searchState.relevantSuggestions) { suggestion ->
                             TextButton(onClick = { searchViewModel.onSearchQueryChanged(suggestion) }) {
                                 Text(suggestion)

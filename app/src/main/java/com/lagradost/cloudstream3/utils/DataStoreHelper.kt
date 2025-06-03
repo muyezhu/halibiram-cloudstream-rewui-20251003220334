@@ -36,29 +36,64 @@ import kotlin.reflect.KClass
 import kotlin.reflect.KProperty
 import kotlin.reflect.jvm.java
 
+/** Key for storing video position and duration data. */
 const val VIDEO_POS_DUR = "video_pos_dur"
+/** Key for storing video watch state (e.g., watched, watching). */
 const val VIDEO_WATCH_STATE = "video_watch_state"
+/** Key for storing the overall watch type for a result (e.g., movie, TV show). */
 const val RESULT_WATCH_STATE = "result_watch_state"
+/** Key for storing detailed bookmarked data for a result. */
 const val RESULT_WATCH_STATE_DATA = "result_watch_state_data"
+/** Key for storing detailed subscribed data for a result. */
 const val RESULT_SUBSCRIBED_STATE_DATA = "result_subscribed_state_data"
+/** Key for storing detailed favorites data for a result. */
 const val RESULT_FAVORITES_STATE_DATA = "result_favorites_state_data"
+/** Key for storing resume watching information (current version). */
 const val RESULT_RESUME_WATCHING = "result_resume_watching_2" // changed due to id changes
+/** Key for storing resume watching information (old version, for migration). */
 const val RESULT_RESUME_WATCHING_OLD = "result_resume_watching"
+/** Key to indicate if resume watching data has been migrated from the old key. */
 const val RESULT_RESUME_WATCHING_HAS_MIGRATED = "result_resume_watching_migrated"
+/** Key for storing the last watched episode number for a series. */
 const val RESULT_EPISODE = "result_episode"
+/** Key for storing the last watched season number for a series. */
 const val RESULT_SEASON = "result_season"
+/** Key for storing the preferred dub status for a series. */
 const val RESULT_DUB = "result_dub"
+/** Key for storing the preferred sort order for episodes in a series. */
 const val KEY_RESULT_SORT = "result_sort"
 
-
+/**
+ * A property delegate for managing user preferences stored via [AcraApplication]'s key-value store.
+ * This delegate handles getting and setting preference values, using a default value if none is found.
+ * The actual storage key is prefixed with the current account identifier from [DataStoreHelper.currentAccount].
+ *
+ * @param T The type of the preference value.
+ * @property key The base key for the preference.
+ * @property default The default value to return if no preference is set.
+ */
 class UserPreferenceDelegate<T : Any>(
     private val key: String, private val default: T //, private val klass: KClass<T>
 ) {
     private val klass: KClass<out T> = default::class
     private val realKey get() = "${DataStoreHelper.currentAccount}/$key"
+
+    /**
+     * Gets the preference value.
+     * @param self The object owning the property (unused).
+     * @param property The metadata of the property (unused).
+     * @return The stored preference value, or [default] if not found.
+     */
     operator fun getValue(self: Any?, property: KProperty<*>) =
         AcraApplication.getKeyClass(realKey, klass.java) ?: default
 
+    /**
+     * Sets the preference value.
+     * If the new value `t` is null, the preference key is removed.
+     * @param self The object owning the property (unused).
+     * @param property The metadata of the property (unused).
+     * @param t The new value to set for the preference.
+     */
     operator fun setValue(
         self: Any?,
         property: KProperty<*>,
@@ -72,7 +107,13 @@ class UserPreferenceDelegate<T : Any>(
     }
 }
 
+/**
+ * Singleton object providing helper functions and properties for managing application data,
+ * user preferences, and cached information related to media items.
+ * It interacts extensively with [AcraApplication]'s key-value store.
+ */
 object DataStoreHelper {
+    /** Array of drawable resource IDs for user profile images. Order might be relevant for account image indexing. */
     // be aware, don't change the index of these as Account uses the index for the art
     val profileImages = arrayOf(
         R.drawable.profile_bg_dark_blue,

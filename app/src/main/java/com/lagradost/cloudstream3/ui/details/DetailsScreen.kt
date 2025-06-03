@@ -4,8 +4,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow // Added for recommendations
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack // Added for back button
 import androidx.compose.material.icons.filled.Favorite
@@ -13,8 +15,11 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 // import androidx.compose.runtime.collectAsState // Replaced by collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle // Added import
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,8 +56,21 @@ fun DetailsScreen(
     onRecommendationClick: (com.lagradost.cloudstream3.ui.home.ContentItem) -> Unit // Added
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val watchlistMessage by viewModel.watchlistMessage.collectAsStateWithLifecycle() // Collect message
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val episodesListState = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() }
+    val recommendationsListState = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() }
+
+    LaunchedEffect(watchlistMessage) {
+        watchlistMessage?.let {
+            snackbarHostState.showSnackbar(message = it)
+            viewModel.clearWatchlistMessage() // Reset the message state
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) }, // Add SnackbarHost
         topBar = {
             TopAppBar(
                 title = { Text(uiState.details?.item?.name ?: "Details") },
@@ -172,6 +190,7 @@ fun DetailsScreen(
                                 val selectedSeason = seasons.find { it.seasonNumber == uiState.selectedSeasonNumber }
                                 selectedSeason?.let {
                                     LazyColumn(
+                                    state = episodesListState, // Apply the state
                                         modifier = Modifier
                                             .fillMaxWidth()
                                         // Removed heightIn(max = 300.dp)
@@ -185,12 +204,13 @@ fun DetailsScreen(
                                 }
                             }
                         }
-                         Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(8.dp)) // Corrected Spacer placement
                         details.recommendations?.let { recommendations ->
                             if (recommendations.isNotEmpty()) {
                                 Text(text = "Recommendations", style = MaterialTheme.typography.headlineSmall)
                                 Spacer(modifier = Modifier.height(8.dp))
-                                LazyRow( // Changed to LazyRow for horizontal scrolling of recommendations
+                                LazyRow(
+                                    state = recommendationsListState, // Apply the state
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {

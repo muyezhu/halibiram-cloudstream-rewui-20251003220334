@@ -77,13 +77,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             .launchIn(viewModelScope)
-
+        
         // Add similar listeners for other global events if HomeViewModel needs to react to them
         // For example, if bookmarks changes should also cause a home screen refresh:
         // GlobalAppEvents.bookmarksUpdatedFlow
         //     .onEach { updated ->
         //         if (updated) {
-        //             refresh()
+        //             refresh() 
         //         }
         //     }
         //     .launchIn(viewModelScope)

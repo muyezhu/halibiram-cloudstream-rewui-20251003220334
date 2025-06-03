@@ -7,6 +7,7 @@ package com.lagradost.cloudstream3
 // Removed CastSession import as com.lagradost.cloudstream3.utils.CastHelper manages session details internally.
 // import com.google.android.gms.cast.framework.CastSession //Covered by wildcard
 // import androidx.compose.runtime.CompositionLocalProvider // Covered by wildcard
+import androidx.compose.ui.res.stringResource // Added for R.string access
 
 import com.lagradost.cloudstream3.events.GlobalAppEvents
 
@@ -88,7 +89,7 @@ fun CloudstreamApp(castHelper: com.lagradost.cloudstream3.utils.CastHelper? = nu
         androidx.compose.material3.Scaffold(
             topBar = {
                 androidx.compose.material3.TopAppBar(
-                    title = { androidx.compose.material3.Text("Cloudstream") }, // Keeping original simple title
+                    title = { androidx.compose.material3.Text(stringResource(R.string.app_name_toolbar)) }, 
                     actions = {
                         androidx.compose.ui.viewinterop.AndroidView(factory = { ctx ->
                             androidx.mediarouter.app.MediaRouteButton(ctx).apply {

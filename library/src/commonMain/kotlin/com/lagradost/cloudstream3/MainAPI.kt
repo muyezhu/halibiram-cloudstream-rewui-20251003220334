@@ -420,19 +420,30 @@ fun newHomePageResponse(list: List<HomePageList>, hasNext: Boolean? = null): Hom
     return HomePageResponse(list, hasNext = hasNext ?: list.any { it.list.isNotEmpty() })
 }
 
-/**Every provider will **not** have try catch built in, so handle exceptions when calling these functions*/
+/**
+ * Base abstract class for all API providers.
+ * Providers should handle exceptions internally or declare them, as they are not caught by default.
+ */
 abstract class MainAPI {
     companion object {
+        /** Overrides for provider data, allowing dynamic changes to name, URL, etc. */
         var overrideData: HashMap<String, ProvidersInfoJson>? = null
+        /** Global settings applicable to all providers. */
         var settingsForProvider: SettingsJson = SettingsJson()
     }
 
+    /** Initializes the API provider, typically applying any overrides. */
     fun init() {
         overrideData?.get(this.javaClass.simpleName)?.let { data ->
             overrideWithNewData(data)
         }
     }
 
+    /**
+     * Overrides the provider's properties with new data.
+     * This is only effective if [canBeOverridden] is true.
+     * @param data The [ProvidersInfoJson] containing the new data.
+     */
     fun overrideWithNewData(data: ProvidersInfoJson) {
         if (!canBeOverridden) return
         this.name = data.name
@@ -441,100 +452,93 @@ abstract class MainAPI {
         this.storedCredentials = data.credentials
     }
 
-    /** Name of the plugin that will used in UI */
+    /** Name of the provider displayed in the UI. */
     open var name = "NONE"
 
-    /** Main Url of the plugin that can be used directly in code or to be replaced using Clone site feature in settings */
+    /** Main URL of the provider. Can be overridden by clone site settings. */
     open var mainUrl = "NONE"
+    /** Optional stored credentials for the provider. */
     open var storedCredentials: String? = null
+    /** If true, this provider's properties (like name, mainUrl) can be overridden. */
     open var canBeOverridden: Boolean = true
 
-    /** if this is turned on then it will request the homepage one after the other,
-    used to delay if they block many request at the same time*/
+    /**
+     * If true, homepage requests will be made sequentially rather than in parallel.
+     * Useful for providers that block too many concurrent requests.
+     */
     open var sequentialMainPage: Boolean = false
 
-    /** in milliseconds, this can be used to add more delay between homepage requests
-     *  on first load if sequentialMainPage is turned on */
+    /** Delay in milliseconds between sequential homepage requests on initial load. Used if [sequentialMainPage] is true. */
     open var sequentialMainPageDelay: Long = 0L
 
-    /** in milliseconds, this can be used to add more delay between homepage requests when scrolling */
+    /** Delay in milliseconds between sequential homepage requests when scrolling. Used if [sequentialMainPage] is true. */
     open var sequentialMainPageScrollDelay: Long = 0L
 
-    /** used to keep track when last homepage request was in unixtime ms */
+    /** Timestamp (Unix milliseconds) of the last homepage request. */
     var lastHomepageRequest: Long = 0L
 
+    /** Primary language code (ISO 639-1) of the provider, e.g., "en". */
     open var lang = "en" // ISO_639_1 check SubtitleHelper
 
-    /**If link is stored in the "data" string, so links can be instantly loaded*/
+    /** If true, links can be loaded instantly as they are stored directly in the `data` string of [LoadResponse]. */
     open val instantLinkLoading = false
 
-    /**Set false if links require referer or for some reason cant be played on a chromecast*/
+    /** If false, links from this provider may not work with Chromecast (e.g., if they require special referers). */
     open val hasChromecastSupport = true
 
-    /**If all links are encrypted then set this to false*/
+    /** If false, links from this provider might not be downloadable (e.g., if all links are encrypted). */
     open val hasDownloadSupport = true
 
-    /**Used for testing and can be used to disable the providers if WebView is not available*/
+    /** If true, this provider relies on WebView functionality. May be disabled if WebView is unavailable. */
     open val usesWebView = false
 
-    /** Determines which plugin a given provider is from. This is the full path to the plugin. */
+    /** The filename of the plugin this provider belongs to. Set by the plugin system. */
     var sourcePlugin: String? = null
 
+    /** If true, this provider has a main page (homepage) implementation. */
     open val hasMainPage = false
+    /** If true, this provider supports quick search functionality. */
     open val hasQuickSearch = false
 
     /**
-     * The timeout on the `loadLinks` functions in milliseconds,
-     * By default this should be around a few minutes to prevent any unexpected recursive call/extraction to drain resources,
-     * however if you need very long extraction times, you can can request it by changing this variable.
-     *
-     * Note that this is only a hint, and may not get respected if you request something too long.
-     * */
+     * Timeout in milliseconds for the `loadLinks` function.
+     * Providers can override this to request longer timeouts for complex extractions.
+     * This is a hint and may not be strictly respected if the requested timeout is excessively long.
+     */
     open val loadLinksTimeoutMs : Long? = null
 
     /**
-     * The timeout on the `getMainPage` functions in milliseconds.
-     *
-     * Note that this is only a hint, and may not get respected if you request something too long.
-     * */
+     * Timeout in milliseconds for the `getMainPage` function.
+     * This is a hint and may not be strictly respected for very long requests.
+     */
     open val getMainPageTimeoutMs : Long? = null
 
     /**
-     * The timeout on the `search` functions in milliseconds.
-     *
-     * Note that this is only a hint, and may not get respected if you request something too long.
-     * */
+     * Timeout in milliseconds for the `search` function.
+     * This is a hint and may not be strictly respected for very long requests.
+     */
     open val searchTimeoutMs : Long? = null
 
     /**
-     * The timeout on the `quickSearch` functions in milliseconds.
-     *
-     * Note that this is only a hint, and may not get respected if you request something too long.
-     * */
+     * Timeout in milliseconds for the `quickSearch` function.
+     * This is a hint and may not be strictly respected for very long requests.
+     */
     open val quickSearchTimeoutMs : Long? = null
 
     /**
-     * The timeout on the `loadSearch` functions in milliseconds.
-     *
-     * Note that this is only a hint, and may not get respected if you request something too long.
-     * */
+     * Timeout in milliseconds for the `load` (details page) function.
+     * This is a hint and may not be strictly respected for very long requests.
+     */
     open val loadTimeoutMs : Long? = null
 
 
     /**
-     * A set of which ids the provider can open with getLoadUrl()
-     * If the set contains SyncIdName.Imdb then getLoadUrl() can be started with
-     * an Imdb class which inherits from SyncId.
-     *
-     * getLoadUrl() is then used to get page url based on that ID.
-     *
-     * Example:
-     * "tt6723592" -> getLoadUrl(ImdbSyncId("tt6723592")) -> "mainUrl/imdb/tt6723592" -> load("mainUrl/imdb/tt6723592")
-     *
-     * This is used to launch pages from personal lists or recommendations using IDs.
-     **/
+     * A set of [SyncIdName] indicating which external ID types (e.g., IMDb, MAL) this provider
+     * can use to fetch a page URL via [getLoadUrl].
+     */
     open val supportedSyncNames = setOf<SyncIdName>()
 
+    /** The types of media this provider supports (e.g., Movie, TvSeries, Anime). */
     open val supportedTypes = setOf(
         TvType.Movie,
         TvType.TvSeries,
@@ -543,12 +547,21 @@ abstract class MainAPI {
         TvType.OVA,
     )
 
+    /** Indicates the VPN status requirement for this provider. */
     open val vpnStatus = VPNStatus.None
+    /** The type of provider (e.g., DirectProvider, MetaProvider). */
     open val providerType = ProviderType.DirectProvider
 
-    //emptyList<MainPageData>() //
+    /** List of [MainPageData] defining the structure of the provider's homepage. */
     open val mainPage = listOf(MainPageData("", "", false))
 
+    /**
+     * Fetches data for the provider's main page (homepage).
+     * @param page The page number to fetch (for pagination).
+     * @param request The [MainPageRequest] containing details about the section to load.
+     * @return A [HomePageResponse] containing the fetched data, or null on failure.
+     * @throws NotImplementedError if not overridden by the provider.
+     */
     // @WorkerThread
     open suspend fun getMainPage(
         page: Int,
@@ -557,47 +570,60 @@ abstract class MainAPI {
         throw NotImplementedError()
     }
 
+    /**
+     * Performs a search query on the provider.
+     * @param query The search string.
+     * @return A list of [SearchResponse] items, or null on failure.
+     * @throws NotImplementedError if not overridden by the provider.
+     */
     // @WorkerThread
     open suspend fun search(query: String): List<SearchResponse>? {
         throw NotImplementedError()
     }
 
+    /**
+     * Performs a quick search, typically returning fewer results or less detail than [search].
+     * @param query The search string.
+     * @return A list of [SearchResponse] items, or null on failure.
+     * @throws NotImplementedError if not overridden by the provider.
+     */
     // @WorkerThread
     open suspend fun quickSearch(query: String): List<SearchResponse>? {
         throw NotImplementedError()
     }
 
-    // @WorkerThread
     /**
-     * Based on data from search() or getMainPage() it generates a LoadResponse,
-     * basically opening the info page from a link.
-     * */
+     * Loads detailed information for a specific media item.
+     * @param url The URL of the media item, usually obtained from a [SearchResponse].
+     * @return A [LoadResponse] containing detailed media information, or null on failure.
+     * @throws NotImplementedError if not overridden by the provider.
+     */
+    // @WorkerThread
     open suspend fun load(url: String): LoadResponse? {
         throw NotImplementedError()
     }
 
     /**
-     * Largely redundant feature for most providers.
-     *
-     * This job runs in the background when a link is playing in exoplayer.
-     * First implemented to do polling for sflix to keep the link from getting expired.
-     *
-     * This function might be updated to include exoplayer timestamps etc in the future
-     * if the need arises.
-     * */
+     * A background job that can run while a link is playing.
+     * Useful for tasks like polling to keep links alive (e.g., sflix).
+     * May be updated to include player timestamps or other context in the future.
+     * @param extractorData Optional data string specific to the extractor, often from [ExtractorLink.extractorData].
+     * @throws NotImplementedError if not overridden by the provider.
+     */
     // @WorkerThread
     open suspend fun extractorVerifierJob(extractorData: String?) {
         throw NotImplementedError()
     }
 
-    /**Callback is fired once a link is found, will return true if method is executed successfully
-     * @param data dataUrl string returned from [load] function.
-     * @see newMovieLoadResponse
-     * @see newTvSeriesLoadResponse
-     * @see newLiveStreamLoadResponse
-     * @see newAnimeLoadResponse
-     * @see newTorrentLoadResponse
-     * */
+    /**
+     * Loads playback links and subtitles for a given media item.
+     * @param data The data URL or identifier for the media, usually from [LoadResponse.dataUrl].
+     * @param isCasting True if links are being loaded for Chromecast playback.
+     * @param subtitleCallback A callback function to be invoked for each [SubtitleFile] found.
+     * @param callback A callback function to be invoked for each [ExtractorLink] found.
+     * @return True if the method executed successfully (even if no links were found), false otherwise.
+     * @throws NotImplementedError if not overridden by the provider.
+     */
     // @WorkerThread
     open suspend fun loadLinks(
         data: String,
@@ -608,35 +634,65 @@ abstract class MainAPI {
         throw NotImplementedError()
     }
 
-    /** An okhttp interceptor for used in OkHttpDataSource */
+    /**
+     * Provides an OkHttp [Interceptor] that can be used for video playback requests.
+     * Useful for adding custom headers or modifying requests for specific extractors.
+     * @param extractorLink The [ExtractorLink] for which the interceptor is requested.
+     * @return An [Interceptor] instance, or null if no special interceptor is needed.
+     */
     open fun getVideoInterceptor(extractorLink: ExtractorLink): Interceptor? {
         return null
     }
 
     /**
-     * Get the load() url based on a sync ID like IMDb or MAL.
-     * Only contains SyncIds based on supportedSyncUrls.
-     **/
+     * Retrieves the provider-specific URL for a media item based on an external ID (e.g., IMDb, MAL).
+     * This is used to navigate to a provider's page from an external ID.
+     * The provider must declare support for the given [SyncIdName] in [supportedSyncNames].
+     * @param name The [SyncIdName] indicating the type of the external ID.
+     * @param id The external ID string.
+     * @return The provider-specific URL for the media item, or null if not found or not supported.
+     */
     open suspend fun getLoadUrl(name: SyncIdName, id: String): String? {
         return null
     }
 }
 
-/** Might need a different implementation for desktop*/
+/**
+ * Decodes a Base64 encoded string using ISO-8859-1 charset.
+ * @param string The Base64 encoded string.
+ * @return The decoded string.
+ */
 fun base64Decode(string: String): String {
     return String(base64DecodeArray(string), Charsets.ISO_8859_1)
 }
 
+/**
+ * Decodes a Base64 encoded string into a ByteArray.
+ * @param string The Base64 encoded string.
+ * @return The decoded ByteArray.
+ */
 @OptIn(ExperimentalEncodingApi::class)
 fun base64DecodeArray(string: String): ByteArray {
     return Base64.decode(string)
 }
 
+/**
+ * Encodes a ByteArray into a Base64 string.
+ * @param array The ByteArray to encode.
+ * @return The Base64 encoded string.
+ */
 @OptIn(ExperimentalEncodingApi::class)
 fun base64Encode(array: ByteArray): String {
     return Base64.encode(array)
 }
 
+/**
+ * Fixes a relative URL by prepending the provider's `mainUrl` if necessary.
+ * Returns null if the input URL is null or empty.
+ * @receiver The [MainAPI] instance providing the `mainUrl`.
+ * @param url The URL to fix.
+ * @return The absolute URL, or null if the input was null/empty.
+ */
 fun MainAPI.fixUrlNull(url: String?): String? {
     if (url.isNullOrEmpty()) {
         return null
@@ -644,6 +700,14 @@ fun MainAPI.fixUrlNull(url: String?): String? {
     return fixUrl(url)
 }
 
+/**
+ * Fixes a relative URL by prepending the provider's `mainUrl` if necessary.
+ * Handles URLs starting with "//" by prepending "https:".
+ * If the URL already starts with "http", or is a JSON object/array, it's returned servicio.
+ * @receiver The [MainAPI] instance providing the `mainUrl`.
+ * @param url The URL to fix.
+ * @return The absolute URL.
+ */
 fun MainAPI.fixUrl(url: String): String {
     if (url.startsWith("http") ||
         // Do not fix JSON objects and arrays when passed as urls.
@@ -666,27 +730,30 @@ fun MainAPI.fixUrl(url: String): String {
     }
 }
 
-/** Sort the urls based on quality
- * @param urls Set of [ExtractorLink]
- * */
+/**
+ * Sorts a set of [ExtractorLink]s by quality in descending order.
+ * @param urls The set of [ExtractorLink]s to sort.
+ * @return A list of [ExtractorLink]s sorted by quality.
+ */
 fun sortUrls(urls: Set<ExtractorLink>): List<ExtractorLink> {
     return urls.sortedBy { t -> -t.quality }
 }
 
-/** Capitalize the first letter of string.
- * @param str String to be capitalized
- * @return non-nullable String
+/**
+ * Capitalizes the first letter of a string.
+ * @param str The string to capitalize.
+ * @return The capitalized string. If the input is null, behavior depends on [capitalizeStringNullable].
  * @see capitalizeStringNullable
- * */
+ */
 fun capitalizeString(str: String): String {
     return capitalizeStringNullable(str) ?: str
 }
 
-/** Capitalize the first letter of string.
- * @param str String to be capitalized
- * @return nullable String
- * @see capitalizeString
- * */
+/**
+ * Capitalizes the first letter of a nullable string.
+ * @param str The nullable string to capitalize.
+ * @return The capitalized string, or null if the input was null.
+ */
 fun capitalizeStringNullable(str: String?): String? {
     if (str == null)
         return null
@@ -697,6 +764,11 @@ fun capitalizeStringNullable(str: String?): String? {
     }
 }
 
+/**
+ * Fixes the casing of a title string by capitalizing the first letter of each word.
+ * @param str The title string to fix.
+ * @return The title string with each word capitalized.
+ */
 fun fixTitle(str: String): String {
     return str.split(" ").joinToString(" ") {
         it.lowercase()
@@ -705,12 +777,10 @@ fun fixTitle(str: String): String {
 }
 
 /**
- * Get rhino context in a safe way as it needs to be initialized on the main thread.
- *
- * Make sure you get the scope using: val scope: Scriptable = rhino.initSafeStandardObjects()
- *
- * Use like the following: rhino.evaluateString(scope, js, "JavaScript", 1, null)
- **/
+ * Gets a Rhino JavaScript context, ensuring it's initialized on the main thread.
+ * The context is set to interpreted mode.
+ * @return An initialized Rhino [org.mozilla.javascript.Context].
+ */
 suspend fun getRhinoContext(): org.mozilla.javascript.Context {
     return Coroutines.mainWork {
         val rhino = org.mozilla.javascript.Context.enter()
@@ -720,56 +790,73 @@ suspend fun getRhinoContext(): org.mozilla.javascript.Context {
     }
 }
 
-/** https://www.imdb.com/title/tt2861424/ -> tt2861424
- * @param url Imdb Url you need to get the Id from.
- * @return imdb id formatted string
+/**
+ * Extracts an IMDb ID (e.g., "tt1234567") from an IMDb URL.
+ * @param url The IMDb URL string.
+ * @return The extracted IMDb ID, or null if not found.
  * @see imdbUrlToIdNullable
- * */
+ */
 fun imdbUrlToId(url: String): String? {
     return Regex("/title/(tt[0-9]*)").find(url)?.groupValues?.get(1)
         ?: Regex("tt[0-9]{5,}").find(url)?.groupValues?.get(0)
 }
 
-/** https://www.imdb.com/title/tt2861424/ -> tt2861424
- * @param url Imdb Url you need to get the Id from.
- * @return imdb id formatted nullable string
+/**
+ * Extracts an IMDb ID from a nullable IMDb URL string.
+ * @param url The nullable IMDb URL string.
+ * @return The extracted IMDb ID, or null if the URL is null or ID is not found.
  * @see imdbUrlToId
- * */
+ */
 fun imdbUrlToIdNullable(url: String?): String? {
     if (url == null) return null
     return imdbUrlToId(url)
 }
 
-/** enum class determines provider type:
- *
- * MetaProvider: When data is fetched from a 3rd party site like imdb
- *
- * DirectProvider: When all data is from the site
- * */
+/**
+ * Enum defining the type of an API provider.
+ */
 enum class ProviderType {
+    /** Provider that fetches metadata from third-party sites like IMDb or TMDB. */
     MetaProvider,
+    /** Provider that sources all its data directly from its own site. */
     DirectProvider,
 }
 
-/** enum class determines VPN status (Non, MightBeNeeded or Torrent) */
+/** Enum defining VPN status requirements for a provider. */
 enum class VPNStatus {
+    /** VPN is not required. */
     None,
+    /** VPN might be needed for optimal access or to bypass restrictions. */
     MightBeNeeded,
+    /** VPN is recommended or required, typically for torrent providers. */
     Torrent,
 }
 
-/** enum class determines Show status (Completed or Ongoing) */
+/** Enum defining the airing status of a TV show. */
 enum class ShowStatus {
+    /** The show has finished airing all its episodes. */
     Completed,
+    /** The show is currently airing new episodes. */
     Ongoing,
 }
 
+/**
+ * Enum representing the audio status of a media item, typically for anime.
+ * @property id An integer identifier for the status.
+ */
 enum class DubStatus(val id: Int) {
+    /** Status is not specified or not applicable. */
     None(-1),
+    /** The media is dubbed in the primary language. */
     Dubbed(1),
+    /** The media is subbed (has subtitles) in the primary language. */
     Subbed(0),
 }
 
+/**
+ * Enum representing the type of media.
+ * @param value An internal integer representation (currently unused in constructor).
+ */
 @Suppress("UNUSED_PARAMETER")
 enum class TvType(value: Int?) {
     Movie(1),
@@ -787,28 +874,42 @@ enum class TvType(value: Int?) {
     Music(13),
     AudioBook(14),
 
-    /** Won't load the built in player, make your own interaction */
+    /** Indicates that the media type requires custom player interaction and won't use the built-in player. */
     CustomMedia(15),
 
     Audio(16),
     Podcast(17),
 }
 
+/**
+ * Enum defining modes for automatic plugin downloading.
+ * @property value Integer representation of the mode.
+ */
 enum class AutoDownloadMode(val value: Int) {
+    /** Automatic downloads are disabled. */
     Disable(0),
+    /** Download plugins based on selected language filters. */
     FilterByLang(1),
+    /** Download all available plugins. */
     All(2),
+    /** Download only plugins marked as NSFW. */
     NsfwOnly(3);
 
     companion object {
+        /**
+         * Gets an [AutoDownloadMode] enum from its integer value.
+         * @param value The integer value of the mode.
+         * @return The corresponding [AutoDownloadMode], or null if not found.
+         */
         infix fun getEnum(value: Int): AutoDownloadMode? =
             entries.firstOrNull { it.value == value }
     }
 }
 
-/** Extension function of [TvType] to check if the type is Movie.
- * @return If the type is AnimeMovie, Live, Movie, Torrent returns true otherwise returns false.
- * */
+/**
+ * Checks if the [TvType] is a movie-like type.
+ * @return True if the type is [TvType.AnimeMovie], [TvType.Live], [TvType.Movie], or [TvType.Torrent]; false otherwise.
+ */
 fun TvType.isMovieType(): Boolean {
     return when (this) {
         TvType.AnimeMovie,
@@ -820,9 +921,10 @@ fun TvType.isMovieType(): Boolean {
     }
 }
 
-/** Extension function of [TvType] to check if the type is Audio.
- * @return If the type is Audio, AudioBook, Music, PodCast returns true otherwise returns false.
- * */
+/**
+ * Checks if the [TvType] is an audio-based type.
+ * @return True if the type is [TvType.Audio], [TvType.AudioBook], [TvType.Music], or [TvType.Podcast]; false otherwise.
+ */
 fun TvType.isAudioType(): Boolean {
     return when (this) {
         TvType.Audio,
@@ -834,30 +936,34 @@ fun TvType.isAudioType(): Boolean {
     }
 }
 
-/** Extension function of [TvType] to check if the type is Live stream.
- * @return If the type is Live returns true, otherwise returns false.
- * */
+/**
+ * Checks if the [TvType] is a live stream.
+ * @return True if the type is [TvType.Live]; false otherwise.
+ */
 fun TvType.isLiveStream(): Boolean {
     return this == TvType.Live
 }
 
-/** Extension function of [TvType] to check if the type has an Anime opening.
- * @return If the type is Anime or OVA returns true otherwise returns false.
- * */
+/**
+ * Checks if the [TvType] typically has an anime-style opening sequence.
+ * @return True if the type is [TvType.Anime] or [TvType.OVA]; false otherwise.
+ */
 fun TvType.isAnimeOp(): Boolean {
     return this == TvType.Anime || this == TvType.OVA
 }
 
-/** Data class for the Subtitle file info.
- * @property lang Subtitle file language.
- * @property url Subtitle file url to download/load the file.
- * */
+/**
+ * Represents a subtitle file.
+ * @property lang The language code (ISO 639-1 or similar) of the subtitle.
+ * @property url The URL from which the subtitle file can be downloaded or loaded.
+ */
 data class SubtitleFile(val lang: String, val url: String)
 
-/** Data class for the Homepage response info.
- * @property items List of [HomePageList] items.
- * @property hasNext if there is a next page or not.
- * */
+/**
+ * Represents the response for a homepage request.
+ * @property items A list of [HomePageList] items, each representing a section on the homepage.
+ * @property hasNext True if there are more pages of homepage content available for pagination.
+ */
 data class HomePageResponse
 @Deprecated("Use newHomePageResponse method", level = DeprecationLevel.WARNING)
 constructor(
@@ -865,20 +971,23 @@ constructor(
     val hasNext: Boolean = false
 )
 
-/** Data class for the Homepage list info.
- * @property name name of the category shows on homepage UI.
- * @property list list of [SearchResponse] items that will be added to the category.
- * @property isHorizontalImages here you can control how the items' cards will be appeared on the UI (Horizontal or Vertical) cards.
- * */
+/**
+ * Represents a list of items for a section on the homepage.
+ * @property name The display name of the section (e.g., "Trending Movies").
+ * @property list A list of [SearchResponse] items to be displayed in this section.
+ * @property isHorizontalImages If true, items in this section should be displayed with horizontal image cards. Defaults to false.
+ */
 data class HomePageList(
     val name: String,
     var list: List<SearchResponse>,
     val isHorizontalImages: Boolean = false
 )
 
-/** enum class holds search quality.
- *
- * [Movie release types](https://en.wikipedia.org/wiki/Pirated_movie_release_types)**/
+/**
+ * Enum representing the quality of a search result, often related to video release types.
+ * See [Movie release types](https://en.wikipedia.org/wiki/Pirated_movie_release_types).
+ * @param value An internal integer representation (currently unused in constructor).
+ */
 @Suppress("UNUSED_PARAMETER")
 enum class SearchQuality(value: Int?) {
     Cam(1),
@@ -899,9 +1008,11 @@ enum class SearchQuality(value: Int?) {
     WebRip(16)
 }
 
-/** Returns [SearchQuality] from String.
- * @param string String text that will be converted into [SearchQuality].
- * */
+/**
+ * Converts a string representation of quality (e.g., "HD", "CamRip") to a [SearchQuality] enum.
+ * @param string The string to convert.
+ * @return The corresponding [SearchQuality] enum, or null if no match is found.
+ */
 fun getQualityFromString(string: String?): SearchQuality? {
     //Add anything to here if you find a site that uses some specific naming convention
     val check = (string ?: return null).trim().lowercase().replace(" ", "")
@@ -949,17 +1060,15 @@ fun getQualityFromString(string: String?): SearchQuality? {
 
 
 /**
- * For APIs using the mainUrl in the prefix for `MainAPI::load`,
- * this function replaces the `scheme`, `host` and `port` from an old link to the new mainUrl.
+ * Updates a URL to use the scheme, host, and port of the provider's `mainUrl`.
+ * This is useful for APIs that use `mainUrl` as a prefix for loading content,
+ * allowing clone sites to correctly redirect paths.
  *
- * https://en.wikipedia.org/wiki/Uniform_Resource_Identifier
- * ```text
- *           userinfo       host      port
- *           ┌──┴───┐ ┌──────┴──────┐ ┌┴─┐
- *   https://john.doe@www.example.com:1234/forum/questions/?tag=networking&order=newest#:~:text=whatever
- *   └─┬─┘   └─────────────┬─────────────┘└───────┬───────┘ └────────────┬────────────┘ └───────┬───────┘
- *   scheme            authority                path                   query                 fragment
- * ```
+ * See [URI syntax](https://en.wikipedia.org/wiki/Uniform_Resource_Identifier) for details.
+ *
+ * @receiver The [MainAPI] instance providing the base `mainUrl`.
+ * @param url The original URL to update.
+ * @return The updated URL using the provider's `mainUrl` components, or the original URL on error.
  */
 fun MainAPI.updateUrl(url: String): String {
     try {
@@ -982,7 +1091,17 @@ fun MainAPI.updateUrl(url: String): String {
     }
 }
 
-/** Abstract interface of SearchResponse. */
+/**
+ * Base interface for search results.
+ * @property name The primary name or title of the search result.
+ * @property url The URL to load more details for this result.
+ * @property apiName The name of the API provider that returned this result.
+ * @property type The [TvType] of the media (e.g., Movie, TvSeries). Can be null.
+ * @property posterUrl Optional URL for the poster image.
+ * @property posterHeaders Optional map of headers for fetching the poster image.
+ * @property id Optional unique identifier for the result.
+ * @property quality Optional [SearchQuality] indicating the quality of the media.
+ */
 interface SearchResponse {
     val name: String
     val url: String
@@ -994,6 +1113,16 @@ interface SearchResponse {
     var quality: SearchQuality?
 }
 
+/**
+ * Factory function to create a [TorrentSearchResponse].
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The name of the torrent.
+ * @param url The URL to the torrent details or magnet link.
+ * @param type The [TvType], defaults to [TvType.Torrent].
+ * @param fix If true (default), applies [MainAPI.fixUrl] to the URL.
+ * @param initializer A lambda to further initialize the [TorrentSearchResponse] properties.
+ * @return An initialized [TorrentSearchResponse].
+ */
 fun MainAPI.newTorrentSearchResponse(
     name: String,
     url: String,
@@ -1014,6 +1143,16 @@ fun MainAPI.newTorrentSearchResponse(
     return builder
 }
 
+/**
+ * Factory function to create a [MovieSearchResponse].
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The name of the movie.
+ * @param url The URL to the movie details.
+ * @param type The [TvType], defaults to [TvType.Movie].
+ * @param fix If true (default), applies [MainAPI.fixUrl] to the URL.
+ * @param initializer A lambda to further initialize the [MovieSearchResponse] properties.
+ * @return An initialized [MovieSearchResponse].
+ */
 fun MainAPI.newMovieSearchResponse(
     name: String,
     url: String,
@@ -1028,6 +1167,16 @@ fun MainAPI.newMovieSearchResponse(
     return builder
 }
 
+/**
+ * Factory function to create a [LiveSearchResponse].
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The name of the live stream.
+ * @param url The URL to the live stream details.
+ * @param type The [TvType], defaults to [TvType.Live].
+ * @param fix If true (default), applies [MainAPI.fixUrl] to the URL.
+ * @param initializer A lambda to further initialize the [LiveSearchResponse] properties.
+ * @return An initialized [LiveSearchResponse].
+ */
 fun MainAPI.newLiveSearchResponse(
     name: String,
     url: String,
@@ -1046,6 +1195,16 @@ fun MainAPI.newLiveSearchResponse(
     return builder
 }
 
+/**
+ * Factory function to create a [TvSeriesSearchResponse].
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The name of the TV series.
+ * @param url The URL to the TV series details.
+ * @param type The [TvType], defaults to [TvType.TvSeries].
+ * @param fix If true (default), applies [MainAPI.fixUrl] to the URL.
+ * @param initializer A lambda to further initialize the [TvSeriesSearchResponse] properties.
+ * @return An initialized [TvSeriesSearchResponse].
+ */
 fun MainAPI.newTvSeriesSearchResponse(
     name: String,
     url: String,
@@ -1060,6 +1219,16 @@ fun MainAPI.newTvSeriesSearchResponse(
     return builder
 }
 
+/**
+ * Factory function to create an [AnimeSearchResponse].
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The name of the anime.
+ * @param url The URL to the anime details.
+ * @param type The [TvType], defaults to [TvType.Anime].
+ * @param fix If true (default), applies [MainAPI.fixUrl] to the URL.
+ * @param initializer A lambda to further initialize the [AnimeSearchResponse] properties.
+ * @return An initialized [AnimeSearchResponse].
+ */
 fun MainAPI.newAnimeSearchResponse(
     name: String,
     url: String,
@@ -1074,53 +1243,58 @@ fun MainAPI.newAnimeSearchResponse(
     return builder
 }
 
-/** Extension function that adds quality to [SearchResponse]
- * @param quality as string
- * */
+/**
+ * Extension function to add quality information to a [SearchResponse].
+ * @param quality A string representation of the quality (e.g., "HD", "CAM").
+ */
 fun SearchResponse.addQuality(quality: String) {
     this.quality = getQualityFromString(quality)
 }
 
-/** Extension function that adds poster to [SearchResponse]
- * @param url nullable string for poster url
- * @param headers Optional <String, String> map of request headers
- * */
+/**
+ * Extension function to add a poster URL and optional headers to a [SearchResponse].
+ * @param url The URL of the poster image. Can be null.
+ * @param headers Optional map of HTTP headers for fetching the poster.
+ */
 fun SearchResponse.addPoster(url: String?, headers: Map<String, String>? = null) {
     this.posterUrl = url
     this.posterHeaders = headers
 }
 
-/** Extension function that adds poster to [LoadResponse]
- * @param url nullable string for poster url
- * @param headers Optional <String, String> map of request headers
- * */
+/**
+ * Extension function to add a poster URL and optional headers to a [LoadResponse].
+ * @param url The URL of the poster image. Can be null.
+ * @param headers Optional map of HTTP headers for fetching the poster.
+ */
 fun LoadResponse.addPoster(url: String?, headers: Map<String, String>? = null) {
     this.posterUrl = url
     this.posterHeaders = headers
 }
 
-/** enum class of Actor roles (Main, Supporting, Background).*/
+/** Enum representing the role of an actor in a media production. */
 enum class ActorRole {
     Main,
     Supporting,
     Background,
 }
 
-/** Data class hold Actor personal information
- * @property name Actor name.
- * @property image Url nullable String to Actor image (Optional).
- * */
+/**
+ * Represents an actor's personal information.
+ * @property name The name of the actor.
+ * @property image Optional URL to the actor's image.
+ */
 data class Actor(
     val name: String,
     val image: String? = null,
 )
 
-/** Data class hold Actor information
- * @property actor [Actor] personal info, name & image.
- * @property role [ActorRole] (Optional).
- * @property roleString Actor role as a string (Optional).
- * @property voiceActor Voice [Actor] personal info, can be used in case of Animation for voice actors. (Optional).
- * */
+/**
+ * Represents an actor's role in a media production, including voice actor information if applicable.
+ * @property actor The [Actor] object containing personal information.
+ * @property role Optional [ActorRole] (e.g., Main, Supporting).
+ * @property roleString Optional string describing the role (e.g., character name).
+ * @property voiceActor Optional [Actor] object for the voice actor, if applicable (e.g., for animations).
+ */
 data class ActorData(
     val actor: Actor,
     val role: ActorRole? = null,
@@ -1128,9 +1302,10 @@ data class ActorData(
     val voiceActor: Actor? = null,
 )
 
-/** Data class of [SearchResponse] interface for Anime.
+/**
+ * Data class for anime search results, extending [SearchResponse].
  * @see newAnimeSearchResponse
- * */
+ */
 data class AnimeSearchResponse
 @Deprecated("Use newAnimeSearchResponse", level = DeprecationLevel.WARNING)
 constructor(
@@ -1151,6 +1326,7 @@ constructor(
     override var posterHeaders: Map<String, String>? = null,
 ) : SearchResponse
 
+/** Adds a dub status and optionally the number of episodes for that status to an [AnimeSearchResponse]. */
 fun AnimeSearchResponse.addDubStatus(status: DubStatus, episodes: Int? = null) {
     this.dubStatus = dubStatus?.also { it.add(status) } ?: EnumSet.of(status)
     if (this.type?.isMovieType() != true)
@@ -1158,20 +1334,24 @@ fun AnimeSearchResponse.addDubStatus(status: DubStatus, episodes: Int? = null) {
             this.episodes[status] = episodes
 }
 
+/** Convenience function to add dub status based on a boolean flag. */
 fun AnimeSearchResponse.addDubStatus(isDub: Boolean, episodes: Int? = null) {
     addDubStatus(if (isDub) DubStatus.Dubbed else DubStatus.Subbed, episodes)
 }
 
+/** Adds dubbed status with the specified number of episodes. */
 fun AnimeSearchResponse.addDub(episodes: Int?) {
     if (episodes == null || episodes <= 0) return
     addDubStatus(DubStatus.Dubbed, episodes)
 }
 
+/** Adds subbed status with the specified number of episodes. */
 fun AnimeSearchResponse.addSub(episodes: Int?) {
     if (episodes == null || episodes <= 0) return
     addDubStatus(DubStatus.Subbed, episodes)
 }
 
+/** Adds both dubbed and subbed statuses with their respective episode counts. */
 fun AnimeSearchResponse.addDubStatus(
     dubExist: Boolean,
     subExist: Boolean,
@@ -1185,6 +1365,7 @@ fun AnimeSearchResponse.addDubStatus(
         addDubStatus(DubStatus.Subbed, subEpisodes)
 }
 
+/** Adds dub status based on a string containing "(dub)" or "(sub)". */
 fun AnimeSearchResponse.addDubStatus(status: String, episodes: Int? = null) {
     if (status.contains("(dub)", ignoreCase = true)) {
         addDubStatus(DubStatus.Dubbed, episodes)
@@ -1193,9 +1374,10 @@ fun AnimeSearchResponse.addDubStatus(status: String, episodes: Int? = null) {
     }
 }
 
-/** Data class of [SearchResponse] interface for Torrent.
+/**
+ * Data class for torrent search results, extending [SearchResponse].
  * @see newTorrentSearchResponse
- * */
+ */
 data class TorrentSearchResponse
 @Deprecated("Use newTorrentSearchResponse", level = DeprecationLevel.WARNING)
 constructor(
@@ -1204,15 +1386,16 @@ constructor(
     override val apiName: String,
     override var type: TvType?,
 
-    override var posterUrl: String?,
+    override var posterUrl: String? = null,
     override var id: Int? = null,
     override var quality: SearchQuality? = null,
     override var posterHeaders: Map<String, String>? = null,
 ) : SearchResponse
 
-/** Data class of [SearchResponse] interface for Movies.
+/**
+ * Data class for movie search results, extending [SearchResponse].
  * @see newMovieSearchResponse
- * */
+ */
 data class MovieSearchResponse
 @Deprecated("Use newMovieSearchResponse", level = DeprecationLevel.WARNING)
 constructor(
@@ -1228,9 +1411,10 @@ constructor(
     override var posterHeaders: Map<String, String>? = null
 ) : SearchResponse
 
-/** Data class of [SearchResponse] interface for Live streams.
+/**
+ * Data class for live stream search results, extending [SearchResponse].
  * @see newLiveSearchResponse
- * */
+ */
 data class LiveSearchResponse
 @Deprecated("Use newLiveSearchResponse", level = DeprecationLevel.WARNING)
 constructor(
@@ -1246,9 +1430,10 @@ constructor(
     var lang: String? = null,
 ) : SearchResponse
 
-/** Data class of [SearchResponse] interface for Tv series.
+/**
+ * Data class for TV series search results, extending [SearchResponse].
  * @see newTvSeriesSearchResponse
- * */
+ */
 data class TvSeriesSearchResponse
 @Deprecated("Use newTvSeriesSearchResponse", level = DeprecationLevel.WARNING)
 constructor(
@@ -1265,11 +1450,13 @@ constructor(
     override var posterHeaders: Map<String, String>? = null,
 ) : SearchResponse
 
-/** Data class of Trailer data.
- * @property extractorUrl Url string of the Trailer video.
- * @property referer Nullable string of referer to be used in network request.
- * @property raw determines if [extractorUrl] should be used as direct Trailer video link instead of extracting it.
- * */
+/**
+ * Represents data for a trailer.
+ * @property extractorUrl The URL from which the trailer video can be extracted or played directly.
+ * @property referer Optional referer URL for the network request.
+ * @property raw If true, [extractorUrl] is a direct link to the video file. If false, it needs extraction.
+ * @property headers Optional map of HTTP headers for fetching the trailer.
+ */
 data class TrailerData(
     val extractorUrl: String,
     val referer: String?,
@@ -1279,88 +1466,106 @@ data class TrailerData(
     // var subtitles: List<SubtitleFile> = emptyList(),
 )
 
-/** Abstract interface of LoadResponse responses
- * @property name Title of the media, appears on result page.
- * @property url Url of the media.
- * @property apiName Plugin name, appears on result page.
- * @property type [TvType] of the media .
- * @property posterUrl Url of the media poster, appears on Top of result page.
- * @property year Year of the media, appears on result page.
- * @property plot Plot of the media, appears on result page.
- * @property rating Rating of the media, appears on result page (0-10000).
- * @property tags Tags of the media, appears on result page.
- * @property duration duration of the media, appears on result page.
- * @property trailers list of the media [TrailerData], used to load trailers.
- * @property recommendations list of the [SearchResponse] related to media, appears on result page.
- * @property actors list of the [ActorData] casted in the media, appears on result page.
- * @property comingSoon determines if the media is released or coming soon.
- * @property syncData Online sync services compatible with the media.
- * @property posterHeaders headers map used by network request to get the poster.
- * @property backgroundPosterUrl Url of the media background poster.
- * @property contentRating content rating of the media, appears on result page.
- * */
+/**
+ * Base interface for detailed media load responses.
+ * Contains common properties for movies, TV series, anime, etc.
+ */
 interface LoadResponse {
+    /** The primary name or title of the media. */
     var name: String
+    /** The original URL used to load this media item. */
     var url: String
+    /** The name of the API provider that supplied this data. */
     var apiName: String
+    /** The [TvType] of the media. */
     var type: TvType
+    /** Optional URL for the poster image. */
     var posterUrl: String?
+    /** Optional year of release or first airing. */
     var year: Int?
+    /** Optional plot summary or description. */
     var plot: String?
+    /** Optional rating, typically on a scale of 0-10000. */
     var rating: Int? // 0-10000
+    /** Optional list of genre tags. */
     var tags: List<String>?
+    /** Optional duration in minutes. */
     var duration: Int? // in minutes
+    /** Mutable list of [TrailerData] for the media. */
     var trailers: MutableList<TrailerData>
 
+    /** Optional list of recommended [SearchResponse] items. */
     var recommendations: List<SearchResponse>?
+    /** Optional list of [ActorData] for cast members. */
     var actors: List<ActorData>?
+    /** True if the media is not yet released or aired. */
     var comingSoon: Boolean
+    /** Mutable map for storing synchronization IDs from various services (e.g., MAL ID, IMDb ID). */
     var syncData: MutableMap<String, String>
+    /** Optional map of HTTP headers for fetching the poster image. */
     var posterHeaders: Map<String, String>?
+    /** Optional URL for a background poster or fanart image. */
     var backgroundPosterUrl: String?
+    /** Optional content rating string (e.g., "PG-13", "R"). */
     var contentRating: String?
 
     companion object {
+        /** Prefix for MyAnimeList ID in [syncData]. */
         var malIdPrefix = "" //malApi.idPrefix
+        /** Prefix for AniList ID in [syncData]. */
         var aniListIdPrefix = "" //aniListApi.idPrefix
+        /** Prefix for Simkl ID composite data in [syncData]. */
         var simklIdPrefix = "" //simklApi.idPrefix
+        /** Global flag to enable or disable trailer loading. */
         var isTrailersEnabled = true
 
         /**
-         * The ID string is a way to keep a collection of services in one single ID using a map
-         * This adds a database service (like imdb) to the string and returns the new string.
+         * Adds an external ID from a specific database service to a composite ID string.
+         * The composite ID string is a JSON map storing multiple external IDs.
+         * @param idString The existing composite ID string (JSON map), or null.
+         * @param database The [SimklSyncServices] enum representing the database (e.g., IMDb, TMDB).
+         * @param id The external ID to add. If null, [idString] is returned unchanged.
+         * @return The updated composite ID string (JSON map), or null if [id] was null and [idString] was null.
          */
         fun addIdToString(idString: String?, database: SimklSyncServices, id: String?): String? {
             if (id == null) return idString
             return (readIdFromString(idString) + mapOf(database to id)).toJson()
         }
 
-        /** Read the id string to get all other ids */
+        /**
+         * Reads a composite ID string (JSON map) and returns a map of [SimklSyncServices] to their respective IDs.
+         * @param idString The composite ID string to parse.
+         * @return A map of database services to their IDs. Returns an empty map if parsing fails or [idString] is null.
+         */
         fun readIdFromString(idString: String?): Map<SimklSyncServices, String> {
             return tryParseJson(idString) ?: return emptyMap()
         }
 
+        /** Checks if the [LoadResponse] represents a movie-like type. */
         fun LoadResponse.isMovie(): Boolean {
             return this.type.isMovieType() || this is MovieLoadResponse
         }
 
+        /** Adds a list of actor names to the [LoadResponse]. Each actor will have no image or specific role. */
         @JvmName("addActorNames")
         fun LoadResponse.addActors(actors: List<String>?) {
             this.actors = actors?.map { ActorData(Actor(it)) }
         }
 
+        /** Adds a list of actors with their role/character string to the [LoadResponse]. */
         @JvmName("addActors")
         fun LoadResponse.addActors(actors: List<Pair<Actor, String?>>?) {
             this.actors = actors?.map { (actor, role) -> ActorData(actor, roleString = role) }
         }
 
+        /** Adds a list of actors with their [ActorRole] to the [LoadResponse]. */
         @JvmName("addActorsRole")
         fun LoadResponse.addActors(actors: List<Pair<Actor, ActorRole?>>?) {
             this.actors = actors?.map { (actor, role) -> ActorData(actor, role = role) }
         }
 
         /**
-         * Internal helper function to add simkl ids from other databases.
+         * Internal helper to add an ID from a specific service to the Simkl composite ID.
          */
         private fun LoadResponse.addSimklId(
             database: SimklSyncServices,
@@ -1373,50 +1578,64 @@ interface LoadResponse {
             }
         }
 
+        /** Adds a list of actors (without roles) to the [LoadResponse]. */
         @JvmName("addActorsOnly")
         fun LoadResponse.addActors(actors: List<Actor>?) {
             this.actors = actors?.map { actor -> ActorData(actor) }
         }
 
+        /** Retrieves the MyAnimeList ID from [syncData]. */
         fun LoadResponse.getMalId(): String? {
             return this.syncData[malIdPrefix]
         }
 
+        /** Retrieves the AniList ID from [syncData]. */
         fun LoadResponse.getAniListId(): String? {
             return this.syncData[aniListIdPrefix]
         }
 
+        /** Retrieves the IMDb ID from the Simkl composite ID in [syncData]. */
         fun LoadResponse.getImdbId(): String? {
             return normalSafeApiCall {
                 readIdFromString(this.syncData[simklIdPrefix])[SimklSyncServices.Imdb]
             }
         }
 
+        /** Retrieves the TMDb ID from the Simkl composite ID in [syncData]. */
         fun LoadResponse.getTMDbId(): String? {
             return normalSafeApiCall {
                 readIdFromString(this.syncData[simklIdPrefix])[SimklSyncServices.Tmdb]
             }
         }
 
+        /** Adds a MyAnimeList ID to [syncData] and also to the Simkl composite ID. */
         fun LoadResponse.addMalId(id: Int?) {
             this.syncData[malIdPrefix] = (id ?: return).toString()
             this.addSimklId(SimklSyncServices.Mal, id.toString())
         }
 
+        /** Adds an AniList ID to [syncData] and also to the Simkl composite ID. */
         fun LoadResponse.addAniListId(id: Int?) {
             this.syncData[aniListIdPrefix] = (id ?: return).toString()
             this.addSimklId(SimklSyncServices.AniList, id.toString())
         }
 
+        /** Adds a Simkl ID to the Simkl composite ID in [syncData]. */
         fun LoadResponse.addSimklId(id: Int?) {
             this.addSimklId(SimklSyncServices.Simkl, id.toString())
         }
 
+        /** Adds an IMDb ID (extracted from a URL) to the Simkl composite ID in [syncData]. */
         fun LoadResponse.addImdbUrl(url: String?) {
             addImdbId(imdbUrlToIdNullable(url))
         }
 
-        /**better to call addTrailer with multiple trailers directly instead of calling this multiple times*/
+        /**
+         * Adds a single trailer to the [LoadResponse].
+         * @param trailerUrl The URL of the trailer.
+         * @param referer Optional referer for the trailer request.
+         * @param addRaw If true, treats [trailerUrl] as a direct video link. Otherwise, it might need extraction.
+         */
         @Suppress("RedundantSuspendModifier")
         suspend fun LoadResponse.addTrailer(
             trailerUrl: String?,
@@ -1457,6 +1676,13 @@ interface LoadResponse {
             trailers.addAll(newTrailers.map { TrailerData(listOf(it)) })
         }*/
 
+        /**
+         * Adds a single trailer with custom headers to the [LoadResponse].
+         * @param trailerUrl The URL of the trailer.
+         * @param referer Optional referer for the trailer request.
+         * @param addRaw If true, treats [trailerUrl] as a direct video link.
+         * @param headers Custom HTTP headers for the trailer request.
+         */
         @Suppress("RedundantSuspendModifier")
         suspend fun LoadResponse.addTrailer(
             trailerUrl: String?,
@@ -1468,6 +1694,12 @@ interface LoadResponse {
             this.trailers.add(TrailerData(trailerUrl, referer, addRaw, headers))
         }
 
+        /**
+         * Adds a list of trailers to the [LoadResponse].
+         * @param trailerUrls A list of trailer URLs.
+         * @param referer Optional referer for all trailer requests.
+         * @param addRaw If true, treats all URLs as direct video links.
+         */
         @Suppress("RedundantSuspendModifier")
         suspend fun LoadResponse.addTrailer(
             trailerUrls: List<String>?,
@@ -1502,30 +1734,36 @@ interface LoadResponse {
             this.trailers.addAll(trailers)*/
         }
 
+        /** Adds an IMDb ID to the Simkl composite ID in [syncData]. (Also marked as TODO for direct IMDb sync). */
         fun LoadResponse.addImdbId(id: String?) {
             // TODO add imdb sync
             this.addSimklId(SimklSyncServices.Imdb, id)
         }
 
+        /** Placeholder for adding a Trakt ID to [syncData]. (Marked as TODO). */
         @Suppress("UNUSED_PARAMETER")
         fun LoadResponse.addTrackId(id: String?) {
             // TODO add trackt sync
         }
 
+        /** Placeholder for adding a Kitsu ID to [syncData]. (Marked as TODO). */
         @Suppress("UNUSED_PARAMETER")
         fun LoadResponse.addkitsuId(id: String?) {
             // TODO add kitsu sync
         }
 
+        /** Adds a TMDb ID to the Simkl composite ID in [syncData]. (Also marked as TODO for direct TMDb sync). */
         fun LoadResponse.addTMDbId(id: String?) {
             // TODO add TMDb sync
             this.addSimklId(SimklSyncServices.Tmdb, id)
         }
 
+        /** Adds a rating to the [LoadResponse] from a string (e.g., "8.5/10" -> 8500). */
         fun LoadResponse.addRating(text: String?) {
             addRating(text.toRatingInt())
         }
 
+        /** Adds a rating (0-10000) to the [LoadResponse]. Validates the range. */
         fun LoadResponse.addRating(value: Int?) {
             if ((value ?: return) < 0 || value > 10000) {
                 return
@@ -1533,6 +1771,7 @@ interface LoadResponse {
             this.rating = value
         }
 
+        /** Adds duration in minutes to the [LoadResponse] from a string (e.g., "2h 30m", "150m"). */
         fun LoadResponse.addDuration(input: String?) {
             this.duration = getDurationFromString(input) ?: this.duration
         }
@@ -1798,6 +2037,16 @@ constructor(
     )
 }
 
+/**
+ * Factory function to create a [TorrentLoadResponse].
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The name of the torrent.
+ * @param url The URL related to the torrent.
+ * @param magnet Optional magnet URI for the torrent.
+ * @param torrent Optional URL to the .torrent file.
+ * @param initializer A lambda to further initialize the [TorrentLoadResponse] properties.
+ * @return An initialized [TorrentLoadResponse]. `comingSoon` is true if both magnet and torrent are blank.
+ */
 suspend fun MainAPI.newTorrentLoadResponse(
     name: String,
     url: String,
@@ -1820,9 +2069,10 @@ suspend fun MainAPI.newTorrentLoadResponse(
     return builder
 }
 
-/** Data class of [LoadResponse] interface for Anime.
+/**
+ * Data class for anime load responses, extending [LoadResponse] and [EpisodeResponse].
  * @see newAnimeLoadResponse
- * */
+ */
 data class AnimeLoadResponse
 @Deprecated("Use newAnimeLoadResponse method", level = DeprecationLevel.WARNING)
 constructor(
@@ -1945,13 +2195,27 @@ constructor(
 }
 
 /**
- * If episodes already exist appends the list.
- * */
+ * Appends a list of episodes to the existing list for a given [DubStatus].
+ * If no episodes exist for the status, a new list is created.
+ * @receiver The [AnimeLoadResponse] to modify.
+ * @param status The [DubStatus] of the episodes to add.
+ * @param episodes The list of [Episode]s to add. If null or empty, no action is taken.
+ */
 fun AnimeLoadResponse.addEpisodes(status: DubStatus, episodes: List<Episode>?) {
     if (episodes.isNullOrEmpty()) return
     this.episodes[status] = (this.episodes[status] ?: emptyList()) + episodes
 }
 
+/**
+ * Factory function to create an [AnimeLoadResponse].
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The primary name of the anime.
+ * @param url The URL to the anime details.
+ * @param type The [TvType] of the anime.
+ * @param comingSoonIfNone If true (default), sets `comingSoon` to true if no episodes are provided in the initializer.
+ * @param initializer A lambda to further initialize the [AnimeLoadResponse] properties.
+ * @return An initialized [AnimeLoadResponse].
+ */
 suspend fun MainAPI.newAnimeLoadResponse(
     name: String,
     url: String,
@@ -1973,9 +2237,10 @@ suspend fun MainAPI.newAnimeLoadResponse(
     return builder
 }
 
-/** Data class of [LoadResponse] interface for Live streams.
+/**
+ * Data class for live stream load responses, extending [LoadResponse].
  * @see newLiveStreamLoadResponse
- * */
+ */
 data class LiveStreamLoadResponse
 @Deprecated("Use newLiveStreamLoadResponse method", level = DeprecationLevel.WARNING)
 constructor(
@@ -2035,6 +2300,15 @@ constructor(
     )
 }
 
+/**
+ * Factory function to create a [LiveStreamLoadResponse].
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The name of the live stream.
+ * @param url The URL to the live stream details.
+ * @param dataUrl The data URL or identifier used to load the stream links.
+ * @param initializer A lambda to further initialize the [LiveStreamLoadResponse] properties.
+ * @return An initialized [LiveStreamLoadResponse]. `comingSoon` is true if `dataUrl` is blank.
+ */
 suspend fun MainAPI.newLiveStreamLoadResponse(
     name: String,
     url: String,
@@ -2053,9 +2327,10 @@ suspend fun MainAPI.newLiveStreamLoadResponse(
     return builder
 }
 
-/** Data class of [LoadResponse] interface for Movies.
+/**
+ * Data class for movie load responses, extending [LoadResponse].
  * @see newMovieLoadResponse
- * */
+ */
 data class MovieLoadResponse
 @Deprecated("Use newMovieLoadResponse method", level = DeprecationLevel.WARNING)
 constructor(
@@ -2115,6 +2390,16 @@ constructor(
     )
 }
 
+/**
+ * Factory function to create a [MovieLoadResponse] using a generic data object (which will be serialized to JSON).
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The name of the movie.
+ * @param url The URL to the movie details.
+ * @param type The [TvType] of the movie.
+ * @param data A generic data object that will be converted to a JSON string for `dataUrl`.
+ * @param initializer A lambda to further initialize the [MovieLoadResponse] properties.
+ * @return An initialized [MovieLoadResponse]. `comingSoon` is true if the serialized `data` is blank.
+ */
 suspend fun <T> MainAPI.newMovieLoadResponse(
     name: String,
     url: String,
@@ -2145,6 +2430,16 @@ suspend fun <T> MainAPI.newMovieLoadResponse(
     return builder
 }
 
+/**
+ * Factory function to create a [MovieLoadResponse] using a string for `dataUrl`.
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The name of the movie.
+ * @param url The URL to the movie details.
+ * @param type The [TvType] of the movie.
+ * @param dataUrl The data URL or identifier used to load the movie links.
+ * @param initializer A lambda to further initialize the [MovieLoadResponse] properties.
+ * @return An initialized [MovieLoadResponse]. `comingSoon` is true if `dataUrl` is blank.
+ */
 suspend fun MainAPI.newMovieLoadResponse(
     name: String,
     url: String,
@@ -2165,17 +2460,19 @@ suspend fun MainAPI.newMovieLoadResponse(
     return builder
 }
 
-/** Episode information that will be passed to LoadLinks function & showed on UI
- * @property data string used as main LoadLinks fun parameter.
- * @property name Name of the Episode.
- * @property season Season number.
- * @property episode Episode number.
- * @property posterUrl URL of Episode's poster image.
- * @property rating Episode rating.
- * @property date Episode air date, see addDate.
- * @property runTime Episode runtime in seconds.
+/**
+ * Represents information for a single episode.
+ * @property data The data string (often a URL or JSON) used by `loadLinks` to fetch playback links for this episode.
+ * @property name Optional name of the episode.
+ * @property season Optional season number.
+ * @property episode Optional episode number within the season.
+ * @property posterUrl Optional URL for the episode's thumbnail or poster.
+ * @property rating Optional rating for the episode.
+ * @property description Optional plot summary or description of the episode.
+ * @property date Optional air date of the episode as a Unix timestamp (milliseconds).
+ * @property runTime Optional runtime of the episode in seconds.
  * @see newEpisode
- * */
+ */
 data class Episode
 @Deprecated("Use newEpisode", level = DeprecationLevel.WARNING)
 constructor(
@@ -2209,6 +2506,11 @@ constructor(
     )
 }
 
+/**
+ * Sets the air date of an episode from a date string.
+ * @param date The date string.
+ * @param format The date format string (default: "yyyy-MM-dd").
+ */
 fun Episode.addDate(date: String?, format: String = "yyyy-MM-dd") {
     try {
         this.date = SimpleDateFormat(format).parse(date ?: return)?.time
@@ -2217,10 +2519,19 @@ fun Episode.addDate(date: String?, format: String = "yyyy-MM-dd") {
     }
 }
 
+/** Sets the air date of an episode from a [Date] object. */
 fun Episode.addDate(date: Date?) {
     this.date = date?.time
 }
 
+/**
+ * Factory function to create an [Episode] using a URL for its data.
+ * @receiver The [MainAPI] instance creating this episode.
+ * @param url The URL that will be used as the `data` property for loading links.
+ * @param initializer A lambda to further initialize the [Episode] properties.
+ * @param fix If true (default), applies [MainAPI.fixUrl] to the URL.
+ * @return An initialized [Episode].
+ */
 fun MainAPI.newEpisode(
     url: String,
     initializer: Episode.() -> Unit = { },
@@ -2234,6 +2545,13 @@ fun MainAPI.newEpisode(
     return builder
 }
 
+/**
+ * Factory function to create an [Episode] using a generic data object (which will be serialized to JSON).
+ * @receiver The [MainAPI] instance creating this episode.
+ * @param data A generic data object that will be converted to a JSON string for the `data` property.
+ * @param initializer A lambda to further initialize the [Episode] properties.
+ * @return An initialized [Episode]. Throws [ErrorLoadingException] if `data` is null or serialization fails.
+ */
 fun <T> MainAPI.newEpisode(
     data: T,
     initializer: Episode.() -> Unit = { }
@@ -2251,19 +2569,31 @@ fun <T> MainAPI.newEpisode(
     return builder
 }
 
+/**
+ * Interface defining the minimum properties required for a downloadable item.
+ */
 interface IDownloadableMinimum {
+    /** The URL of the downloadable content. */
     val url: String
+    /** The referer URL to be used for the download request. */
     val referer: String
+    /** A map of HTTP headers to be used for the download request. */
     val headers: Map<String, String>
 }
 
+/**
+ * Generates a unique integer ID for a downloadable item based on its URL's hash code.
+ * @receiver The [IDownloadableMinimum] item.
+ * @return An integer ID.
+ */
 fun IDownloadableMinimum.getId(): Int {
     return url.hashCode()
 }
 
 /**
- * Set of sync services simkl is compatible with.
- * Add more as required: https://simkl.docs.apiary.io/#reference/search/id-lookup/get-items-by-id
+ * Enum representing various synchronization services that Simkl can integrate with.
+ * See [Simkl ID Lookup](https://simkl.docs.apiary.io/#reference/search/id-lookup/get-items-by-id).
+ * @property originalName The name of the service as used by Simkl API.
  */
 enum class SimklSyncServices(val originalName: String) {
     Simkl("simkl"),
@@ -2383,6 +2713,16 @@ constructor(
     )
 }
 
+/**
+ * Factory function to create a [TvSeriesLoadResponse].
+ * @receiver The [MainAPI] instance creating this response.
+ * @param name The name of the TV series.
+ * @param url The URL to the TV series details.
+ * @param type The [TvType] of the series.
+ * @param episodes A list of [Episode]s for the series.
+ * @param initializer A lambda to further initialize the [TvSeriesLoadResponse] properties.
+ * @return An initialized [TvSeriesLoadResponse]. `comingSoon` is true if the `episodes` list is empty.
+ */
 suspend fun MainAPI.newTvSeriesLoadResponse(
     name: String,
     url: String,
@@ -2403,6 +2743,11 @@ suspend fun MainAPI.newTvSeriesLoadResponse(
     return builder
 }
 
+/**
+ * Fetches all URLs from a given text.
+ * @param text The text to search for URLs.
+ * @return A list of found URLs. Returns an empty list if [text] is null or empty.
+ */
 fun fetchUrls(text: String?): List<String> {
     if (text.isNullOrEmpty()) {
         return listOf()
@@ -2412,9 +2757,21 @@ fun fetchUrls(text: String?): List<String> {
     return linkRegex.findAll(text).map { it.value.trim().removeSurrounding("\"") }.toList()
 }
 
+/**
+ * Converts a rating string (e.g., "8.5/10", "75%") to an integer representation (0-10000).
+ * @receiver Nullable string containing the rating.
+ * @return The rating as an integer (0-10000), or null if parsing fails.
+ */
 fun String?.toRatingInt(): Int? =
     this?.replace(" ", "")?.trim()?.toDoubleOrNull()?.absoluteValue?.times(1000f)?.toInt()
 
+/**
+ * Data class representing tracker information for a media item.
+ * @property malId Optional MyAnimeList ID.
+ * @property aniId Optional AniList ID.
+ * @property image Optional URL for a smaller image/poster.
+ * @property cover Optional URL for a larger cover/banner image.
+ */
 data class Tracker(
     val malId: Int? = null,
     val aniId: String? = null,
@@ -2422,15 +2779,19 @@ data class Tracker(
     val cover: String? = null,
 )
 
+/** Data class representing the structure of an AniList search API response. */
 data class AniSearch(
     @JsonProperty("data") var data: Data? = Data()
 ) {
+    /** Nested data structure within [AniSearch]. */
     data class Data(
         @JsonProperty("Page") var page: Page? = Page()
     ) {
+        /** Nested page structure within [AniSearch.Data]. */
         data class Page(
             @JsonProperty("media") var media: ArrayList<Media> = arrayListOf()
         ) {
+            /** Represents a single media item in AniList search results. */
             data class Media(
                 @JsonProperty("title") var title: Title? = null,
                 @JsonProperty("id") var id: Int? = null,
@@ -2440,15 +2801,18 @@ data class AniSearch(
                 @JsonProperty("coverImage") var coverImage: CoverImage? = null,
                 @JsonProperty("bannerImage") var bannerImage: String? = null,
             ) {
+                /** Holds URLs for cover images of different sizes. */
                 data class CoverImage(
                     @JsonProperty("extraLarge") var extraLarge: String? = null,
                     @JsonProperty("large") var large: String? = null,
                 )
 
+                /** Holds romaji and English titles for a media item. */
                 data class Title(
                     @JsonProperty("romaji") var romaji: String? = null,
                     @JsonProperty("english") var english: String? = null,
                 ) {
+                    /** Checks if this title matches a given user title (case-insensitive). */
                     fun isMatchingTitles(title: String?): Boolean {
                         if (title == null) return false
                         return english.equals(title, true) || romaji.equals(title, true)
@@ -2460,18 +2824,23 @@ data class AniSearch(
 }
 
 /**
- * used for the getTracker() method
- **/
+ * Enum representing different types of media for tracker services like AniList.
+ */
 enum class TrackerType {
     MOVIE,
     TV,
     TV_SHORT,
-    ONA,
-    OVA,
+    ONA, // Original Net Animation
+    OVA, // Original Video Animation
     SPECIAL,
     MUSIC;
 
     companion object {
+        /**
+         * Gets a set of relevant [TrackerType]s based on a [TvType].
+         * @param type The [TvType] of the media.
+         * @return A set of corresponding [TrackerType]s.
+         */
         fun getTypes(type: TvType): Set<TrackerType> {
             return when (type) {
                 TvType.Movie -> setOf(MOVIE)
