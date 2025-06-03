@@ -78,6 +78,7 @@ import com.lagradost.cloudstream3.ui.details.DetailsViewModel
 // import com.lagradost.cloudstream3.ui.details.Episode // No longer used by AppNavigation directly
 import com.lagradost.cloudstream3.ui.home.ContentItem // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.HomePageList // Assuming this exists
+import com.lagradost.cloudstream3.ui.download.DownloadScreen // Added import
 import com.lagradost.cloudstream3.ui.home.HomeScreen // Added import
 import com.lagradost.cloudstream3.ui.home.HomeViewModel
 import com.lagradost.cloudstream3.ui.library.LibraryScreen // Added import
@@ -175,6 +176,9 @@ fun AppNavigation(
                 onNavigateBack = { navController.popBackStack() },
                 onEnterPiPMode = onEnterPiPMode // Pass lambda down
             )
+        }
+        composable(Screen.Download.route) {
+            DownloadScreen()
         }
     }
 }

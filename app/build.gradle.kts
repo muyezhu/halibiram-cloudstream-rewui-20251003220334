@@ -175,6 +175,8 @@ dependencies {
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.json)
+    testImplementation(libs.mockito.kotlin) // Added for Mockito
+    testImplementation(libs.kotlinx.coroutines.test) // Added for coroutines testing
     androidTestImplementation(platform(libs.androidx.compose.bom)) // Added
     androidTestImplementation(libs.androidTestCore) // Using new simpler alias
     implementation(libs.junit.ktx)
