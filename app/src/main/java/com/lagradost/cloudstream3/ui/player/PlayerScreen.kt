@@ -26,8 +26,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.StyledPlayerView
+// import androidx.media3.ui.AspectRatioFrameLayout // AspectRatioFrameLayout is part of PlayerView
+import androidx.media3.ui.PlayerView // Changed from StyledPlayerView
 import androidx.mediarouter.app.MediaRouteButton
 import com.google.android.gms.cast.framework.* // Wildcard import for Google Cast
 import com.google.android.gms.cast.* // Wildcard import for Google Cast
@@ -99,15 +99,15 @@ fun PlayerScreen(
             exoPlayer?.let { player ->
                 AndroidView(
                     factory = { ctx ->
-                        StyledPlayerView(ctx).apply {
+                        PlayerView(ctx).apply { // Changed to PlayerView
                             this.player = player
-                            useController = false // We use our custom Compose controls
-                            resizeMode = uiState.resizeMode // Ensure this is part of uiState
+                            this.useController = false // We use our custom Compose controls
+                            setResizeMode(uiState.resizeMode) // Ensure this is part of uiState, used setResizeMode
                         }
                     },
                     update = { view ->
                         view.player = player
-                        view.resizeMode = uiState.resizeMode // Ensure this is part of uiState
+                        view.setResizeMode(uiState.resizeMode) // Ensure this is part of uiState, used setResizeMode
                     },
                     modifier = Modifier.fillMaxSize()
                 )

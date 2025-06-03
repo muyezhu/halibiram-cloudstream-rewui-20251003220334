@@ -12,6 +12,7 @@ import com.fasterxml.jackson.module.kotlin.kotlinModule
 // import com.lagradost.cloudstream3.AcraApplication.Companion.setKeyClass
 import com.lagradost.cloudstream3.AcraApplication // Only import AcraApplication itself for context access
 import com.lagradost.cloudstream3.mvvm.logError
+import java.io.File // Added import
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty
 import kotlin.reflect.jvm.java

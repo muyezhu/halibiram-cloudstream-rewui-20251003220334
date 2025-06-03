@@ -64,7 +64,8 @@ import androidx.navigation.navArgument
 // import coil.compose.AsyncImagePainter // No longer used by AppNavigation directly (moved with ContentCard)
 // import coil.request.ImageRequest // No longer used by AppNavigation directly (moved with ContentCard)
 import com.google.accompanist.navigation.animation.AnimatedNavHost
-import com.google.accompanist.navigation.animation.composable
+// import com.google.accompanist.navigation.animation.composable // Removed
+import androidx.navigation.compose.composable // Added for core navigation composable
 import com.lagradost.cloudstream3.PlayerViewModelFactory
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ui.details.DetailsScreen // Assuming this exists
@@ -72,6 +73,7 @@ import com.lagradost.cloudstream3.ui.details.DetailsViewModel
 // import com.lagradost.cloudstream3.ui.details.Episode // No longer used by AppNavigation directly
 import com.lagradost.cloudstream3.ui.home.ContentItem // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.HomePageList // Assuming this exists
+import com.lagradost.cloudstream3.ui.home.HomeScreen // Added import
 import com.lagradost.cloudstream3.ui.home.HomeViewModel
 import com.lagradost.cloudstream3.ui.library.LibraryScreen // Added import
 

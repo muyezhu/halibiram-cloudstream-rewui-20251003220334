@@ -333,25 +333,22 @@ class PlayerViewModel(
         if (_isCasting.value) return // Subtitle selection on cast device is handled differently (e.g., via Cast SDK UI components or custom messages)
         val player = exoPlayer ?: return
 
-        val textGroup = player.currentTracks.groups.find { it.type == C.TRACK_TYPE_TEXT }
+        val textGroup = player.currentTracks.groups.find { it.type == C.TRACK_TYPE_TEXT }?.mediaTrackGroup
         val currentTrackSelectionParameters = player.trackSelectionParameters
         val newParametersBuilder = currentTrackSelectionParameters.buildUpon()
 
-        if (textGroup == null) { // Should not happen if availableSubtitles is populated, but good for safety
+        if (textGroup == null) {
             newParametersBuilder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-            newParametersBuilder.setTrackSelectionOverrides(TrackSelectionParameters.TrackSelectionOverrides.EMPTY) // Clear any existing text overrides
-            _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = "off") // No text tracks
+            newParametersBuilder.clearTrackOverrides(C.TRACK_TYPE_TEXT)
+            _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = "off")
         } else if (trackId == null || trackId == "off") {
             newParametersBuilder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-            // Clear overrides for the text track group specifically
-            val currentOverrides = currentTrackSelectionParameters.trackSelectionOverrides
-            val newOverridesBuilder = currentOverrides.buildUpon().removeOverride(textGroup.mediaTrackGroup)
-            newParametersBuilder.setTrackSelectionOverrides(newOverridesBuilder.build())
+            newParametersBuilder.clearTrackOverrides(C.TRACK_TYPE_TEXT)
             _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = "off")
         } else {
             var selectedTrackIndex = -1
             for (i in 0 until textGroup.length) {
-                val formatId = textGroup.getTrackFormat(i).id ?: "${textGroup.type}_${i}"
+                val formatId = textGroup.getFormat(i).id ?: "${textGroup.type}_${i}"
                 if (formatId == trackId) {
                     selectedTrackIndex = i
                     break
@@ -359,18 +356,13 @@ class PlayerViewModel(
             }
 
             if (selectedTrackIndex != -1) {
-                val foundOverride = TrackSelectionOverride(textGroup.mediaTrackGroup, selectedTrackIndex)
-                val currentOverrides = currentTrackSelectionParameters.trackSelectionOverrides
-                // It's common to clear other overrides of the same type when selecting a specific one
-                val newOverridesBuilder = currentOverrides.buildUpon()
-                    .clearOverridesOfType(C.TRACK_TYPE_TEXT) // Clear previous text selections
-                    .addOverride(foundOverride)
-                newParametersBuilder.setTrackSelectionOverrides(newOverridesBuilder.build())
                 newParametersBuilder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                newParametersBuilder.clearTrackOverrides(C.TRACK_TYPE_TEXT) // Clear previous text selections
+                newParametersBuilder.addOverride(TrackSelectionOverride(textGroup, selectedTrackIndex))
                 _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = trackId)
             } else {
                 // Track ID not found, revert to current or log error
-                _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = _uiState.value.selectedSubtitleTrackId)
+                 _uiState.value = _uiState.value.copy(selectedSubtitleTrackId = _uiState.value.selectedSubtitleTrackId)
             }
         }
         player.trackSelectionParameters = newParametersBuilder.build()
@@ -381,7 +373,7 @@ class PlayerViewModel(
         if (_isCasting.value) return
         val player = exoPlayer ?: return
 
-        val videoGroup = player.currentTracks.groups.find { it.type == C.TRACK_TYPE_VIDEO }
+        val videoGroup = player.currentTracks.groups.find { it.type == C.TRACK_TYPE_VIDEO }?.mediaTrackGroup
         val currentTrackSelectionParameters = player.trackSelectionParameters
         val newParametersBuilder = currentTrackSelectionParameters.buildUpon()
 
@@ -391,15 +383,12 @@ class PlayerViewModel(
         }
 
         if (trackId == null) { // Auto or default
-            // To select "auto" or default, typically you remove specific overrides for the video track group
-            val currentOverrides = currentTrackSelectionParameters.trackSelectionOverrides
-            val newOverridesBuilder = currentOverrides.buildUpon().removeOverride(videoGroup.mediaTrackGroup)
-            newParametersBuilder.setTrackSelectionOverrides(newOverridesBuilder.build())
+            newParametersBuilder.clearTrackOverrides(C.TRACK_TYPE_VIDEO)
             _uiState.value = _uiState.value.copy(selectedQualityTrackId = null) // Represent 'auto' or 'default'
         } else {
             var trackIndexToSelect = -1
             for (i in 0 until videoGroup.length) {
-                val formatId = videoGroup.getTrackFormat(i).id ?: "${videoGroup.type}_${i}"
+                val formatId = videoGroup.getFormat(i).id ?: "${videoGroup.type}_${i}"
                 if (formatId == trackId) {
                     trackIndexToSelect = i
                     break
@@ -407,12 +396,8 @@ class PlayerViewModel(
             }
 
             if (trackIndexToSelect != -1) {
-                val foundOverride = TrackSelectionOverride(videoGroup.mediaTrackGroup, trackIndexToSelect)
-                // For video, usually you clear other overrides of this type and add the new one.
-                val newOverridesInnerBuilder = TrackSelectionParameters.TrackSelectionOverrides.Builder() // Renamed to avoid conflict
-                    .clearOverridesOfType(C.TRACK_TYPE_VIDEO) // Clear other video overrides
-                    .addOverride(foundOverride)
-                newParametersBuilder.setTrackSelectionOverrides(newOverridesInnerBuilder.build()) // Use the inner builder
+                newParametersBuilder.clearTrackOverrides(C.TRACK_TYPE_VIDEO) // Clear other video overrides
+                newParametersBuilder.addOverride(TrackSelectionOverride(videoGroup, trackIndexToSelect))
                 _uiState.value = _uiState.value.copy(selectedQualityTrackId = trackId)
             } else {
                 // Track ID not found

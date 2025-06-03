@@ -10,9 +10,9 @@ import coil.compose.LocalImageLoader
 import coil.compose.rememberAsyncImagePainter
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import coil.network.NetworkHeaders
-import coil3.PlatformContext
-import coil3.SingletonImageLoader
+// import coil.network.NetworkHeaders // Not directly used here, but keep for now if other files expect it via AcraApplication context
+// import coil3.PlatformContext // Removed
+// import coil3.SingletonImageLoader // Removed
 import com.lagradost.api.setContext
 import com.lagradost.cloudstream3.plugins.PluginManager
 import com.lagradost.cloudstream3.utils.DataStore.getKey
@@ -20,7 +20,7 @@ import com.lagradost.cloudstream3.utils.DataStore.getKeys
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.utils.DataStore.setKey
-// import com.lagradost.cloudstream3.utils.ImageLoader // This is a local class, not the coil one
+import com.lagradost.cloudstream3.utils.ImageLoader // This is our utility class
 import org.acra.ACRA
 import org.acra.ReportField
 import org.acra.config.CoreConfiguration
@@ -55,10 +55,12 @@ class ExceptionHandler(val errorFile: File, val onError: (() -> Unit)) :
 
 }
 
-class AcraApplication : Application(), SingletonImageLoader.Factory {
+class AcraApplication : Application() { // Removed SingletonImageLoader.Factory
 
     override fun onCreate() {
         super.onCreate()
+        // Initialize Coil ImageLoader
+        imageLoader = com.lagradost.cloudstream3.utils.ImageLoader.buildImageLoader(applicationContext)
 
         ExceptionHandler(filesDir.resolve("last_error")) {
             // Safely attempt to restart the application.
@@ -97,13 +99,11 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
         }
     }
 
-    override fun newImageLoader(context: PlatformContext): coil3.ImageLoader {
-        // Coil Module will be initialized & setSafe globally when first loadImage() is invoked
-        return com.lagradost.cloudstream3.utils.ImageLoader.buildImageLoader(applicationContext)
-    }
+    // Removed newImageLoader method
 
     companion object {
         var exceptionHandler: ExceptionHandler? = null
+        lateinit var imageLoader: coil.ImageLoader // Added for Coil 2.x
 
         /** Use to get activity from Context */
         tailrec fun Context.getActivity(): Activity? {

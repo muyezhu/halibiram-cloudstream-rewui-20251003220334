@@ -21,6 +21,7 @@ import com.lagradost.cloudstream3.utils.DataStoreHelper
 import com.lagradost.cloudstream3.utils.DataStoreHelper.getAllSubscriptions
 import com.lagradost.cloudstream3.utils.DataStoreHelper.getDub
 import com.lagradost.cloudstream3.utils.AttributeHelper.colorFromAttribute // Changed import
+import com.lagradost.cloudstream3.utils.Constants.API_NAME_EXTRA_KEY // Added import
 import com.lagradost.cloudstream3.utils.VideoDownloadManager.getImageBitmapFromUrl
 import kotlinx.coroutines.withTimeoutOrNull
 import android.app.NotificationChannel // Added for createNotificationChannel
@@ -192,7 +193,7 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
                         val intent = Intent(context, MainActivity::class.java).apply {
                             data = savedData.url.toUri()
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        }.putExtra(MainActivity.API_NAME_EXTRA_KEY, api.name)
+                        }.putExtra(API_NAME_EXTRA_KEY, api.name) // Changed to use imported constant
 
                         val pendingIntent =
                             PendingIntentCompat.getActivity(context, 0, intent, 0, false)

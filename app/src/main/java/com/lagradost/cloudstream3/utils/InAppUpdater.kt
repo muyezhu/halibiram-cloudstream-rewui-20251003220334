@@ -343,3 +343,54 @@ class InAppUpdater {
         }
     }
 }
+
+@Composable
+fun UpdateDialog(
+    activity: Activity, // Assuming Activity is needed for context or actions
+    updateInfo: InAppUpdater.Companion.Update,
+    settingsManager: android.content.SharedPreferences, // Using full class for clarity
+    checkAutoUpdate: Boolean,
+    onDismiss: () -> Unit
+) {
+    ComposeAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Update Available") }, // TODO: Use stringResource
+        text = {
+            Column {
+                Text("Version: ${updateInfo.updateVersion ?: "N/A"}") // TODO: Use stringResource
+                Text(updateInfo.changelog ?: "No changelog available.") // TODO: Use stringResource
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    // Handle download and install
+                    Coroutines.ioSafe { // Assuming Coroutines.ioSafe is available
+                        if (updateInfo.updateURL != null) {
+                            activity.downloadUpdate(updateInfo.updateURL) // Call the suspend function
+                        }
+                        onDismiss()
+                    }
+                }
+            ) {
+                Text("Download") // TODO: Use stringResource
+            }
+        },
+        dismissButton = {
+            Row { // Use Row for multiple dismiss options if needed
+                TextButton(onClick = {
+                    // Skip this version
+                    if (updateInfo.updateNodeId != null) {
+                        settingsManager.edit().putString(InAppUpdater.Companion.SKIP_UPDATE_KEY, updateInfo.updateNodeId).apply()
+                    }
+                    onDismiss()
+                }) {
+                    Text("Skip") // TODO: Use stringResource
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Later") // TODO: Use stringResource
+                }
+            }
+        }
+    )
+}
