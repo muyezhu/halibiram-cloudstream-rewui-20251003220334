@@ -307,8 +307,8 @@ fun DetailsScreen(
                     }
                 }
                 else -> {
-                     Text( // TODO: Replace with EmptyStateView from AppNavigation?
-                        text = "No details available.",
+                    ErrorStateView(
+                        errorMessage = "No details available.",
                         modifier = Modifier.align(Alignment.Center).padding(16.dp)
                     )
                 }
