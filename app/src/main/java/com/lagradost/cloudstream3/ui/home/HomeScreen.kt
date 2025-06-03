@@ -63,47 +63,25 @@ fun HomeScreen(
     onContentClick: (ContentItem) -> Unit
 ) {
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-    val playInExternalAppState by homeViewModel.playInExternalAppState.collectAsStateWithLifecycle() // Collect the state
-
-    val snackbarHostState = remember { SnackbarHostState() } // For showing Snackbars
-    val context = LocalContext.current // For string resources in LaunchedEffect
-    val lazyListState = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() }
-
-    LaunchedEffect(playInExternalAppState) {
-        when (val state = playInExternalAppState) {
-            is PlayInExternalAppState.Success -> {
-                // Consider if a success message is needed, often it's not if the app switch is clear
-                // snackbarHostState.showSnackbar("Video started in external player.")
-                homeViewModel.resetPlayInExternalAppState()
-            }
-            is PlayInExternalAppState.Error -> {
-                snackbarHostState.showSnackbar(
-                    message = state.message,
-                    duration = SnackbarDuration.Long
-                )
-                homeViewModel.resetPlayInExternalAppState()
-            }
-            PlayInExternalAppState.Idle -> Unit // Do nothing
-        }
-    }
+    val listState = rememberLazyListState()
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) }, // Add SnackbarHost
         topBar = {
             TopAppBar(title = { Text(stringResource(id = R.string.app_name_short)) }) // Used app_name_short as "Cloudstream" might be too long or not a resource
         }
     ) { paddingValues ->
-        if (homeState.isLoading) {
+        // Show loading indicator for initial load or page load, but not full screen if items exist
+        if (homeState.isLoading && homeState.homeLists.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-        } else if (homeState.error != null) {
+        } else if (homeState.error != null && homeState.homeLists.isEmpty()) { // Show error only if no items are displayed
             ErrorStateView( // From com.lagradost.cloudstream3.ui
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 errorMessage = homeState.error!!,
-                onRetry = homeViewModel::refresh
+                onRetry = homeViewModel::refresh // Changed to refresh to reset state correctly
             )
-        } else if (homeState.homeLists.isEmpty()) {
+        } else if (homeState.homeLists.isEmpty()) { // This will be shown if not loading, no error, but list is empty
             EmptyStateView( // From com.lagradost.cloudstream3.ui
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 message = "No content available at the moment.", // TODO: stringResource
@@ -111,7 +89,7 @@ fun HomeScreen(
             )
         } else {
             LazyColumn(
-                state = lazyListState, // Pass the saveable state here
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
@@ -125,6 +103,34 @@ fun HomeScreen(
                         )
                     )
                 }
+
+                // Loading indicator at the bottom of the list when loading more items
+                if (homeState.isLoading && homeState.homeLists.isNotEmpty()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                }
+            }
+
+            // Side effect to load more items
+            LaunchedEffect(listState, homeState.isLoading) {
+                snapshotFlow { listState.layoutInfo }
+                    .collect { layoutInfo ->
+                        val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index
+                        if (lastVisibleItemIndex != null &&
+                            lastVisibleItemIndex >= layoutInfo.totalItemsCount - 1 - 3 /* Buffer to load earlier */ &&
+                            !homeState.isLoading
+                        ) {
+                            homeViewModel.loadMoreItems()
+                        }
+                    }
             }
         }
     }
@@ -143,9 +149,6 @@ fun HomePageCategory(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
         LazyRow(
-            // For horizontal rows, rememberSaveable is often not used unless specifically required
-            // as it can be complex to manage saved states for many nested horizontal lists.
-            // state = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() },
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -176,7 +179,7 @@ fun ContentCard(
     )
 
     Card(
-        onClick = onClick,
+        onClick = onClick, // onClick is stable if onContentClick and item are stable or remembered
         modifier = modifier
             .width(150.dp)
             .graphicsLayer {
@@ -194,13 +197,18 @@ fun ContentCard(
             }
     ) {
         Column {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
+            // Remember the ImageRequest to avoid re-creating it on every recomposition
+            // unless item.posterUrl or LocalContext changes.
+            val imageRequest = remember(item.posterUrl, LocalContext.current) {
+                ImageRequest.Builder(LocalContext.current)
                     .data(item.posterUrl)
                     .crossfade(true)
                     .error(R.drawable.default_cover) // Ensure this drawable exists
                     .placeholder(R.drawable.default_cover) // Ensure this drawable exists
-                    .build(),
+                    .build()
+            }
+            AsyncImage(
+                model = imageRequest,
                 contentDescription = item.title,
                 modifier = Modifier
                     .height(200.dp)
