@@ -880,4 +880,13 @@ Asegúrese de comprender las redes de torrents antes de continuar.</string>
     <string name="download_item_size_mb">Size: %1$dMB</string>
     <string name="home_empty_offline_message">You are offline. Check your connection or browse your downloads.</string>
     <string name="home_empty_online_message">No content available at the moment.</string>
+
+    <!-- Updater -->
+    <string name="updater_update_available">Update Available</string>
+    <string name="updater_version">Version: %s</string>
+    <string name="updater_version_na">N/A</string>
+    <string name="updater_no_changelog">No changelog available.</string>
+    <string name="updater_download_button">Download</string>
+    <string name="updater_skip_button">Skip</string>
+    <string name="updater_later_button">Later</string>
 </resources>
