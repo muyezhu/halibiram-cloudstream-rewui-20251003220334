@@ -7,10 +7,10 @@ package com.lagradost.cloudstream3
 // Removed CastSession import as com.lagradost.cloudstream3.utils.CastHelper manages session details internally.
 // import com.google.android.gms.cast.framework.CastSession //Covered by wildcard
 // import androidx.compose.runtime.CompositionLocalProvider // Covered by wildcard
-import androidx.compose.ui.res.stringResource // Added for R.string access
 
-import com.lagradost.cloudstream3.events.GlobalAppEvents
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : androidx.activity.ComponentActivity() {
     // private lateinit var castContext: CastContext // Managed by com.lagradost.cloudstream3.utils.CastHelper
     // private val sessionManagerListener = CastSessionManagerListener() // Replaced by com.lagradost.cloudstream3.utils.CastHelper
@@ -62,15 +62,15 @@ class MainActivity : androidx.activity.ComponentActivity() {
         // Placeholder events to resolve DataStoreHelper errors
         // TODO: Implement actual event logic (e.g., using SingleLiveEvent or SharedFlow)
         fun bookmarksUpdatedEvent(updated: Boolean) {
-            GlobalAppEvents.postBookmarksUpdated(updated)
+            // Actual implementation needed
         }
 
         fun reloadLibraryEvent(updated: Boolean) {
-            GlobalAppEvents.postLibraryReload(updated)
+            // Actual implementation needed
         }
 
         fun reloadHomeEvent(updated: Boolean) {
-            GlobalAppEvents.postHomeReload(updated)
+            // Actual implementation needed
         }
     }
 }
@@ -89,7 +89,7 @@ fun CloudstreamApp(castHelper: com.lagradost.cloudstream3.utils.CastHelper? = nu
         androidx.compose.material3.Scaffold(
             topBar = {
                 androidx.compose.material3.TopAppBar(
-                    title = { androidx.compose.material3.Text(stringResource(R.string.app_name_toolbar)) }, 
+                    title = { androidx.compose.material3.Text("Cloudstream") }, // Keeping original simple title
                     actions = {
                         androidx.compose.ui.viewinterop.AndroidView(factory = { ctx ->
                             androidx.mediarouter.app.MediaRouteButton(ctx).apply {

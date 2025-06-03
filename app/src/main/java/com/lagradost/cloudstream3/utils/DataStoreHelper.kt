@@ -3,16 +3,17 @@ package com.lagradost.cloudstream3.utils
 import android.content.Context
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.APIHolder.unixTimeMS
-import com.lagradost.cloudstream3.AcraApplication
-import com.lagradost.cloudstream3.AcraApplication.Companion.context
-import com.lagradost.cloudstream3.AcraApplication.Companion.getKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.getKeys
-import com.lagradost.cloudstream3.AcraApplication.Companion.removeKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.removeKeys
-import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
+// import com.lagradost.cloudstream3.AcraApplication // To be removed
+// import com.lagradost.cloudstream3.AcraApplication.Companion.context // To be removed
+import com.lagradost.cloudstream3.utils.DataStore.getKey
+import com.lagradost.cloudstream3.utils.DataStore.getKeys
+import com.lagradost.cloudstream3.utils.DataStore.removeKey
+import com.lagradost.cloudstream3.utils.DataStore.removeKeys
+import com.lagradost.cloudstream3.utils.DataStore.setKey
 import android.widget.Toast // Added for showToast
-// Attempting to import from com.lagradost.api (library module)
 import com.lagradost.cloudstream3.DubStatus // Corrected import
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import com.lagradost.cloudstream3.EpisodeResponse // Corrected import
 import com.lagradost.cloudstream3.MainActivity
 import com.lagradost.cloudstream3.R
@@ -36,84 +37,44 @@ import kotlin.reflect.KClass
 import kotlin.reflect.KProperty
 import kotlin.reflect.jvm.java
 
-/** Key for storing video position and duration data. */
 const val VIDEO_POS_DUR = "video_pos_dur"
-/** Key for storing video watch state (e.g., watched, watching). */
 const val VIDEO_WATCH_STATE = "video_watch_state"
-/** Key for storing the overall watch type for a result (e.g., movie, TV show). */
 const val RESULT_WATCH_STATE = "result_watch_state"
-/** Key for storing detailed bookmarked data for a result. */
 const val RESULT_WATCH_STATE_DATA = "result_watch_state_data"
-/** Key for storing detailed subscribed data for a result. */
 const val RESULT_SUBSCRIBED_STATE_DATA = "result_subscribed_state_data"
-/** Key for storing detailed favorites data for a result. */
 const val RESULT_FAVORITES_STATE_DATA = "result_favorites_state_data"
-/** Key for storing resume watching information (current version). */
 const val RESULT_RESUME_WATCHING = "result_resume_watching_2" // changed due to id changes
-/** Key for storing resume watching information (old version, for migration). */
 const val RESULT_RESUME_WATCHING_OLD = "result_resume_watching"
-/** Key to indicate if resume watching data has been migrated from the old key. */
 const val RESULT_RESUME_WATCHING_HAS_MIGRATED = "result_resume_watching_migrated"
-/** Key for storing the last watched episode number for a series. */
 const val RESULT_EPISODE = "result_episode"
-/** Key for storing the last watched season number for a series. */
 const val RESULT_SEASON = "result_season"
-/** Key for storing the preferred dub status for a series. */
 const val RESULT_DUB = "result_dub"
-/** Key for storing the preferred sort order for episodes in a series. */
 const val KEY_RESULT_SORT = "result_sort"
 
-/**
- * A property delegate for managing user preferences stored via [AcraApplication]'s key-value store.
- * This delegate handles getting and setting preference values, using a default value if none is found.
- * The actual storage key is prefixed with the current account identifier from [DataStoreHelper.currentAccount].
- *
- * @param T The type of the preference value.
- * @property key The base key for the preference.
- * @property default The default value to return if no preference is set.
- */
-class UserPreferenceDelegate<T : Any>(
-    private val key: String, private val default: T //, private val klass: KClass<T>
-) {
-    private val klass: KClass<out T> = default::class
-    private val realKey get() = "${DataStoreHelper.currentAccount}/$key"
-
-    /**
-     * Gets the preference value.
-     * @param self The object owning the property (unused).
-     * @param property The metadata of the property (unused).
-     * @return The stored preference value, or [default] if not found.
-     */
-    operator fun getValue(self: Any?, property: KProperty<*>) =
-        AcraApplication.getKeyClass(realKey, klass.java) ?: default
-
-    /**
-     * Sets the preference value.
-     * If the new value `t` is null, the preference key is removed.
-     * @param self The object owning the property (unused).
-     * @param property The metadata of the property (unused).
-     * @param t The new value to set for the preference.
-     */
-    operator fun setValue(
-        self: Any?,
-        property: KProperty<*>,
-        t: T?
+// Changed to class and added inject constructor
+class DataStoreHelper @Inject constructor(@ApplicationContext private val context: Context) {
+    // Made inner class to access outer context
+    inner class UserPreferenceDelegate<T : Any>(
+        private val key: String, private val default: T //, private val klass: KClass<T>
     ) {
-        if (t == null) {
-            removeKey(realKey) // Direct call due to import
-        } else {
-            AcraApplication.setKeyClass(realKey, t) // AcraApplication.is correct as setKeyClass is not individually imported
+        private val klass: KClass<out T> = default::class
+        private val realKey get() = "${this@DataStoreHelper.currentAccount}/$key" // Use outer class currentAccount
+        operator fun getValue(self: Any?, property: KProperty<*>) =
+            this@DataStoreHelper.context.getKey(realKey, klass.java) ?: default // Use outer class context and its getKey
+
+        operator fun setValue(
+            self: Any?,
+            property: KProperty<*>,
+            t: T?
+        ) {
+            if (t == null) {
+                this@DataStoreHelper.context.removeKey(realKey) // Use outer class context and its removeKey
+            } else {
+                this@DataStoreHelper.context.setKey(realKey, t) // Use outer class context and its setKey
+            }
         }
     }
-}
 
-/**
- * Singleton object providing helper functions and properties for managing application data,
- * user preferences, and cached information related to media items.
- * It interacts extensively with [AcraApplication]'s key-value store.
- */
-object DataStoreHelper {
-    /** Array of drawable resource IDs for user profile images. Order might be relevant for account image indexing. */
     // be aware, don't change the index of these as Account uses the index for the art
     val profileImages = arrayOf(
         R.drawable.profile_bg_dark_blue,
@@ -185,16 +146,6 @@ object DataStoreHelper {
     var appTheme: AppTheme by UserPreferenceDelegate("app_theme", AppTheme.SystemDefault)
     var dynamicColorEnabled: Boolean by UserPreferenceDelegate("dynamic_color_enabled", true)
 
-    enum class ProviderTheme {
-        Default,
-        Blue,
-        Red,
-        Green
-        // Add more themes here if needed
-    }
-
-    var providerTheme: ProviderTheme by UserPreferenceDelegate("provider_theme", ProviderTheme.Default)
-
     data class Account(
         @JsonProperty("keyIndex")
         val keyIndex: Int,
@@ -210,7 +161,7 @@ object DataStoreHelper {
         val image get() = customImage?.let { UiImage.Image(it) } ?: profileImages.getOrNull(defaultImageIndex)?.let { UiImage.Drawable(it) } ?: UiImage.Drawable(profileImages.first())
     }
 
-    const val TAG = "data_store_helper"
+    val TAG = "data_store_helper" // No longer const as it's in a class
     var accounts by UserPreferenceDelegate("$TAG/account", arrayOf<Account>())
     var selectedKeyIndex by UserPreferenceDelegate("$TAG/account_key_index", 0)
     val currentAccount: String get() = selectedKeyIndex.toString()
@@ -220,13 +171,13 @@ object DataStoreHelper {
      * Setting this does not automatically reload the homepage.
      */
     var currentHomePage: String?
-        get() = getKey<String?>("$currentAccount/$USER_SELECTED_HOMEPAGE_API") // Direct call + Type Arg
+        get() = context.getKey<String?>("$currentAccount/$USER_SELECTED_HOMEPAGE_API") // Use injected context
         set(value) {
             val key = "$currentAccount/$USER_SELECTED_HOMEPAGE_API"
             if (value == null) {
-                removeKey(key) // Direct call
+                context.removeKey(key) // Use injected context
             } else {
-                setKey(key, value) // Direct call
+                context.setKey(key, value) // Use injected context
             }
         }
 
@@ -234,8 +185,8 @@ object DataStoreHelper {
         val homepage = currentHomePage
 
         selectedKeyIndex = account.keyIndex
-        // val message = context?.get()?.getString(R.string.logged_account, account.name) ?: account.name // Direct context
-        // context?.get()?.let { Toast.makeText(it, message, Toast.LENGTH_SHORT).show() } // Direct context
+        // val message = this.context.getString(R.string.logged_account, account.name) ?: account.name // Use injected context
+        // this.context.let { Toast.makeText(it, message, Toast.LENGTH_SHORT).show() } // Use injected context
         MainActivity.bookmarksUpdatedEvent(true)
         MainActivity.reloadLibraryEvent(true)
         val oldAccount = accounts.find { it.keyIndex == account.keyIndex }
@@ -265,7 +216,8 @@ object DataStoreHelper {
 
     /** Gets the current selected account (or default), may return null if context is null and the user is using the default account */
     fun getCurrentAccount(): Account? {
-        return (context?.let {
+        // AcraApplication.context replaced by this.context
+        return (this.context.let {
             getAccounts(it)
         } ?: accounts.toList()).firstNotNullOfOrNull { account ->
             if (account.keyIndex == selectedKeyIndex) {
@@ -428,40 +380,40 @@ object DataStoreHelper {
 
     fun getAllWatchStateIds(): List<Int>? {
         val folder = "$currentAccount/$RESULT_WATCH_STATE"
-        return getKeys(folder)?.mapNotNull { // Direct call
+        return context.getKeys(folder)?.mapNotNull { // Use injected context
             it.removePrefix("$folder/").toIntOrNull()
         }
     }
 
     fun deleteAllResumeStateIds() {
         val folder = "$currentAccount/$RESULT_RESUME_WATCHING"
-        removeKeys(folder) // Direct call
+        context.removeKeys(folder) // Use injected context
     }
 
     fun deleteBookmarkedData(id: Int?) {
         if (id == null) return
         AccountManager.localListApi.requireLibraryRefresh = true
-        removeKey("$currentAccount/$RESULT_WATCH_STATE", id.toString()) // Direct call
-        removeKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString()) // Direct call
+        context.removeKey("$currentAccount/$RESULT_WATCH_STATE", id.toString()) // Use injected context
+        context.removeKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString()) // Use injected context
     }
 
     fun getAllResumeStateIds(): List<Int>? {
         val folder = "$currentAccount/$RESULT_RESUME_WATCHING"
-        return getKeys(folder)?.mapNotNull { // Direct call
+        return context.getKeys(folder)?.mapNotNull { // Use injected context
             it.removePrefix("$folder/").toIntOrNull()
         }
     }
 
     private fun getAllResumeStateIdsOld(): List<Int>? {
         val folder = "$currentAccount/$RESULT_RESUME_WATCHING_OLD"
-        return getKeys(folder)?.mapNotNull { // Direct call
+        return context.getKeys(folder)?.mapNotNull { // Use injected context
             it.removePrefix("$folder/").toIntOrNull()
         }
     }
 
     fun migrateResumeWatching() {
-        // if (getKey<Boolean>(RESULT_RESUME_WATCHING_HAS_MIGRATED, false) != true) { // Direct call + Type Arg
-        setKey(RESULT_RESUME_WATCHING_HAS_MIGRATED, true) // Direct call
+        // if (context.getKey<Boolean>(RESULT_RESUME_WATCHING_HAS_MIGRATED, false) != true) { // Use injected context
+        context.setKey(RESULT_RESUME_WATCHING_HAS_MIGRATED, true) // Use injected context
         getAllResumeStateIdsOld()?.forEach { id ->
             getLastWatchedOld(id)?.let {
                 setLastWatched(
@@ -487,7 +439,7 @@ object DataStoreHelper {
         updateTime: Long? = null,
     ) {
         if (parentId == null) return
-        setKey( // Direct call
+        context.setKey( // Use injected context
             "$currentAccount/$RESULT_RESUME_WATCHING",
             parentId.toString(),
             VideoDownloadHelper.ResumeWatching(
@@ -503,17 +455,17 @@ object DataStoreHelper {
 
     private fun removeLastWatchedOld(parentId: Int?) {
         if (parentId == null) return
-        removeKey("$currentAccount/$RESULT_RESUME_WATCHING_OLD", parentId.toString()) // Direct call
+        context.removeKey("$currentAccount/$RESULT_RESUME_WATCHING_OLD", parentId.toString()) // Use injected context
     }
 
     fun removeLastWatched(parentId: Int?) {
         if (parentId == null) return
-        removeKey("$currentAccount/$RESULT_RESUME_WATCHING", parentId.toString()) // Direct call
+        context.removeKey("$currentAccount/$RESULT_RESUME_WATCHING", parentId.toString()) // Use injected context
     }
 
     fun getLastWatched(id: Int?): VideoDownloadHelper.ResumeWatching? {
         if (id == null) return null
-        return getKey<VideoDownloadHelper.ResumeWatching>( // Direct call + Type Arg
+        return context.getKey<VideoDownloadHelper.ResumeWatching>( // Use injected context
             "$currentAccount/$RESULT_RESUME_WATCHING",
             id.toString(),
         )
@@ -521,7 +473,7 @@ object DataStoreHelper {
 
     private fun getLastWatchedOld(id: Int?): VideoDownloadHelper.ResumeWatching? {
         if (id == null) return null
-        return getKey<VideoDownloadHelper.ResumeWatching>( // Direct call + Type Arg
+        return context.getKey<VideoDownloadHelper.ResumeWatching>( // Use injected context
             "$currentAccount/$RESULT_RESUME_WATCHING_OLD",
             id.toString(),
         )
@@ -529,31 +481,31 @@ object DataStoreHelper {
 
     fun setBookmarkedData(id: Int?, data: BookmarkedData) {
         if (id == null) return
-        setKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString(), data) // Direct call
+        context.setKey("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString(), data) // Use injected context
         AccountManager.localListApi.requireLibraryRefresh = true
     }
 
     fun getBookmarkedData(id: Int?): BookmarkedData? {
         if (id == null) return null
-        return getKey<BookmarkedData>("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString()) // Direct call + Type Arg
+        return context.getKey<BookmarkedData>("$currentAccount/$RESULT_WATCH_STATE_DATA", id.toString()) // Use injected context
     }
 
     fun getAllBookmarkedData(): List<BookmarkedData> {
-        return getKeys("$currentAccount/$RESULT_WATCH_STATE_DATA")?.mapNotNull { // Direct call
-            getKey<BookmarkedData>(it) // Direct call + Type Arg
+        return context.getKeys("$currentAccount/$RESULT_WATCH_STATE_DATA")?.mapNotNull { // Use injected context
+            context.getKey<BookmarkedData>(it) // Use injected context
         } ?: emptyList()
     }
 
     fun getAllSubscriptions(): List<SubscribedData> {
-        return getKeys("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA")?.mapNotNull { // Direct call
-            getKey<SubscribedData>(it) // Direct call + Type Arg
+        return context.getKeys("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA")?.mapNotNull { // Use injected context
+            context.getKey<SubscribedData>(it) // Use injected context
         } ?: emptyList()
     }
 
     fun removeSubscribedData(id: Int?) {
         if (id == null) return
         AccountManager.localListApi.requireLibraryRefresh = true
-        removeKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString()) // Direct call
+        context.removeKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString()) // Use injected context
     }
 
     /**
@@ -565,57 +517,57 @@ object DataStoreHelper {
             latestUpdatedTime = unixTimeMS,
             lastSeenEpisodeCount = episodeResponse.getLatestEpisodes()
         )
-        setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), newData) // Direct call
+        context.setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), newData) // Use injected context
     }
 
     fun setSubscribedData(id: Int?, data: SubscribedData) {
         if (id == null) return
-        setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), data) // Direct call
+        context.setKey("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString(), data) // Use injected context
         AccountManager.localListApi.requireLibraryRefresh = true
     }
 
     fun getSubscribedData(id: Int?): SubscribedData? {
         if (id == null) return null
-        return getKey<SubscribedData>("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString()) // Direct call + Type Arg
+        return context.getKey<SubscribedData>("$currentAccount/$RESULT_SUBSCRIBED_STATE_DATA", id.toString()) // Use injected context
     }
 
     fun getAllFavorites(): List<FavoritesData> {
-        return getKeys("$currentAccount/$RESULT_FAVORITES_STATE_DATA")?.mapNotNull { // Direct call
-            getKey<FavoritesData>(it) // Direct call + Type Arg
+        return context.getKeys("$currentAccount/$RESULT_FAVORITES_STATE_DATA")?.mapNotNull { // Use injected context
+            context.getKey<FavoritesData>(it) // Use injected context
         } ?: emptyList()
     }
 
     fun removeFavoritesData(id: Int?) {
         if (id == null) return
         AccountManager.localListApi.requireLibraryRefresh = true
-        removeKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString()) // Direct call
+        context.removeKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString()) // Use injected context
     }
 
     fun setFavoritesData(id: Int?, data: FavoritesData) {
         if (id == null) return
-        setKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString(), data) // Direct call
+        context.setKey("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString(), data) // Use injected context
         AccountManager.localListApi.requireLibraryRefresh = true
     }
 
     fun getFavoritesData(id: Int?): FavoritesData? {
         if (id == null) return null
-        return getKey<FavoritesData>("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString()) // Direct call + Type Arg
+        return context.getKey<FavoritesData>("$currentAccount/$RESULT_FAVORITES_STATE_DATA", id.toString()) // Use injected context
     }
 
     fun setViewPos(id: Int?, pos: Long, dur: Long) {
         if (id == null) return
         if (dur < 30_000) return // too short
-        setKey("$currentAccount/$VIDEO_POS_DUR", id.toString(), PosDur(pos, dur)) // Direct call
+        context.setKey("$currentAccount/$VIDEO_POS_DUR", id.toString(), PosDur(pos, dur)) // Use injected context
     }
 
     fun getViewPos(id: Int?): PosDur? {
         if (id == null) return null
-        return getKey<PosDur>("$currentAccount/$VIDEO_POS_DUR", id.toString(), null) // Direct call + Type Arg
+        return context.getKey<PosDur>("$currentAccount/$VIDEO_POS_DUR", id.toString(), null) // Use injected context
     }
 
     fun getVideoWatchState(id: Int?): VideoWatchState? {
         if (id == null) return null
-        return getKey<VideoWatchState>("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), null) // Direct call + Type Arg
+        return context.getKey<VideoWatchState>("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), null) // Use injected context
     }
 
     fun setVideoWatchState(id: Int?, watchState: VideoWatchState) {
@@ -623,19 +575,19 @@ object DataStoreHelper {
 
         // None == No key
         if (watchState == VideoWatchState.None) {
-            removeKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString()) // Direct call
+            context.removeKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString()) // Use injected context
         } else {
-            setKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), watchState) // Direct call
+            context.setKey("$currentAccount/$VIDEO_WATCH_STATE", id.toString(), watchState) // Use injected context
         }
     }
 
     fun getDub(id: Int): DubStatus? {
         return DubStatus.values()
-            .getOrNull(getKey<Int>("$currentAccount/$RESULT_DUB", id.toString(), -1) ?: -1) // Direct call + Type Arg
+            .getOrNull(context.getKey<Int>("$currentAccount/$RESULT_DUB", id.toString(), -1) ?: -1) // Use injected context
     }
 
     fun setDub(id: Int, status: DubStatus) {
-        setKey("$currentAccount/$RESULT_DUB", id.toString(), status.ordinal) // Direct call
+        context.setKey("$currentAccount/$RESULT_DUB", id.toString(), status.ordinal) // Use injected context
     }
 
     fun setResultWatchState(id: Int?, status: Int) {
@@ -643,13 +595,13 @@ object DataStoreHelper {
         if (status == WatchType.NONE.internalId) {
             deleteBookmarkedData(id)
         } else {
-            setKey("$currentAccount/$RESULT_WATCH_STATE", id.toString(), status) // Direct call
+            context.setKey("$currentAccount/$RESULT_WATCH_STATE", id.toString(), status) // Use injected context
         }
     }
 
     fun getResultWatchState(id: Int): WatchType {
         return WatchType.fromInternalId(
-            getKey<Int>( // Direct call + Type Arg
+            context.getKey<Int>( // Use injected context
                 "$currentAccount/$RESULT_WATCH_STATE",
                 id.toString(),
                 null
@@ -658,28 +610,28 @@ object DataStoreHelper {
     }
 
     fun getResultSeason(id: Int): Int? {
-        return getKey<Int?>("$currentAccount/$RESULT_SEASON", id.toString(), null) // Direct call + Type Arg
+        return context.getKey<Int?>("$currentAccount/$RESULT_SEASON", id.toString(), null) // Use injected context
     }
 
     fun setResultSeason(id: Int, value: Int?) {
-        setKey("$currentAccount/$RESULT_SEASON", id.toString(), value) // Direct call
+        context.setKey("$currentAccount/$RESULT_SEASON", id.toString(), value) // Use injected context
     }
 
     fun getResultEpisode(id: Int): Int? {
-        return getKey<Int?>("$currentAccount/$RESULT_EPISODE", id.toString(), null) // Direct call + Type Arg
+        return context.getKey<Int?>("$currentAccount/$RESULT_EPISODE", id.toString(), null) // Use injected context
     }
 
     fun setResultEpisode(id: Int, value: Int?) {
-        setKey("$currentAccount/$RESULT_EPISODE", id.toString(), value) // Direct call
+        context.setKey("$currentAccount/$RESULT_EPISODE", id.toString(), value) // Use injected context
     }
 
     fun addSync(id: Int, idPrefix: String, url: String) {
-        setKey("${idPrefix}_sync", id.toString(), url) // Direct call
+        context.setKey("${idPrefix}_sync", id.toString(), url) // Use injected context
     }
 
     fun getSync(id: Int, idPrefixes: List<String>): List<String?> {
         return idPrefixes.map { idPrefix ->
-            getKey<String?>("${idPrefix}_sync", id.toString()) // Direct call + Type Arg
+            context.getKey<String?>("${idPrefix}_sync", id.toString()) // Use injected context
         }
     }
 }
