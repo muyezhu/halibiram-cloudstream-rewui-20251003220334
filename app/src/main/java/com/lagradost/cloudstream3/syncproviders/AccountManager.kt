@@ -7,6 +7,7 @@ import com.lagradost.cloudstream3.utils.DataStore.setKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.LoadResponse
 import com.lagradost.cloudstream3.syncproviders.providers.*
+import com.lagradost.cloudstream3.AcraApplication // Added import
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -17,15 +18,18 @@ abstract class AccountManager @Inject constructor(
     private val defIndex: Int
 ) : AuthAPI {
     companion object {
-        val malApi = MALApi(0).also { api -> // TODO: Refactor to Hilt provider
-            LoadResponse.Companion.malIdPrefix = api.idPrefix
-        }
-        val aniListApi = AniListApi(0).also { api ->
-            LoadResponse.Companion.aniListIdPrefix = api.idPrefix
-        }
-        val simklApi = SimklApi(0).also { api ->
-            LoadResponse.Companion.simklIdPrefix = api.idPrefix
-        }
+        val malApi: MALApi
+            get() = AcraApplication.hiltMalApi.also { api ->
+                LoadResponse.Companion.malIdPrefix = api.idPrefix
+            }
+        val aniListApi: AniListApi
+            get() = AcraApplication.hiltAniListApi.also { api ->
+                LoadResponse.Companion.aniListIdPrefix = api.idPrefix
+            }
+        val simklApi: SimklApi
+            get() = AcraApplication.hiltSimklApi.also { api ->
+                LoadResponse.Companion.simklIdPrefix = api.idPrefix
+            }
         val openSubtitlesApi = OpenSubtitlesApi(0)
         val addic7ed = Addic7ed()
         val subDlApi = SubDlApi(0)

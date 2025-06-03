@@ -20,6 +20,9 @@ import com.lagradost.cloudstream3.utils.DataStore.getKeys
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.utils.DataStore.setKey
+import com.lagradost.cloudstream3.syncproviders.providers.AniListApi
+import com.lagradost.cloudstream3.syncproviders.providers.MALApi
+import com.lagradost.cloudstream3.syncproviders.providers.SimklApi
 // import com.lagradost.cloudstream3.utils.ImageLoader // This is a local class, not the coil one
 import org.acra.ACRA
 import org.acra.ReportField
@@ -34,9 +37,7 @@ import java.lang.ref.WeakReference
 import java.util.Locale
 import kotlin.system.exitProcess
 import dagger.hilt.android.HiltAndroidApp
-
-class ExceptionHandler(val errorFile: File, val onError: (() -> Unit)) :
-    Thread.UncaughtExceptionHandler {
+import javax.inject.Inject
     override fun uncaughtException(thread: Thread, error: Throwable) {
         error?.let { ACRA.errorReporter.handleException(it) }
         try {
@@ -56,10 +57,16 @@ class ExceptionHandler(val errorFile: File, val onError: (() -> Unit)) :
 
 }
 
+@HiltAndroidApp // This annotation was already here, ensuring it stays.
 class AcraApplication : Application(), SingletonImageLoader.Factory {
+
+    @Inject lateinit var malApi: MALApi
+    @Inject lateinit var aniListApi: AniListApi
+    @Inject lateinit var simklApi: SimklApi
 
     override fun onCreate() {
         super.onCreate()
+        instance = this // Initialize instance here
 
         ExceptionHandler(filesDir.resolve("last_error")) {
             // Safely attempt to restart the application.
@@ -104,6 +111,14 @@ class AcraApplication : Application(), SingletonImageLoader.Factory {
     }
 
     companion object {
+        lateinit var instance: AcraApplication
+            private set // Make setter private
+
+        // Static accessors for the APIs
+        val hiltMalApi: MALApi get() = instance.malApi
+        val hiltAniListApi: AniListApi get() = instance.aniListApi
+        val hiltSimklApi: SimklApi get() = instance.simklApi
+
         var exceptionHandler: ExceptionHandler? = null
 
         /** Use to get activity from Context */

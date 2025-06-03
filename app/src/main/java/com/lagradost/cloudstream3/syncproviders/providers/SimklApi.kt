@@ -1,11 +1,12 @@
 package com.lagradost.cloudstream3.syncproviders.providers
 
 import androidx.annotation.StringRes
+import android.content.Context // Added import
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.lagradost.cloudstream3.AcraApplication // Main import
+//import com.lagradost.cloudstream3.AcraApplication // Main import // REMOVED
 import com.lagradost.cloudstream3.BuildConfig
 import com.lagradost.cloudstream3.LoadResponse.Companion.readIdFromString
 import android.content.Intent
@@ -31,6 +32,10 @@ import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
 import com.lagradost.cloudstream3.utils.AppUtils.toJson // Keep for request bodies
 import com.lagradost.cloudstream3.utils.DataStoreHelper.toYear
+import com.lagradost.cloudstream3.utils.DataStore.getKey // Added import
+import com.lagradost.cloudstream3.utils.DataStore.setKey // Added import
+import com.lagradost.cloudstream3.utils.DataStore.removeKey // Added import
+import com.lagradost.cloudstream3.utils.DataStore.getKeys // Added import
 // Ktor imports
 import io.ktor.client.*
 import io.ktor.client.call.*
@@ -68,7 +73,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
     override val createAccountUrl = "$mainUrl/signup"
     override val syncIdName = SyncIdName.Simkl
     private val token: String?
-        get() = AcraApplication.getKey<String>(accountId, SIMKL_TOKEN_KEY).also {
+        get() = this.context.getKey<String>(accountId, SIMKL_TOKEN_KEY).also { // MODIFIED
             debugAssert({ it == null }) { "No ${this.name} token!" }
         }
 
@@ -109,18 +114,18 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
             }
         }
 
-        fun cleanOldCache() {
-            AcraApplication.getKeys(SIMKL_CACHE_KEY)?.forEach {
-                val isOld = AcraApplication.getKey<SimklCacheWrapper<Any>>(it)?.isFresh() == false
+        fun cleanOldCache(context: Context) { // ADDED context
+            context.getKeys(SIMKL_CACHE_KEY)?.forEach { // MODIFIED
+                val isOld = context.getKey<SimklCacheWrapper<Any>>(it)?.isFresh() == false // MODIFIED
                 if (isOld) {
-                    AcraApplication.removeKey(it)
+                    context.removeKey(it) // MODIFIED
                 }
             }
         }
 
-        fun <T> setKey(path: String, value: T, cacheTime: Duration) {
+        fun <T> setKey(context: Context, path: String, value: T, cacheTime: Duration) { // ADDED context
             debugPrint { "Set cache: $SIMKL_CACHE_KEY/$path for ${cacheTime.inWholeDays} days or ${cacheTime.inWholeSeconds} seconds." }
-            AcraApplication.setKey(
+            context.setKey( // MODIFIED
                 SIMKL_CACHE_KEY,
                 path,
                 // Storing as plain sting is required to make generics work.
@@ -131,13 +136,13 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         /**
          * Gets cached object, if object is not fresh returns null and removes it from cache
          */
-        inline fun <reified T : Any> getKey(path: String): T? {
+        inline fun <reified T : Any> getKey(context: Context, path: String): T? { // ADDED context
             // Required for generic otherwise "LinkedHashMap cannot be cast to MediaObject"
             val type = mapper.typeFactory.constructParametricType(
                 SimklCacheWrapper::class.java,
                 T::class.java
             )
-            val cache = AcraApplication.getKey<String>(SIMKL_CACHE_KEY, path)?.let {
+            val cache = context.getKey<String>(SIMKL_CACHE_KEY, path)?.let { // MODIFIED
                 mapper.readValue<SimklCacheWrapper<T>>(it, type)
             }
 
@@ -149,7 +154,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                 cache.obj
             } else {
                 debugPrint { "Cache miss at: $SIMKL_CACHE_KEY/$path" }
-                AcraApplication.removeKey(SIMKL_CACHE_KEY, path)
+                context.removeKey(SIMKL_CACHE_KEY, path) // MODIFIED
                 null
             }
         }
@@ -513,6 +518,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         }
 
         suspend fun getEpisodes(
+            context: Context, // ADDED context
             simklId: Int?,
             type: String?,
             episodes: Int?,
@@ -521,7 +527,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
             if (simklId == null) return null
 
             val cacheKey = "Episodes/$simklId"
-            val cache = SimklCache.getKey<Array<EpisodeMetadata>>(cacheKey)
+            val cache = SimklCache.getKey<Array<EpisodeMetadata>>(context, cacheKey) // MODIFIED
 
             // Return cached result if its higher or equal the amount of episodes.
             if (cache != null && cache.size >= (episodes ?: 0)) {
@@ -550,7 +556,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
                 url { parameters.append("client_id", CLIENT_ID) }
             }.body<Array<EpisodeMetadata>>().also {
                 val cacheTimeString = if (hasEnded == true) SimklCache.CacheTimes.OneMonth.value else SimklCache.CacheTimes.ThirtyMinutes.value
-                SimklCache.setKey(cacheKey, it, kotlin.time.Duration.parse(cacheTimeString)) // Use fully qualified name
+                SimklCache.setKey(context, cacheKey, it, kotlin.time.Duration.parse(cacheTimeString)) // MODIFIED
             }
         }
 
@@ -770,13 +776,14 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
      * Useful to get episodes on demand to prevent unnecessary requests.
      */
     class SimklEpisodeConstructor(
+        private val context: Context, // ADDED context field
         private val simklId: Int?,
         private val type: String?,
         private val totalEpisodeCount: Int?,
         private val hasEnded: Boolean?
     ) {
         suspend fun getEpisodes(): Array<EpisodeMetadata>? {
-            return getEpisodes(simklId, type, totalEpisodeCount, hasEnded)
+            return Companion.getEpisodes(context, simklId, type, totalEpisodeCount, hasEnded) // MODIFIED to pass context
         }
     }
 
@@ -803,15 +810,15 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         val idKey =
             realIds.toList().map { "${it.first.originalName}=${it.second}" }.sorted().joinToString()
 
-        val cachedObject = SimklCache.getKey<MediaObject>(idKey)
+        val cachedObject = SimklCache.getKey(this.context, idKey) // MODIFIED
         val searchResult: MediaObject = cachedObject
             ?: (searchByIds(realIds)?.firstOrNull()?.also { result ->
                 val cacheTime =
                     if (result.hasEnded()) SimklCache.CacheTimes.OneMonth.value else SimklCache.CacheTimes.ThirtyMinutes.value
-                SimklCache.setKey(idKey, result, kotlin.time.Duration.parse(cacheTime)) // Use fully qualified name
+                SimklCache.setKey(this.context, idKey, result, kotlin.time.Duration.parse(cacheTime)) // MODIFIED
             }) ?: return null
 
-        val episodeConstructor = SimklEpisodeConstructor(
+        val episodeConstructor = SimklEpisodeConstructor(this.context, // MODIFIED to pass context
             searchResult.ids?.simkl,
             searchResult.type,
             searchResult.totalEpisodes,
@@ -934,7 +941,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         lastLoginState = BigInteger(130, SecureRandom()).toString(32)
         val url =
             "https://simkl.com/oauth/authorize?response_type=code&client_id=$CLIENT_ID&redirect_uri=$APP_STRING://${redirectUrl}&state=$lastLoginState"
-        val context = activity ?: AcraApplication.context?.get() // Use .get() for WeakReference
+        val context = activity ?: this.context // MODIFIED
         context?.let {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             if (activity == null) { // If using application context, add NEW_TASK flag
@@ -945,7 +952,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     override fun loginInfo(): AuthAPI.LoginInfo? {
-        return AcraApplication.getKey<SettingsResponse.User>(accountId, SIMKL_USER_KEY)?.let { user ->
+        return this.context.getKey<SettingsResponse.User>(accountId, SIMKL_USER_KEY)?.let { user -> // MODIFIED
             AuthAPI.LoginInfo(
                 name = user.name,
                 profilePicture = user.avatar,
@@ -997,14 +1004,14 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private fun getSyncListCached(): AllItemsResponse? {
-        return AcraApplication.getKey<AllItemsResponse>(accountId, SIMKL_CACHED_LIST) // Explicit type
+        return this.context.getKey<AllItemsResponse>(accountId, SIMKL_CACHED_LIST) // MODIFIED
     }
 
     private suspend fun getSyncListSmart(): AllItemsResponse? {
         if (token == null) return null
 
         val activities = getActivities()
-        val lastCacheUpdate = AcraApplication.getKey<Long>(accountId, SIMKL_CACHED_LIST_TIME)
+        val lastCacheUpdate = this.context.getKey<Long>(accountId, SIMKL_CACHED_LIST_TIME) // MODIFIED
         val lastRemoval = listOf(
             activities?.tvShows?.removedFromList,
             activities?.anime?.removedFromList,
@@ -1024,11 +1031,11 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         debugPrint { "Cache times: lastCacheUpdate=$lastCacheUpdate, lastRemoval=$lastRemoval, lastRealUpdate=$lastRealUpdate" }
         val list = if (lastCacheUpdate == null || lastCacheUpdate < lastRemoval) {
             debugPrint { "Full list update in ${this.name}." }
-            AcraApplication.setKey(accountId, SIMKL_CACHED_LIST_TIME, lastRemoval)
+            this.context.setKey(accountId, SIMKL_CACHED_LIST_TIME, lastRemoval) // MODIFIED
             getSyncListSince(null)
         } else if (lastCacheUpdate < lastRealUpdate || lastCacheUpdate < lastScoreTime) {
             debugPrint { "Partial list update in ${this.name}." }
-            AcraApplication.setKey(accountId, SIMKL_CACHED_LIST_TIME, lastCacheUpdate)
+            this.context.setKey(accountId, SIMKL_CACHED_LIST_TIME, lastCacheUpdate) // MODIFIED
             AllItemsResponse.merge(getSyncListCached(), getSyncListSince(lastCacheUpdate))
         } else {
             debugPrint { "Cached list update in ${this.name}." }
@@ -1036,7 +1043,7 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         }
         debugPrint { "List sizes: movies=${list?.movies?.size}, shows=${list?.shows?.size}, anime=${list?.anime?.size}" }
 
-        AcraApplication.setKey(accountId, SIMKL_CACHED_LIST, list)
+        this.context.setKey(accountId, SIMKL_CACHED_LIST, list) // MODIFIED
 
         return list
     }
@@ -1118,16 +1125,16 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
 
         if (pinAuthResp.accessToken != null) {
             switchToNewAccount()
-            AcraApplication.setKey(accountId, SIMKL_TOKEN_KEY, pinAuthResp.accessToken)
+            this.context.setKey(accountId, SIMKL_TOKEN_KEY, pinAuthResp.accessToken) // MODIFIED
 
             val user = getUser()
             if (user == null) {
-                AcraApplication.removeKey(accountId, SIMKL_TOKEN_KEY)
+                this.context.removeKey(accountId, SIMKL_TOKEN_KEY) // MODIFIED
                 switchToOldAccount()
                 return false
             }
 
-            AcraApplication.setKey(accountId, SIMKL_USER_KEY, user)
+            this.context.setKey(accountId, SIMKL_USER_KEY, user) // MODIFIED
             registerAccount()
             requireLibraryRefresh = true
             return true
@@ -1153,16 +1160,16 @@ class SimklApi(index: Int) : AccountManager(index), SyncAPI {
         val tokenResponse = httpResponse.body<TokenResponse>()
 
         switchToNewAccount()
-        AcraApplication.setKey(accountId, SIMKL_TOKEN_KEY, token.accessToken)
+        this.context.setKey(accountId, SIMKL_TOKEN_KEY, tokenResponse.accessToken) // MODIFIED + FIX (was token.accessToken before)
 
         val user = getUser()
         if (user == null) {
-            AcraApplication.removeKey(accountId, SIMKL_TOKEN_KEY)
+            this.context.removeKey(accountId, SIMKL_TOKEN_KEY) // MODIFIED
             switchToOldAccount()
             return false
         }
 
-        AcraApplication.setKey(accountId, SIMKL_USER_KEY, user)
+        this.context.setKey(accountId, SIMKL_USER_KEY, user) // MODIFIED
         registerAccount()
         requireLibraryRefresh = true
 
