@@ -12,6 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 
+/**
+ * [HomeScreen] Composable function that represents the home screen of the application.
+ * It displays a simple text and a button to navigate to the Search screen.
+ *
+ * @param navController The [NavController] used for navigation.
+ */
 @Composable
 fun HomeScreen(navController: NavController) {
     Column(
