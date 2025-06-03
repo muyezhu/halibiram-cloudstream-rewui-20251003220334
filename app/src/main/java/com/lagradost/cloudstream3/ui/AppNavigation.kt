@@ -78,7 +78,6 @@ import com.lagradost.cloudstream3.ui.details.DetailsViewModel
 // import com.lagradost.cloudstream3.ui.details.Episode // No longer used by AppNavigation directly
 import com.lagradost.cloudstream3.ui.home.ContentItem // Assuming this exists
 import com.lagradost.cloudstream3.ui.home.HomePageList // Assuming this exists
-import com.lagradost.cloudstream3.ui.download.DownloadScreen // Added import
 import com.lagradost.cloudstream3.ui.home.HomeScreen // Added import
 import com.lagradost.cloudstream3.ui.home.HomeViewModel
 import com.lagradost.cloudstream3.ui.library.LibraryScreen // Added import
@@ -91,9 +90,12 @@ import com.lagradost.cloudstream3.ui.search.SearchScreen // Assuming this exists
 import com.lagradost.cloudstream3.ui.search.SearchViewModel
 import com.lagradost.cloudstream3.ui.settings.SettingsScreen
 import com.lagradost.cloudstream3.ui.settings.SettingsViewModel
-import com.lagradost.cloudstream3.ui.settings.provider.ProviderSettingsScreen // New import
+import com.lagradost.cloudstream3.ui.download.DownloadsScreen
+import com.lagradost.cloudstream3.ui.download.UiDownloadItem
 import com.lagradost.cloudstream3.utils.CastHelper // Still needed for PlayerViewModelFactory
 import com.lagradost.cloudstream3.utils.ShareUtils
+import com.lagradost.cloudstream3.utils.VideoDownloadManager
+import android.widget.Toast
 // import java.util.concurrent.TimeUnit // No longer used by AppNavigation
 
 // AppNavigation NavHost definition
@@ -136,19 +138,6 @@ fun AppNavigation(
             SettingsScreen(navController = navController, viewModel = settingsViewModel)
         }
         composable(
-            route = Screen.ProviderSettingsScreen.route,
-            arguments = listOf(navArgument("providerInternalName") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val providerInternalName = backStackEntry.arguments?.getString("providerInternalName")
-            // val settingsViewModel = viewModel<SettingsViewModel>() // Or obtain appropriately
-
-            if (providerInternalName != null) {
-                ProviderSettingsScreen(navController = navController, providerInternalName = providerInternalName)
-            } else {
-                Text("Error: Provider internal name not found.") // Should ideally not happen
-            }
-        }
-        composable(
             route = Screen.Details.route,
             arguments = listOf(navArgument("itemId") { type = NavType.StringType })
         ) {
@@ -167,10 +156,12 @@ fun AppNavigation(
             )
         }
         composable(
-            route = Screen.Player.route,
+            route = Screen.Player.route, // Updated route definition from Screen.kt will be used
             arguments = listOf(
-                navArgument("contentId") { type = NavType.StringType },
-                navArgument("episodeId") { type = NavType.StringType; nullable = true }
+                navArgument("contentId") { type = NavType.StringType; nullable = true }, // Now nullable
+                navArgument("episodeId") { type = NavType.StringType; nullable = true },
+                navArgument("localFileUri") { type = NavType.StringType; nullable = true }, // New argument
+                navArgument("title") { type = NavType.StringType; nullable = true } // New argument for title
             )
         ) { navBackStackEntry -> // navBackStackEntry provides access to arguments & SavedStateHandle
             val context = LocalContext.current
@@ -191,8 +182,24 @@ fun AppNavigation(
                 onEnterPiPMode = onEnterPiPMode // Pass lambda down
             )
         }
-        composable(Screen.Download.route) {
-            DownloadScreen()
+        composable(Screen.Downloads.route) {
+            DownloadsScreen(
+                // downloadsViewModel will be provided by compose.viewModel()
+                onPlayItem = { uiDownloadItem ->
+                    val context = LocalContext.current
+                    val fileInfoResult = VideoDownloadManager.getDownloadFileInfoAndUpdateSettings(context, uiDownloadItem.id)
+                    
+                    fileInfoResult?.let { infoResult ->
+                        val localFileUri = infoResult.path // This is the Uri
+                        val title = uiDownloadItem.fileInfo.displayName.substringBeforeLast('.').ifEmpty { uiDownloadItem.fileInfo.displayName }
+                        
+                        navController.navigate(Screen.Player.createPlayerRoute(localFileUri = localFileUri, title = title))
+                    } ?: run {
+                        Log.e("DownloadsScreen", "Could not find file info for ID: ${uiDownloadItem.id}")
+                        Toast.makeText(context, "Error: File not found or could not be accessed.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
         }
     }
 }
