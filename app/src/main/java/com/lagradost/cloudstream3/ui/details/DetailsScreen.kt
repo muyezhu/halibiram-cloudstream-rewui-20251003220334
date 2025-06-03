@@ -387,7 +387,7 @@ fun EpisodeItem(
         ) {
             Column {
                 Text(
-                    text = episode.title ?: "Episode ${episode.episodeNumber}", // TODO: stringResource
+                    text = episode.title ?: stringResource(R.string.episode_number_format, episode.episodeNumber),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
