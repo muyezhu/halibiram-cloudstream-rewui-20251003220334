@@ -1,7 +1,5 @@
 package com.lagradost.cloudstream3.utils
 
-// TODO: FIX
-
 import android.util.Log
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.APIHolder.apis
@@ -10,6 +8,8 @@ import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import java.util.concurrent.TimeUnit
+import java.io.IOException
+import com.fasterxml.jackson.core.JsonProcessingException
 
 object SyncUtil {
     private val regexs = listOf(
@@ -20,16 +20,19 @@ object SyncUtil {
 
     private const val TAG = "SYNCUTIL"
 
-    private const val GOGOANIME = "Gogoanime"
-    private const val NINE_ANIME = "9anime"
-    private const val TWIST_MOE = "Twistmoe"
+    sealed class ProviderName(val displayName: String) {
+        object Gogoanime : ProviderName("Gogoanime")
+        object NineAnime : ProviderName("9anime")
+        object TwistMoe : ProviderName("Twistmoe")
+        object Aniflix : ProviderName("Aniflix")
+    }
 
     private val matchList =
         mapOf(
-            "9anime" to NINE_ANIME,
-            "gogoanime" to GOGOANIME,
-            "gogoanimes" to GOGOANIME,
-            "twist.moe" to TWIST_MOE
+            "9anime" to ProviderName.NineAnime,
+            "gogoanime" to ProviderName.Gogoanime,
+            "gogoanimes" to ProviderName.Gogoanime,
+            "twist.moe" to ProviderName.TwistMoe
         )
 
     suspend fun getIdsFromUrl(url: String?): Pair<String?, String?>? {
@@ -42,15 +45,8 @@ object SyncUtil {
                     val site = match.groupValues[1]
                     val slug = match.groupValues[2]
                     matchList[site]?.let { realSite ->
-                        getIdsFromSlug(slug, realSite)?.let {
+                        findIdsWithOptionalDub(slug, realSite)?.let {
                             return it
-                        } ?: kotlin.run {
-                            if (slug.endsWith("-dub")) {
-                                println("testing non -dub slug $slug")
-                                getIdsFromSlug(slug.removeSuffix("-dub"), realSite)?.let {
-                                    return it
-                                }
-                            }
                         }
                     }
                 }
@@ -59,17 +55,31 @@ object SyncUtil {
         return null
     }
 
+    private suspend fun findIdsWithOptionalDub(slug: String, site: ProviderName): Pair<String?, String?>? {
+        val primaryResult = getIdsFromSlug(slug, site)
+        if (primaryResult != null) {
+            return primaryResult
+        }
+
+        if (slug.endsWith("-dub")) {
+            // Log.d(TAG, "Attempting to find IDs for non-dub version of $slug for site ${site.displayName}") // Optional: more formal logging
+            return getIdsFromSlug(slug.removeSuffix("-dub"), site)
+        }
+
+        return null
+    }
+
     /** first. Mal, second. Anilist,
      * valid sites are: Gogoanime, Twistmoe and 9anime*/
     private suspend fun getIdsFromSlug(
         slug: String,
-        site: String = "Gogoanime"
+        site: ProviderName = ProviderName.Gogoanime
     ): Pair<String?, String?>? {
-        Log.i(TAG, "getIdsFromSlug $slug $site")
+        Log.i(TAG, "getIdsFromSlug $slug ${site.displayName}")
         try {
             //Gogoanime, Twistmoe and 9anime
             val url =
-                "https://raw.githubusercontent.com/MALSync/MAL-Sync-Backup/master/data/pages/$site/$slug.json"
+                "https://raw.githubusercontent.com/MALSync/MAL-Sync-Backup/master/data/pages/${site.displayName}/$slug.json"
             val response = app.get(url, cacheTime = 1, cacheUnit = TimeUnit.DAYS).text
             val mapped = parseJson<MalSyncPage?>(response)
 
@@ -80,7 +90,14 @@ object SyncUtil {
                 return overrideMal.toString() to overrideAnilist?.toString()
             }
             return null
+        } catch (e: IOException) {
+            Log.e(TAG, "IOException when trying to get slug $slug for site ${site.displayName}: ${e.message}")
+            logError(e)
+        } catch (e: JsonProcessingException) {
+            Log.e(TAG, "JsonProcessingException when trying to parse slug $slug for site ${site.displayName}: ${e.message}")
+            logError(e)
         } catch (e: Exception) {
+            Log.e(TAG, "Generic exception when trying to get slug $slug for site ${site.displayName}: ${e.message}")
             logError(e)
         }
         return null
@@ -95,11 +112,13 @@ object SyncUtil {
             pages.gogoanime.values.union(pages.nineanime.values).union(pages.twistmoe.values)
                 .mapNotNull { it.url }.toMutableList()
 
-        if (type == "anilist") { // TODO MAKE BETTER
+        // Special handling for Aniflix if the ID type is "anilist"
+        if (type == "anilist") {
             synchronized(apis) {
-                apis.filter { it.name.contains("Aniflix", ignoreCase = true) }.forEach {
-                    current.add("${it.mainUrl}/anime/$id")
-                }
+                apis.filter { api -> api.name.equals(ProviderName.Aniflix.displayName, ignoreCase = true) }
+                    .forEach { aniflixApi ->
+                        current.add("${aniflixApi.mainUrl}/anime/$id")
+                    }
             }
         }
         return current
@@ -110,9 +129,9 @@ object SyncUtil {
     )
 
     data class SyncPages(
-        @JsonProperty("9anime") val nineanime: Map<String, ProviderPage> = emptyMap(),
-        @JsonProperty("Gogoanime") val gogoanime: Map<String, ProviderPage> = emptyMap(),
-        @JsonProperty("Twistmoe") val twistmoe: Map<String, ProviderPage> = emptyMap(),
+        @JsonProperty(ProviderName.NineAnime.displayName) val nineanime: Map<String, ProviderPage> = emptyMap(),
+        @JsonProperty(ProviderName.Gogoanime.displayName) val gogoanime: Map<String, ProviderPage> = emptyMap(),
+        @JsonProperty(ProviderName.TwistMoe.displayName) val twistmoe: Map<String, ProviderPage> = emptyMap(),
     )
 
     data class ProviderPage(
