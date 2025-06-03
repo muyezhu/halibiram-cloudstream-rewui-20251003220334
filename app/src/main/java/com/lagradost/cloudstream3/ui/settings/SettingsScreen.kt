@@ -5,6 +5,8 @@ import android.util.Log // Added import for Log
 import androidx.compose.material3.ExperimentalMaterial3Api // Explicit import
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Composable // Specifically import Composable
 import androidx.compose.runtime.getValue // Specifically import getValue
 import androidx.compose.runtime.mutableStateOf // Specifically import mutableStateOf
 import androidx.compose.runtime.remember // Specifically import remember
+import androidx.compose.runtime.saveable.rememberSaveable // Added for rememberSaveable
 import androidx.compose.runtime.setValue // Specifically import setValue
 // import androidx.compose.runtime.collectAsState // Replaced by collectAsStateWithLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle // Added import
@@ -40,7 +43,9 @@ fun SettingsScreen(
     val appTheme by viewModel.appTheme.collectAsStateWithLifecycle()
     val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsStateWithLifecycle()
 
-    var showThemeDialog by remember { mutableStateOf(false) }
+    var showThemeDialog by rememberSaveable { mutableStateOf(false) } // Changed to rememberSaveable
+    val listState = rememberSaveable(saver = LazyListState.Saver) { rememberLazyListState() }
+
 
     Scaffold(
         topBar = {
@@ -55,6 +60,7 @@ fun SettingsScreen(
         }
     ) { paddingValues ->
         androidx.compose.foundation.lazy.LazyColumn(
+            state = listState, // Apply the state
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
