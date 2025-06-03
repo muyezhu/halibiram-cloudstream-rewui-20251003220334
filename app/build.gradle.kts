@@ -9,6 +9,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
     alias(libs.plugins.org.jetbrains.kotlin.plugin.compose)
+    alias(libs.plugins.hilt)
+    kotlin("kapt")
 
     id("com.google.gms.google-services")
 }
@@ -168,6 +170,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.accompanist.navigation.animation)
+
+    // Hilt
+    implementation(libs.hilt.android)
+    kapt(libs.hilt.compiler)
 
     // Material Components (for older XML themes/styles if still used or by transitive dependencies)
     implementation(libs.material)

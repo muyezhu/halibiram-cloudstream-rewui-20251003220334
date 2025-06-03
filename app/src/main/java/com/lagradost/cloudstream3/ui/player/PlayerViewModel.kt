@@ -1,8 +1,8 @@
 package com.lagradost.cloudstream3.ui.player
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -29,6 +29,9 @@ import com.lagradost.cloudstream3.utils.DataStoreHelper
 // Removed: com.google.android.gms.cast.framework.media.RemoteMediaClient // Covered by wildcard
 import com.lagradost.cloudstream3.utils.CastHelper // Added
 import androidx.media3.ui.AspectRatioFrameLayout // Added for resizeMode
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,11 +69,12 @@ data class PlayerControlsState(
     val isInPictureInPictureMode: Boolean = false, // Added for PiP state
 )
 
-class PlayerViewModel(
-    application: Application, // Still needed for ExoPlayer context
+@HiltViewModel
+class PlayerViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val castHelper: CastHelper // Changed from castContext
-) : AndroidViewModel(application) {
+) : ViewModel() {
     private val _uiState = MutableStateFlow(PlayerControlsState())
     val uiState: StateFlow<PlayerControlsState> = _uiState.asStateFlow()
 
@@ -279,7 +283,7 @@ class PlayerViewModel(
 
     private fun initializePlayer() {
         if (exoPlayer == null) {
-            exoPlayer = ExoPlayer.Builder(getApplication<Application>().applicationContext).build()
+            exoPlayer = ExoPlayer.Builder(context).build()
             exoPlayer?.addListener(playerListener)
 
             // Initialize volume based on persisted state (or default if not persisted)

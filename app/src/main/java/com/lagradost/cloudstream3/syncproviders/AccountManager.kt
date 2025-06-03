@@ -1,15 +1,23 @@
 package com.lagradost.cloudstream3.syncproviders
 
-import com.lagradost.cloudstream3.AcraApplication.Companion.getKey
-import com.lagradost.cloudstream3.AcraApplication.Companion.removeKeys
-import com.lagradost.cloudstream3.AcraApplication.Companion.setKey
+import android.content.Context
+import com.lagradost.cloudstream3.utils.DataStoreHelper
+import com.lagradost.cloudstream3.utils.DataStore.getKey
+import com.lagradost.cloudstream3.utils.DataStore.setKey
+import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.LoadResponse
 import com.lagradost.cloudstream3.syncproviders.providers.*
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
+import javax.inject.Inject
 
-abstract class AccountManager(private val defIndex: Int) : AuthAPI {
+abstract class AccountManager @Inject constructor(
+    protected val dataStoreHelper: DataStoreHelper,
+    @ApplicationContext protected val context: Context,
+    private val defIndex: Int
+) : AuthAPI {
     companion object {
-        val malApi = MALApi(0).also { api ->
+        val malApi = MALApi(0).also { api -> // TODO: Refactor to Hilt provider
             LoadResponse.Companion.malIdPrefix = api.idPrefix
         }
         val aniListApi = AniListApi(0).also { api ->
@@ -103,20 +111,20 @@ abstract class AccountManager(private val defIndex: Int) : AuthAPI {
     private val accountsKey get() = "${idPrefix}_accounts"
 
     protected fun removeAccountKeys() {
-        removeKeys(accountId)
+        context.removeKeys(accountId)
         val accounts = getAccounts()?.toMutableList() ?: mutableListOf()
         accounts.remove(accountIndex)
-        setKey(accountsKey, accounts.toIntArray())
+        context.setKey(accountsKey, accounts.toIntArray())
 
         init()
     }
 
     fun getAccounts(): IntArray? {
-        return getKey(accountsKey, intArrayOf())
+        return context.getKey(accountsKey, intArrayOf())
     }
 
     fun init() {
-        accountIndex = getKey(accountActiveKey, defIndex)!!
+        accountIndex = context.getKey(accountActiveKey, defIndex)!!
         val accounts = getAccounts()
         if (accounts?.isNotEmpty() == true && this.loginInfo() == null) {
             accountIndex = accounts.first()
@@ -133,17 +141,17 @@ abstract class AccountManager(private val defIndex: Int) : AuthAPI {
     }
 
     protected fun registerAccount() {
-        setKey(accountActiveKey, accountIndex)
+        context.setKey(accountActiveKey, accountIndex)
         val accounts = getAccounts()?.toMutableList() ?: mutableListOf()
         if (!accounts.contains(accountIndex)) {
             accounts.add(accountIndex)
         }
 
-        setKey(accountsKey, accounts.toIntArray())
+        context.setKey(accountsKey, accounts.toIntArray())
     }
 
     fun changeAccount(index: Int) {
         accountIndex = index
-        setKey(accountActiveKey, index)
+        context.setKey(accountActiveKey, index)
     }
 }

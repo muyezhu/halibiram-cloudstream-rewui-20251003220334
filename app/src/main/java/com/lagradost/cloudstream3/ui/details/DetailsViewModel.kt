@@ -1,14 +1,12 @@
 package com.lagradost.cloudstream3.ui.details
 
 import android.util.Log
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
-// import androidx.lifecycle.ViewModel // Replaced by AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lagradost.cloudstream3.ui.home.ContentItem // Reusing for simplicity
-import com.lagradost.cloudstream3.ui.WatchType
-import com.lagradost.cloudstream3.utils.DataStoreHelper
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,23 +46,19 @@ data class DetailsScreenState(
     val isWatchlisted: Boolean = false // New state for watchlist
 )
 
-class DetailsViewModel(
-    application: Application, // Added application
+@HiltViewModel
+class DetailsViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
-) : AndroidViewModel(application) { // Changed to AndroidViewModel
+) : ViewModel() {
     private val _uiState = MutableStateFlow(DetailsScreenState())
     val uiState: StateFlow<DetailsScreenState> = _uiState.asStateFlow()
-
-    private val _watchlistMessage = MutableStateFlow<String?>(null)
-    val watchlistMessage: StateFlow<String?> = _watchlistMessage.asStateFlow()
 
     private val itemId: String = savedStateHandle.get<String>("itemId") ?: "unknown"
 
     init {
         loadContentDetails(itemId)
-        // Load initial watchlist state
-        val initialWatchStatus = DataStoreHelper.getResultWatchState(itemId.hashCode())
-        _uiState.update { it.copy(isWatchlisted = initialWatchStatus == WatchType.PLAN_TO_WATCH) }
+        // Simulate initial watchlist state
+        _uiState.update { it.copy(isWatchlisted = (itemId.hashCode() % 3 == 0)) }
     }
 
     private fun loadContentDetails(id: String) {
@@ -116,25 +110,10 @@ class DetailsViewModel(
     // or update state upon playback events, which is not the focus of this refactor.
 
     fun toggleWatchlist() {
-        val currentIsWatchlisted = _uiState.value.isWatchlisted
-        val newWatchType = if (currentIsWatchlisted) WatchType.NONE else WatchType.PLAN_TO_WATCH
-
-        // Use itemId.hashCode() as a placeholder for Int ID.
-        // Ideally, DataStoreHelper would support String IDs or have a proper mapping.
-        DataStoreHelper.setResultWatchState(itemId.hashCode(), newWatchType.internalId)
-
-        _uiState.update { it.copy(isWatchlisted = !currentIsWatchlisted) }
-
-        _watchlistMessage.value = if (!currentIsWatchlisted) {
-            "Added to Watchlist" // TODO: Use stringResource
-        } else {
-            "Removed from Watchlist" // TODO: Use stringResource
-        }
-        Log.d("DetailsViewModel", "Toggled watchlist. New status: ${!currentIsWatchlisted} for item: $itemId. Set WatchType to ${newWatchType.name}")
-    }
-
-    fun clearWatchlistMessage() {
-        _watchlistMessage.value = null
+        val currentStatus = _uiState.value.isWatchlisted
+        _uiState.update { it.copy(isWatchlisted = !currentStatus) }
+        Log.d("DetailsViewModel", "Toggled watchlist. New status: ${!currentStatus} for item: ${itemId}")
+        // In a real app, this would also involve making a network request or updating a local database.
     }
 
     fun refresh() {

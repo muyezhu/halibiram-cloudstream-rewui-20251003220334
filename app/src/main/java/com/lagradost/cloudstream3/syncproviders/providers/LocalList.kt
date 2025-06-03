@@ -10,10 +10,13 @@ import com.lagradost.cloudstream3.ui.library.ListSorting
 import com.lagradost.cloudstream3.utils.txt
 import com.lagradost.cloudstream3.ui.settings.Globals // Ensured import for Globals.TV, Globals.isLayout
 import com.lagradost.cloudstream3.utils.Coroutines.ioWork // Ensured import
-import com.lagradost.cloudstream3.utils.DataStoreHelper // Ensured import for DataStoreHelper.*
+import com.lagradost.cloudstream3.utils.DataStoreHelper // Ensured import for DataStoreHelper type
 import java.util.Date // Added for SyncAPI.LibraryItem
+import javax.inject.Inject
 
-class LocalList : SyncAPI {
+class LocalList @Inject constructor(
+    private val dataStoreHelper: DataStoreHelper
+) : SyncAPI {
     override val name = "Local"
     override val icon: Int = R.drawable.ic_baseline_storage_24
     override val requiresLogin = false
@@ -63,8 +66,8 @@ class LocalList : SyncAPI {
 
     override suspend fun getPersonalLibrary(): SyncAPI.LibraryMetadata? {
         val watchStatusIds = ioWork {
-            getAllWatchStateIds()?.map { id ->
-                Pair(id, getResultWatchState(id))
+            dataStoreHelper.getAllWatchStateIds()?.map { id ->
+                Pair(id, dataStoreHelper.getResultWatchState(id))
             }
         }?.distinctBy { it.first } ?: return null
 
@@ -86,7 +89,7 @@ class LocalList : SyncAPI {
 
             val watchStatusMap = watchStatusIds.groupBy { it.second.stringRes }.mapValues { group ->
                 group.value.mapNotNull { watchStatusIdPair ->
-                    val bookmarkedData = getBookmarkedData(watchStatusIdPair.first)
+                    val bookmarkedData = dataStoreHelper.getBookmarkedData(watchStatusIdPair.first)
                     bookmarkedData?.let { bd ->
                         SyncAPI.LibraryItem(
                             name = bd.name,
@@ -112,7 +115,7 @@ class LocalList : SyncAPI {
                 }
             }
 
-            val favoritesMap = mapOf(R.string.favorites_list_name to getAllFavorites().mapNotNull {
+            val favoritesMap = mapOf(R.string.favorites_list_name to dataStoreHelper.getAllFavorites().mapNotNull {
                 it.toLibraryItem()
             })
 
@@ -120,7 +123,7 @@ class LocalList : SyncAPI {
             val result = if (isTrueTv) {
                 baseMap + watchStatusMap + favoritesMap
             } else {
-                val subscriptionsMap = mapOf(R.string.subscription_list_name to getAllSubscriptions().mapNotNull {
+                val subscriptionsMap = mapOf(R.string.subscription_list_name to dataStoreHelper.getAllSubscriptions().mapNotNull {
                     it.toLibraryItem()
                 })
 
