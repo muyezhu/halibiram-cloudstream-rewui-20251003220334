@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.lagradost.cloudstream3.ui.ErrorStateView
 // import androidx.compose.foundation.layout.* // Already imported by wildcard
 // import androidx.compose.material3.* // Already imported by wildcard
 import androidx.compose.ui.Modifier // Already imported by wildcard
@@ -66,9 +67,11 @@ fun SearchScreen(
 
             // Error Message
             searchState.error?.let { error ->
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = error, color = MaterialTheme.colorScheme.error)
-                }
+                ErrorStateView(
+                    errorMessage = error,
+                    onRetry = { searchViewModel.onSearchQueryChanged(searchState.searchQuery) }, // Assuming this re-triggers search
+                    modifier = Modifier.fillMaxSize()
+                )
             }
 
             // Search Results

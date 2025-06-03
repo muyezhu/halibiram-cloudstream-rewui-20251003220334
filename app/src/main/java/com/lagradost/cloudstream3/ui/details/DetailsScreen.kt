@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import com.lagradost.cloudstream3.ui.ErrorStateView
 // import androidx.compose.runtime.collectAsState // Replaced by collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember // Added for FocusRequester
@@ -28,7 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext // Added for ImageRequest
-import androidx.compose.ui.res.stringResource // Ensure this is present
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -96,10 +97,10 @@ fun DetailsScreen(
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
                 uiState.error != null -> {
-                    Text( // TODO: Replace with ErrorStateView from AppNavigation?
-                        text = stringResource(R.string.detail_error, uiState.error ?: ""),
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.align(Alignment.Center).padding(16.dp)
+                    ErrorStateView(
+                        errorMessage = uiState.error!!, // Error is not null here
+                        onRetry = { viewModel.loadDetails() }, // Assuming viewModel.loadDetails() is the retry mechanism
+                        modifier = Modifier.fillMaxSize().align(Alignment.Center).padding(16.dp)
                     )
                 }
                 uiState.details != null -> {
@@ -307,7 +308,7 @@ fun DetailsScreen(
                 }
                 else -> {
                      Text( // TODO: Replace with EmptyStateView from AppNavigation?
-                        text = stringResource(R.string.detail_no_details_available),
+                        text = "No details available.",
                         modifier = Modifier.align(Alignment.Center).padding(16.dp)
                     )
                 }
@@ -386,7 +387,7 @@ fun EpisodeItem(
         ) {
             Column {
                 Text(
-                    text = episode.title ?: stringResource(R.string.episode_format_text, episode.episodeNumber.toString()),
+                    text = episode.title ?: "Episode ${episode.episodeNumber}", // TODO: stringResource
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

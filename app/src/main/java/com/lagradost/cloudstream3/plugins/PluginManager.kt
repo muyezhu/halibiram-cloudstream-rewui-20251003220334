@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Environment
 import android.util.Log
 import android.widget.Toast
+import java.util.Locale
 // Import BasePlugin from the library module
 import com.lagradost.cloudstream3.plugins.BasePlugin
 import androidx.core.app.ActivityCompat
@@ -343,7 +344,7 @@ object PluginManager {
         }.flatten().distinctBy { it.second.url }
 
         // val providerLang = activity.getApiProviderLangSettings() // AppContextUtils missing
-        val providerLang = emptyList<String>() // TODO: Re-evaluate default or find new location of getApiProviderLangSettings
+        val providerLang = listOf(Locale.getDefault().language) // Use device language as a default
         //Log.i(TAG, "providerLang => ${providerLang.toJson()}")
 
         // Iterate online repos and returns not downloaded plugins
