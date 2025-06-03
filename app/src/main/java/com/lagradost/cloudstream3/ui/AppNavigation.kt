@@ -19,6 +19,8 @@ import androidx.compose.foundation.clickable
 // import androidx.compose.foundation.gestures.detectTapGestures // This is used by ContentCard, which was moved. Review if any remaining composable uses it. It seems not.
 // import androidx.compose.foundation.interaction.MutableInteractionSource // No longer used by AppNavigation directly
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -36,9 +38,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLifecycleOwner // Still used by DetailsScreen's potential effects, keep for now
 // import androidx.compose.ui.res.painterResource // No longer used by AppNavigation directly (moved with ContentCard)
 import androidx.compose.ui.res.stringResource // Used by HomeScreen, SettingsScreen, SelectionDialog
@@ -192,7 +197,15 @@ fun ErrorStateView(
             )
             onRetry?.let {
                 Spacer(modifier = Modifier.height(24.dp))
-                Button(onClick = it) {
+                val retryButtonRequester = remember { FocusRequester() }
+                val haptic = LocalHapticFeedback.current
+                Button(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        it() // Call the original onRetry lambda
+                    },
+                    modifier = Modifier.focusRequester(retryButtonRequester)
+                ) {
                     Text("Retry")
                 }
             }
