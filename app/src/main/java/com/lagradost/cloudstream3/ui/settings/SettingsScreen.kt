@@ -128,7 +128,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     // Embed the ExtensionsScreen Composable
-                    ExtensionsScreen(viewModel = viewModel)
+                    ExtensionsScreen(navController = navController, viewModel = viewModel)
                 }
             }
 

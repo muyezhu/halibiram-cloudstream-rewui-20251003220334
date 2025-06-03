@@ -24,6 +24,10 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
     fun createPlayerRoute(contentId: String, episodeId: String? = null): String {
         return "player/$contentId" + (episodeId?.let { "?episodeId=$it" } ?: "")
     }
+
+    object ProviderSettingsScreen : Screen("provider-settings-screen/{providerInternalName}", "Provider Settings", Icons.Filled.Settings) {
+        fun createRoute(providerInternalName: String) = "provider-settings-screen/$providerInternalName"
+    }
 }
 
 val bottomNavItems = listOf(
