@@ -584,9 +584,9 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                 val response = KtorClient.instance.post("https://graphql.anilist.co/") {
                     headers {
                         append(HttpHeaders.Authorization, "Bearer $token")
-                        // TODO: Re-evaluate MAX_STALE logic if needed, or rely on Ktor's default caching if configured.
-                        // For simplicity, only adding no-cache for explicit non-caching.
-                        if (!cache) append(HttpHeaders.CacheControl, CacheControl.NoCache.toString()) // Changed to CacheControl.NoCache
+                        if (!cache) {
+                            append(HttpHeaders.CacheControl, "no-cache") // Tell Ktor Cache (and others) to not use cache for this request
+                        }
                     }
                     contentType(ContentType.Application.Json)
                     setBody(mapOf("query" to q)) // GraphQL query in the body
