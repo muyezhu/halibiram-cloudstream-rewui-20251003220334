@@ -10,9 +10,17 @@ import com.lagradost.cloudstream3.utils.DataStoreHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.lagradost.cloudstream3.MainAPI // Added for accessing plugin details
+import com.lagradost.cloudstream3.plugins.PLUGIN_VERSION_NOT_SET // Added for version checking
 
-// Data class for extension information
-data class ExtensionInfo(val name: String, val version: String, val status: String)
+// Data class for extension information - updated
+data class ExtensionInfo(
+    val name: String,
+    val version: String,
+    val status: String,
+    val internalName: String, // Added for identifying the plugin for toggling
+    val filePath: String      // Added for enabling/disabling operations
+)
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -74,38 +82,76 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     // Extension Functions
     fun loadExtensions() {
-        // Placeholder data for now
-        _extensions.value = listOf(
-            ExtensionInfo("Example Extension 1", "1.0.0", "Enabled"),
-            ExtensionInfo("Example Extension 2", "1.2.0", "Disabled"),
-            ExtensionInfo("Example Extension 3", "0.9.0", "Error")
-        )
-        // Clear any previous errors
-        _extensionErrors.value = null
-        // In a real implementation, you would call PluginManager here.
-        // For example:
-        // val loadedPlugins = PluginManager.plugins.values
-        // _extensions.value = loadedPlugins.map { plugin ->
-        //     ExtensionInfo(plugin.name, plugin.version.toString(), plugin.status.toString()) // Adapt based on actual Plugin class
-        // }
-        // _extensionErrors.value = PluginManager.getErrors() // Hypothetical error fetching
+        viewModelScope.launch { // Ensure this is launched in viewModelScope
+            _extensionErrors.value = null // Clear any previous errors
+
+            // Get information from currently loaded plugins
+            val loadedPluginsInfo = PluginManager.plugins.values.mapNotNull { plugin ->
+                val mainApi = plugin.api as? MainAPI ?: return@mapNotNull null // Should be MainAPI
+                ExtensionInfo(
+                    name = mainApi.name.ifBlank { plugin.apiName }, // Use apiName as fallback for name
+                    version = plugin.version?.toString() ?: "N/A",
+                    status = "Enabled",
+                    internalName = plugin.apiName,
+                    filePath = plugin.filePath
+                )
+            }
+
+            val loadedPluginFilePaths = loadedPluginsInfo.map { it.filePath }.toSet()
+
+            // Get all local and online plugin metadata for those not currently loaded
+            // Ensure PluginManager calls are done within the coroutine scope if they are suspending
+            val availableNotLoadedPluginsInfo = (PluginManager.getPluginsOnline() + PluginManager.getPluginsLocal())
+                .distinctBy { it.filePath } // Ensure uniqueness by filePath
+                .filterNot { loadedPluginFilePaths.contains(it.filePath) } // Exclude already loaded plugins
+                .mapNotNull { pluginData ->
+                    if (pluginData.filePath.isBlank()) {
+                        Log.w("SettingsViewModel", "PluginData for ${pluginData.internalName} has blank filePath, skipping.")
+                        return@mapNotNull null
+                    }
+                    val versionStr = if (pluginData.version == PLUGIN_VERSION_NOT_SET) "N/A" else pluginData.version.toString()
+                    ExtensionInfo(
+                        name = pluginData.internalName, // For non-loaded, use internalName as display name
+                        version = versionStr,
+                        status = "Disabled",
+                        internalName = pluginData.internalName,
+                        filePath = pluginData.filePath
+                    )
+                }
+
+            _extensions.value = (loadedPluginsInfo + availableNotLoadedPluginsInfo).sortedBy { it.name }
+        }
     }
 
     fun refreshExtensions() {
         loadExtensions()
     }
 
-    fun toggleExtension(extensionName: String, enable: Boolean) {
-        Log.d("SettingsViewModel", "Toggling extension: $extensionName to $enable")
-        // Placeholder: In a real implementation, you would interact with PluginManager here.
-        // For example:
-        // val plugin = PluginManager.plugins.values.find { it.name == extensionName }
-        // if (plugin != null) {
-        //     if (enable) PluginManager.enablePlugin(plugin)
-        //     else PluginManager.disablePlugin(plugin)
-        //     loadExtensions() // Refresh list after change
-        // } else {
-        //     _extensionErrors.value = "Extension not found: $extensionName"
-        // }
+    // Parameters updated to use internalName and filePath for precision
+    fun toggleExtension(internalName: String, filePath: String, enable: Boolean) {
+        viewModelScope.launch {
+            val context = getApplication<Application>().applicationContext
+            Log.d("SettingsViewModel", "Toggling extension: $internalName (Path: $filePath) to $enable")
+
+            if (enable) {
+                // PluginManager.loadSinglePlugin expects an apiName (which is our internalName)
+                val success = PluginManager.loadSinglePlugin(context, internalName)
+                if (success) {
+                    Log.i("SettingsViewModel", "Successfully enabled plugin: $internalName by loading.")
+                } else {
+                    // This can happen if the plugin is already loaded or if PluginData is missing/corrupt.
+                    // loadExtensions() will refresh and show the true state.
+                    Log.w("SettingsViewModel", "Call to load/enable plugin $internalName returned false. It might already be loaded or data is inconsistent.")
+                    // Optionally, set an error if it's confirmed not loaded after refresh.
+                    // For now, relying on list refresh is fine.
+                }
+            } else {
+                // To disable a plugin, it needs to be unloaded.
+                PluginManager.unloadPlugin(filePath)
+                Log.i("SettingsViewModel", "Unloaded plugin: $internalName (Path: $filePath)")
+            }
+            // Refresh the list to reflect the new status
+            loadExtensions()
+        }
     }
 }

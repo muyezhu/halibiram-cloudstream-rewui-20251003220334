@@ -90,6 +90,7 @@ import com.lagradost.cloudstream3.ui.search.SearchScreen // Assuming this exists
 import com.lagradost.cloudstream3.ui.search.SearchViewModel
 import com.lagradost.cloudstream3.ui.settings.SettingsScreen
 import com.lagradost.cloudstream3.ui.settings.SettingsViewModel
+import com.lagradost.cloudstream3.ui.settings.provider.ProviderSettingsScreen // New import
 import com.lagradost.cloudstream3.utils.CastHelper // Still needed for PlayerViewModelFactory
 import com.lagradost.cloudstream3.utils.ShareUtils
 // import java.util.concurrent.TimeUnit // No longer used by AppNavigation
@@ -132,6 +133,19 @@ fun AppNavigation(
         composable(Screen.Settings.route) {
             val settingsViewModel: SettingsViewModel = viewModel()
             SettingsScreen(navController = navController, viewModel = settingsViewModel)
+        }
+        composable(
+            route = Screen.ProviderSettingsScreen.route,
+            arguments = listOf(navArgument("providerInternalName") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val providerInternalName = backStackEntry.arguments?.getString("providerInternalName")
+            // val settingsViewModel = viewModel<SettingsViewModel>() // Or obtain appropriately
+
+            if (providerInternalName != null) {
+                ProviderSettingsScreen(navController = navController, providerInternalName = providerInternalName)
+            } else {
+                Text("Error: Provider internal name not found.") // Should ideally not happen
+            }
         }
         composable(
             route = Screen.Details.route,
