@@ -42,19 +42,19 @@ import kotlin.system.exitProcess
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
-@HiltAndroidApp // This annotation was already here, ensuring it stays.
-class AcraApplication : android.app.Application(), SingletonImageLoader.Factory {
+@HiltAndroidApp
+class AcraApplication : Application(), SingletonImageLoader.Factory {
 
     @Inject lateinit var malApi: MALApi
     @Inject lateinit var aniListApi: AniListApi
     @Inject lateinit var simklApi: SimklApi
-    @Inject lateinit var openSubtitlesApi: OpenSubtitlesApi // Added
-    @Inject lateinit var subDlApi: SubDlApi               // Added
-    @Inject lateinit var localListApi: LocalList           // Added
+    @Inject lateinit var openSubtitlesApi: OpenSubtitlesApi
+    @Inject lateinit var subDlApi: SubDlApi
+    @Inject lateinit var localListApi: LocalList
 
     override fun onCreate() {
         super.onCreate()
-        instance = this // Initialize instance here
+        instance = this
 
         ExceptionHandler(filesDir.resolve("last_error")) {
             // Safely attempt to restart the application.
@@ -78,7 +78,6 @@ class AcraApplication : android.app.Application(), SingletonImageLoader.Factory 
         context = base
 
         initAcra {
-            //core configuration:
             buildConfigClass = BuildConfig::class.java
             reportFormat = StringFormat.JSON
 
@@ -87,32 +86,26 @@ class AcraApplication : android.app.Application(), SingletonImageLoader.Factory 
                 ReportField.ANDROID_VERSION, ReportField.PHONE_MODEL,
                 ReportField.STACK_TRACE,
             )
-
-            // removed this due to bug when starting the app, moved it to when it actually crashes
-            //each plugin you chose above can be configured in a block like this:
         }
     }
 
     override fun newImageLoader(context: PlatformContext): coil3.ImageLoader {
-        // Coil Module will be initialized & setSafe globally when first loadImage() is invoked
         return com.lagradost.cloudstream3.utils.ImageLoader.buildImageLoader(applicationContext)
     }
 
     companion object {
         lateinit var instance: AcraApplication
-            private set // Make setter private
+            private set
 
-        // Static accessors for the APIs
         val hiltMalApi: MALApi get() = instance.malApi
         val hiltAniListApi: AniListApi get() = instance.aniListApi
         val hiltSimklApi: SimklApi get() = instance.simklApi
-        val hiltOpenSubtitlesApi: OpenSubtitlesApi get() = instance.openSubtitlesApi // Added
-        val hiltSubDlApi: SubDlApi get() = instance.subDlApi                         // Added
-        val hiltLocalListApi: LocalList get() = instance.localListApi                 // Added
+        val hiltOpenSubtitlesApi: OpenSubtitlesApi get() = instance.openSubtitlesApi
+        val hiltSubDlApi: SubDlApi get() = instance.subDlApi
+        val hiltLocalListApi: LocalList get() = instance.localListApi
 
         var exceptionHandler: ExceptionHandler? = null
 
-        /** Use to get activity from Context */
         tailrec fun Context.getActivity(): Activity? {
             return when (this) {
                 is Activity -> this
@@ -176,7 +169,5 @@ class AcraApplication : android.app.Application(), SingletonImageLoader.Factory 
         fun removeKey(path: String) {
             context?.removeKey(path)
         }
-
-        // openBrowser functions removed
     }
 }
