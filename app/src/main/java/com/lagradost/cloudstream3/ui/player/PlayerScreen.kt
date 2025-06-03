@@ -143,14 +143,7 @@ fun PlayerScreen(
                             // or PlayerViewModel needs to provide a way to hook it up.
                             // Let's assume for now that the MediaRouteButton can be setup by the view model via an effect or similar.
                             // Or, PlayerViewmodel exposes castHelper for this specific purpose.
-                            // For now, this line will cause an issue if castHelper is not available.
-                            // The PlayerViewModel needs to expose `castHelper.setUpMediaRouteButton(context, button)` functionality.
-                            // A possible way: playerViewModel.setupMediaRouteButton(button)
-                            // Or, we make castHelper available here if it's simple enough.
-                            // Given CastHelper was initialized in AppNavigation's PlayerScreen, and VM now takes it,
-                            // VM should provide means to use it.
-                            // Let's assume playerViewModel.setUpMediaRouteButton(context, button) exists or will be added to VM.
-                            update = { playerViewModel.setUpCastButton(it) },
+                            update = { button -> playerViewModel.setUpCastButton(button) }, // Corrected call
                             modifier = Modifier.size(48.dp)
                         )
                         IconButton(onClick = { /* TODO: show subtitle dialog */ Log.d("PlayerScreen", "Subtitle button clicked") }) {
