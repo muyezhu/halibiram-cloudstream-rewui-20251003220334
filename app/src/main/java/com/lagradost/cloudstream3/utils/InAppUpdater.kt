@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource // Added import
 // import androidx.compose.runtime.Composable // Already imported
 // import androidx.compose.runtime.MutableState // Already imported
 // import androidx.compose.runtime.getValue // Already imported
@@ -354,11 +355,11 @@ fun UpdateDialog(
 ) {
     ComposeAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Update Available") }, // TODO: Use stringResource
+        title = { Text(stringResource(R.string.updater_update_available)) },
         text = {
             Column {
-                Text("Version: ${updateInfo.updateVersion ?: "N/A"}") // TODO: Use stringResource
-                Text(updateInfo.changelog ?: "No changelog available.") // TODO: Use stringResource
+                Text(stringResource(R.string.updater_version, updateInfo.updateVersion ?: stringResource(R.string.updater_version_na)))
+                Text(updateInfo.changelog ?: stringResource(R.string.updater_no_changelog))
             }
         },
         confirmButton = {
@@ -373,7 +374,7 @@ fun UpdateDialog(
                     }
                 }
             ) {
-                Text("Download") // TODO: Use stringResource
+                Text(stringResource(R.string.updater_download_button))
             }
         },
         dismissButton = {
@@ -385,10 +386,10 @@ fun UpdateDialog(
                     }
                     onDismiss()
                 }) {
-                    Text("Skip") // TODO: Use stringResource
+                    Text(stringResource(R.string.updater_skip_button))
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Later") // TODO: Use stringResource
+                    Text(stringResource(R.string.updater_later_button))
                 }
             }
         }
