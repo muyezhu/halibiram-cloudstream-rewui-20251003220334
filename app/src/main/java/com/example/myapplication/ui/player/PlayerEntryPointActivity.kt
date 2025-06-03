@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,11 +17,22 @@ import com.lagradost.cloudstream3.ui.theme.CloudstreamTheme
 class PlayerEntryPointActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val videoUri = intent?.data
-        // TODO: Also handle other intent actions like SEND for file sharing if needed
+        val videoUri = when (intent?.action) {
+            Intent.ACTION_SEND -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM) as? android.net.Uri
+                }
+            }
+            else -> {
+                intent?.data
+            }
+        }
 
         if (videoUri == null) {
-            // Handle missing URI, maybe finish activity or show an error
+            android.util.Log.e("PlayerEntryPoint", "No video URI found in intent: $intent")
             finish()
             return
         }

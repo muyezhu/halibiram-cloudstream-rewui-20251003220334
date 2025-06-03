@@ -1,5 +1,6 @@
 package com.lagradost.cloudstream3.ui.player
 
+import android.util.Log // Ensure Log is imported
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -244,14 +245,23 @@ class PlayerViewModel @Inject constructor(
         }
         remoteMediaClientCallback = object : com.google.android.gms.cast.framework.media.RemoteMediaClient.Callback() {
             override fun onStatusUpdated() {
+                val remoteMediaClient = castHelper.getCastSession()?.remoteMediaClient ?: return // Ensure client is still valid
                 val mediaStatus = remoteMediaClient.mediaStatus ?: return
+
+                // Get volume and mute state from the remote media client
+                val currentCastVolume = remoteMediaClient.streamVolume.toFloat() // streamVolume is Double, convert to Float
+                val isCastMuted = remoteMediaClient.isMuted
+
                 _uiState.value = _uiState.value.copy(
                     isPlaying = mediaStatus.playerState == MediaStatus.PLAYER_STATE_PLAYING,
                     currentPositionMs = mediaStatus.streamPosition,
                     durationMs = mediaStatus.mediaInfo?.streamDuration ?: _uiState.value.durationMs,
                     isBuffering = mediaStatus.playerState == MediaStatus.PLAYER_STATE_BUFFERING,
-                    error = null
+                    error = null,
+                    currentVolume = currentCastVolume, // Update with cast volume
+                    isMuted = isCastMuted // Update with cast mute state
                 )
+
                 if (mediaStatus.playerState == MediaStatus.PLAYER_STATE_PLAYING) {
                     startControlsVisibilityTimer()
                 } else {
@@ -593,22 +603,38 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun toggleMute() {
-        if (_uiState.value.isCasting) { // Use uiState.isCasting
-            // TODO: Implement mute toggle for cast device if possible
-            return
+        if (_uiState.value.isCasting) {
+            castHelper.getCastSession()?.remoteMediaClient?.let { remoteMediaClient ->
+                val currentMuteState = remoteMediaClient.isMuted
+                remoteMediaClient.setStreamMute(!currentMuteState).setResultCallback { status ->
+                    if (status.isSuccess) {
+                        _uiState.value = _uiState.value.copy(isMuted = !currentMuteState)
+                        // If unmuting, we might want to restore a specific volume,
+                        // but for now, the cast device will handle its own volume levels.
+                        // The onStatusUpdated callback should sync the volume and mute state.
+                    } else {
+                        // Handle error, e.g., log it or show a toast
+                         Log.e("PlayerViewModel", "Failed to toggle mute on cast device: ${status.statusMessage}")
+                    }
+                }
+            }
+            return // 작업 완료 후 반환
         }
 
+        // Local player mute logic (existing code)
         val currentVolume = exoPlayer?.volume ?: _uiState.value.currentVolume
         val isCurrentlyMutedByVolume = currentVolume == 0f
 
         if (isCurrentlyMutedByVolume) { // Unmute
             val volumeToRestore = if (volumeBeforeMute > 0f) volumeBeforeMute else 0.5f
             exoPlayer?.volume = volumeToRestore
+            // _uiState.value = _uiState.value.copy(isMuted = false, currentVolume = volumeToRestore) // Listener will handle this
         } else { // Mute
             if (currentVolume > 0f) {
                 volumeBeforeMute = currentVolume
             }
             exoPlayer?.volume = 0f
+            // _uiState.value = _uiState.value.copy(isMuted = true, currentVolume = 0f) // Listener will handle this
         }
     }
 

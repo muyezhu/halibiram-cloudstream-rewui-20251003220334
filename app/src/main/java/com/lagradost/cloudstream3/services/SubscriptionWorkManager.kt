@@ -149,16 +149,9 @@ class SubscriptionWorkManager(val context: Context, workerParams: WorkerParamete
                         api.load(savedData.url) as? EpisodeResponse
                     } ?: return@apmap null
 
-                    // TODO: Re-implement actual settings retrieval for getApiDubstatusSettings
-                    val dubPreferenceSettings = setOf(DubStatus.Dubbed, DubStatus.Subbed)
-                    val dubPreference =
-                        getDub(id) ?: if (
-                            dubPreferenceSettings.contains(DubStatus.Dubbed)
-                        ) {
-                            DubStatus.Dubbed
-                        } else {
-                            DubStatus.Subbed
-                        }
+                    val userPreferredDubStatus = savedData.id?.let { DataStoreHelper.getDub(it) }
+                    val dubPreference = userPreferredDubStatus ?:
+                        if (setOf(DubStatus.Dubbed, DubStatus.Subbed).contains(DubStatus.Dubbed)) DubStatus.Dubbed else DubStatus.Subbed
 
                     val latestEpisodes = response.getLatestEpisodes()
                     val latestPreferredEpisode = latestEpisodes[dubPreference]

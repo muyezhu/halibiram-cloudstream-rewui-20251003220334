@@ -4,9 +4,10 @@ import androidx.annotation.StringRes
 import androidx.fragment.app.FragmentActivity
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.*
+import android.content.Context // Added import
 import android.content.Intent // Added for openBrowser
 import android.net.Uri // Added for openBrowser
-import com.lagradost.cloudstream3.AcraApplication // Ensured AcraApplication import
+// import com.lagradost.cloudstream3.AcraApplication // Removed import
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.mvvm.suspendSafeApiCall
 import com.lagradost.cloudstream3.syncproviders.AccountManager
@@ -33,6 +34,8 @@ import io.ktor.http.*
 import com.lagradost.cloudstream3.network.KtorClient // Added
 import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import com.lagradost.cloudstream3.utils.DataStore.toKotlinObject
+import com.lagradost.cloudstream3.utils.DataStore.getKey // Added import
+import com.lagradost.cloudstream3.utils.DataStore.setKey // Added import
 import com.lagradost.cloudstream3.utils.DataStoreHelper.toYear
 import com.lagradost.cloudstream3.CommonActivity.Companion.APP_STRING // Added import
 import com.lagradost.cloudstream3.utils.AppUtils.unixTime // Added import
@@ -62,7 +65,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 
     override fun loginInfo(): AuthAPI.LoginInfo? {
         // context.getUser(true)?.
-        AcraApplication.getKey<AniListUser>(accountId, ANILIST_USER_KEY)?.let { user -> // AcraApplication.getKey is fine if specific members aren't imported
+        this.context.getKey<AniListUser>(accountId, ANILIST_USER_KEY)?.let { user -> // AcraApplication.getKey is fine if specific members aren't imported
             return AuthAPI.LoginInfo(
                 profilePicture = user.picture, // Assuming AniListUser has 'picture'
                 name = user.name, // Assuming AniListUser has 'name'
@@ -79,7 +82,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
 
     override fun authenticate(activity: FragmentActivity?) {
         val request = "https://anilist.co/api/v2/oauth/authorize?client_id=$key&response_type=token"
-        val context = activity ?: AcraApplication.context?.get() // Use .get() for WeakReference
+        val context = activity ?: this.context // Use this.context
         context?.let {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(request))
             if (activity == null) { // If using application context, add NEW_TASK flag
@@ -113,8 +116,8 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         val endTime = unixTime + expiresIn.toLong()
 
         switchToNewAccount()
-        AcraApplication.setKey(accountId, ANILIST_UNIXTIME_KEY, endTime)
-        AcraApplication.setKey(accountId, ANILIST_TOKEN_KEY, token)
+        this.context.setKey(accountId, ANILIST_UNIXTIME_KEY, endTime)
+        this.context.setKey(accountId, ANILIST_TOKEN_KEY, token)
         val user = getUser()
         requireLibraryRefresh = true
         return user != null
@@ -514,7 +517,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private fun checkToken(): Boolean {
-        return unixTime > AcraApplication.getKey<Long>( // Explicit type for getKey
+        return unixTime > this.context.getKey<Long>( // Explicit type for getKey
             accountId,
             ANILIST_UNIXTIME_KEY, 0L
         )!!
@@ -568,7 +571,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     }
 
     private fun getAuth(): String? {
-        return AcraApplication.getKey<String>( // Explicit type for getKey, assuming String token
+        return this.context.getKey<String>( // Explicit type for getKey, assuming String token
             accountId,
             ANILIST_TOKEN_KEY
         )
@@ -581,9 +584,9 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
                 val response = KtorClient.instance.post("https://graphql.anilist.co/") {
                     headers {
                         append(HttpHeaders.Authorization, "Bearer $token")
-                        // TODO: Re-evaluate MAX_STALE logic if needed, or rely on Ktor's default caching if configured.
-                        // For simplicity, only adding no-cache for explicit non-caching.
-                        if (!cache) append(HttpHeaders.CacheControl, CacheControl.NoCache.toString()) // Changed to CacheControl.NoCache
+                        if (!cache) {
+                            append(HttpHeaders.CacheControl, "no-cache") // Tell Ktor Cache (and others) to not use cache for this request
+                        }
                     }
                     contentType(ContentType.Application.Json)
                     setBody(mapOf("query" to q)) // GraphQL query in the body
@@ -698,7 +701,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     )
 
     private fun getAniListListCached(): Array<Lists?>? { // Array elements can be null
-        return AcraApplication.getKey<Array<Lists?>>(ANILIST_CACHED_LIST) // Ensure type matches for getKey
+        return this.context.getKey<Array<Lists?>>(ANILIST_CACHED_LIST) // Ensure type matches for getKey
     }
 
     private suspend fun getAniListAnimeListSmart(): Array<Lists?>? { // Return type can have null Lists
@@ -708,7 +711,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         return if (requireLibraryRefresh) {
         val list = getFullAniListList()?.data?.mediaListCollection?.lists?.toTypedArray() // lists can contain nulls
             if (list != null) {
-                AcraApplication.setKey(ANILIST_CACHED_LIST, list)
+                this.context.setKey(ANILIST_CACHED_LIST, list)
             }
             list
         } else {
@@ -747,7 +750,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
     private suspend fun getFullAniListList(): FullAnilistList? {
         /** WARNING ASSUMES ONE USER! **/
 
-        val userID = AcraApplication.getKey<AniListUser>(accountId, ANILIST_USER_KEY)?.id ?: return null
+        val userID = this.context.getKey<AniListUser>(accountId, ANILIST_USER_KEY)?.id ?: return null
         val mediaType = "ANIME"
 
         val query = """
@@ -829,7 +832,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
         val q =
             // Delete item if status type is None
             if (type == AniListStatusType.None) {
-                val userID = AcraApplication.getKey<AniListUser>(accountId, ANILIST_USER_KEY)?.id ?: return false
+                val userID = this.context.getKey<AniListUser>(accountId, ANILIST_USER_KEY)?.id ?: return false
                 // Get list ID for deletion
                 val idQuery = """
                   query MediaList(${'$'}userId: Int = $userID, ${'$'}mediaId: Int = $id) {
@@ -910,7 +913,7 @@ class AniListApi(index: Int) : AccountManager(index), SyncAPI {
             u?.avatar?.large,
         )
         if (setSettings) {
-            AcraApplication.setKey(accountId, ANILIST_USER_KEY, user)
+            this.context.setKey(accountId, ANILIST_USER_KEY, user)
             registerAccount()
         }
         /* // TODO FIX FAVS

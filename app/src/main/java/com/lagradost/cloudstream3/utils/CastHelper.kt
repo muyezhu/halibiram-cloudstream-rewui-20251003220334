@@ -18,7 +18,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 data class CastStatus(
     val isConnected: Boolean = false,
-    val deviceName: String? = null
+    val deviceName: String? = null,
+    val deviceVolume: Double? = null, // Added for device volume
+    val isDeviceMuted: Boolean? = null  // Added for device mute status
 )
 
 class CastHelper @Inject constructor(@ApplicationContext private val context: Context) {
@@ -27,6 +29,7 @@ class CastHelper @Inject constructor(@ApplicationContext private val context: Co
     private var sessionManager: SessionManager? = null
     private var castSession: CastSession? = null
 
+    private var castListener: Cast.Listener? = null
     private val _castStatus = MutableStateFlow(CastStatus())
     val castStatus: StateFlow<CastStatus> = _castStatus.asStateFlow()
 
@@ -83,11 +86,36 @@ class CastHelper @Inject constructor(@ApplicationContext private val context: Co
     private fun onConnected(session: CastSession) {
         castSession = session
         _castStatus.value = CastStatus(isConnected = true, deviceName = session.castDevice.friendlyName)
+        // Initialize with current device volume and mute state
+        _castStatus.value = _castStatus.value.copy(
+            deviceVolume = session.volume,
+            isDeviceMuted = session.isMute
+        )
+
+        // Add Cast.Listener to listen for volume changes on the session
+        castListener = object : Cast.Listener() {
+            override fun onVolumeChanged() {
+                castSession?.let { activeSession -> // Ensure session is still valid
+                    _castStatus.value = _castStatus.value.copy(
+                        deviceVolume = activeSession.volume,
+                        isDeviceMuted = activeSession.isMute
+                    )
+                }
+            }
+        }
+        session.addCastListener(castListener!!)
     }
 
     private fun onDisconnected() {
+        castSession?.removeCastListener(castListener) // Remove listener
+        castListener = null // Clear the listener
         castSession = null
-        _castStatus.value = CastStatus(isConnected = false, deviceName = null)
+        _castStatus.value = CastStatus(
+            isConnected = false,
+            deviceName = null,
+            deviceVolume = null, // Reset device volume/mute state
+            isDeviceMuted = null
+        )
     }
 
     private fun updateCastStatus() {
@@ -122,5 +150,15 @@ class CastHelper @Inject constructor(@ApplicationContext private val context: Co
         castSession = null
         sessionManager = null
         castContext = null
+    }
+
+    fun setDeviceVolume(volume: Double) {
+        castSession?.setVolume(volume.coerceIn(0.0, 1.0))
+        // The Cast.Listener's onVolumeChanged should then update _castStatus
+    }
+
+    fun setDeviceMute(muted: Boolean) {
+        castSession?.setMute(muted)
+        // The Cast.Listener's onVolumeChanged should then update _castStatus
     }
 }
