@@ -10,8 +10,6 @@ package com.lagradost.cloudstream3
 import androidx.compose.ui.res.stringResource // Added for R.string access
 
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 // GlobalScope and launch are not strictly needed if using tryEmit from non-suspending context
 // import kotlinx.coroutines.GlobalScope
 // import kotlinx.coroutines.launch
@@ -68,41 +66,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
         android.util.Log.d("MainActivity", "android.content.res.Configuration changed: $newConfig")
         // Add any specific logic here that isn't handled by Compose recomposition.
         // For example, if you need to manually update non-Compose resources or services.
-    }
-
-    companion object {
-        // Using replay=0 as these are signals. Using extraBufferCapacity to handle multiple quick posts if needed.
-        private val _bookmarksUpdatedEvent = MutableSharedFlow<Boolean>(replay = 0, extraBufferCapacity = 1)
-        val bookmarksUpdatedEventFlow = _bookmarksUpdatedEvent.asSharedFlow()
-
-        private val _reloadLibraryEvent = MutableSharedFlow<Boolean>(replay = 0, extraBufferCapacity = 1)
-        val reloadLibraryEventFlow = _reloadLibraryEvent.asSharedFlow()
-
-        private val _reloadHomeEvent = MutableSharedFlow<Boolean>(replay = 0, extraBufferCapacity = 1)
-        val reloadHomeEventFlow = _reloadHomeEvent.asSharedFlow()
-
-        fun bookmarksUpdatedEvent(updated: Boolean) {
-            // Using tryEmit is simpler for non-suspending callers
-            val success = _bookmarksUpdatedEvent.tryEmit(updated)
-            if (!success) {
-                // Handle buffer overflow if necessary, e.g., by logging or using a larger buffer
-                android.util.Log.w("MainActivityEvents", "Failed to emit bookmarksUpdatedEvent, buffer might be full.")
-            }
-        }
-
-        fun reloadLibraryEvent(updated: Boolean) {
-            val success = _reloadLibraryEvent.tryEmit(updated)
-            if (!success) {
-                android.util.Log.w("MainActivityEvents", "Failed to emit reloadLibraryEvent, buffer might be full.")
-            }
-        }
-
-        fun reloadHomeEvent(updated: Boolean) {
-            val success = _reloadHomeEvent.tryEmit(updated)
-            if (!success) {
-                android.util.Log.w("MainActivityEvents", "Failed to emit reloadHomeEvent, buffer might be full.")
-            }
-        }
     }
 }
 
