@@ -49,12 +49,6 @@ import com.lagradost.cloudstream3.ui.compose.dialogs.TvOptionSelectDialog
 import com.lagradost.cloudstream3.ui.compose.dialogs.OptionsDropdownMenu
 import androidx.compose.foundation.text.KeyboardOptions
 
-// TODO: This object needs a way to trigger Composable dialogs.
-// This usually involves managing state that is observed by a Composable function higher up in the UI tree.
-// For this refactoring, we'll assume such a mechanism exists or will be added.
-// The methods here will prepare data and call functions that would, in a full Compose app,
-// update a MutableState to show the dialog.
-
 object SingleSelectionHelper {
     private const val TAG = "SingleSelectionHelper"
 
@@ -75,6 +69,7 @@ object SingleSelectionHelper {
 
     var showOptionsDropdownMenu = mutableStateOf(false)
     var optionsDropdownMenuData = mutableStateOf<Pair<List<String>, (Int) -> Unit>?>(null)
+    /** Anchor View for the OptionsDropdownMenu. The Composable UI will need to convert this View's position/bounds into a Composable anchor. */
     var optionsDropdownMenuAnchor: View? = null
 
 
@@ -309,38 +304,120 @@ object SingleSelectionHelper {
         // If explicit action on dismiss is needed beyond just hiding, it has to be part of onDismissRequest
     }
 
-    // TODO: The Activity needs to have a Composable root that observes these MutableState objects
-    // and displays the corresponding dialogs when their boolean state is true.
-    // Example in Activity:
-    // setContent {
-    //     YourAppTheme {
-    //         if (SingleSelectionHelper.showTvOptionDialog.value) {
-    //             SingleSelectionHelper.tvOptionDialogData.value?.let { (poster, options, callback) ->
-    //                 TvOptionSelectDialog(
-    //                     poster = poster,
-    //                     options = options,
-    //                     onOptionSelected = callback,
-    //                     onDismissRequest = { SingleSelectionHelper.showTvOptionDialog.value = false }
-    //                 )
-    //             }
-    //         }
-    //         // ... other dialogs similarly ...
-    //
-    //         if (SingleSelectionHelper.showOptionsDropdownMenu.value) {
-    //            SingleSelectionHelper.optionsDropdownMenuData.value?.let { (options, callback) ->
-    //                Box(modifier = Modifier.fillMaxSize()) { // Example anchor positioning
-    //                    // This needs a proper anchor. The view passed to showOptionSelect
-    //                    // would ideally be converted to a Composable anchor.
-    //                    // For now, this won't be positioned correctly.
-    //                    OptionsDropdownMenu(
-    //                        expanded = true, // Controlled by showOptionsDropdownMenu.value
-    //                        onDismissRequest = { SingleSelectionHelper.showOptionsDropdownMenu.value = false },
-    //                        options = options,
-    //                        onOptionSelected = callback
-    //                    )
-    //                }
-    //            }
-    //        }
-    //     }
-    // }
-}
+// Usage Example:
+//
+// To use SingleSelectionHelper, your Activity or top-level Composable needs to observe
+// the public MutableState objects exposed by SingleSelectionHelper.
+// When a state indicates a dialog should be shown (e.g., showTvOptionDialog.value == true),
+// you then call the corresponding Composable dialog function.
+//
+// class MyActivity : ComponentActivity() {
+//     override fun onCreate(savedInstanceState: Bundle?) {
+//         super.onCreate(savedInstanceState)
+//
+//         // Example: Triggering a dialog from somewhere in your Activity/ViewModel
+//         // lifecycleScope.launch {
+//         //     // Ensure this is called from a Composable context if using @Composable helper methods directly
+//         //     // withContext(Dispatchers.Main) { // If calling from a coroutine
+//         //     //    SingleSelectionHelper.showOptionSelect(view = null, poster = "poster_url", options = listOf("Opt1"), tvOptions = listOf("TV Opt1")) { result -> /* handle result */ }
+//         //     // }
+//         // }
+//
+//         setContent {
+//             YourAppTheme { // Replace YourAppTheme with your actual theme
+//                 val context = LocalContext.current
+//
+//                 // Example for TvOptionSelectDialog
+//                 if (SingleSelectionHelper.showTvOptionDialog.value) {
+//                     SingleSelectionHelper.tvOptionDialogData.value?.let { (poster, options, callback) ->
+//                         TvOptionSelectDialog(
+//                             poster = poster,
+//                             options = options,
+//                             onOptionSelected = { selectedIndex ->
+//                                 // The dialog's onOptionSelected internally calls the callback
+//                                 // provided to SingleSelectionHelper (which is `callback` here).
+//                                 // It also handles dismissing the dialog itself after selection by calling onDismissRequest.
+//                                 callback(selectedIndex) // This is the (Int) -> Unit from tvOptionDialogData
+//                                 // No need to set showTvOptionDialog.value = false here if TvOptionSelectDialog's
+//                                 // onOptionSelected also calls its onDismissRequest.
+//                             },
+//                             onDismissRequest = {
+//                                 SingleSelectionHelper.showTvOptionDialog.value = false
+//                             }
+//                         )
+//                     }
+//                 }
+//
+//                 // Example for SelectionDialog (general purpose)
+//                 if (SingleSelectionHelper.showSelectionDialog.value) {
+//                     SingleSelectionHelper.selectionDialogData.value?.let { data ->
+//                         SelectionDialog(
+//                             title = data.title,
+//                             items = data.items,
+//                             initialSelection = data.initialSelection,
+//                             isMultiSelect = data.isMultiSelect,
+//                             showApplyButton = data.showApplyButton,
+//                             onItemsSelected = { selectedIndices ->
+//                                 // This is the (List<Int>) -> Unit callback you provided to SingleSelectionHelper
+//                                 data.onItemsSelected(selectedIndices)
+//                                 // SelectionDialog's implementation should call its onDismissRequest
+//                                 // after apply or item selection (if not multi-select without apply button).
+//                             },
+//                             onDismissRequest = {
+//                                 SingleSelectionHelper.showSelectionDialog.value = false
+//                                 data.onDismissRequest() // Also call the original dismiss callback if any
+//                             }
+//                         )
+//                     }
+//                 }
+//
+//                 // Example for InputDialog
+//                 if (SingleSelectionHelper.showInputDialog.value) {
+//                     SingleSelectionHelper.inputDialogData.value?.let { data ->
+//                         InputDialog(
+//                             title = data.title,
+//                             initialValue = data.initialValue,
+//                             label = data.label,
+//                             keyboardOptions = data.keyboardOptions,
+//                             onValueEntered = { enteredValue ->
+//                                 data.onValueEntered(enteredValue)
+//                                 // InputDialog should call its onDismissRequest after value submission.
+//                             },
+//                             onDismissRequest = {
+//                                 SingleSelectionHelper.showInputDialog.value = false
+//                                 data.onDismissRequest() // Original dismiss
+//                             }
+//                         )
+//                     }
+//                 }
+//
+//                 // Example for OptionsDropdownMenu (requires careful anchor management)
+//                 // This dialog is a bit different as it's a dropdown, not a modal dialog.
+//                 // It needs an anchor Composable.
+//                 // SingleSelectionHelper.optionsDropdownMenuAnchor (View) needs to be mapped to a Composable anchor.
+//                 // This example shows conceptual placement; actual anchoring needs a BoxWithConstraints or similar.
+//                 if (SingleSelectionHelper.showOptionsDropdownMenu.value) {
+//                     SingleSelectionHelper.optionsDropdownMenuData.value?.let { (options, callback) ->
+//                         // Box is a placeholder for where your anchor and dropdown would live.
+//                         // You would typically have a button or other UI element that, when interacted with,
+//                         // sets showOptionsDropdownMenu.value = true and provides its bounds as an anchor.
+//                         // For simplicity, this example just shows the dropdown.
+//                         // Proper anchoring requires more complex state management for the anchor's position/bounds.
+//                         OptionsDropdownMenu(
+//                             expanded = true, // Controlled by showOptionsDropdownMenu.value
+//                             onDismissRequest = { SingleSelectionHelper.showOptionsDropdownMenu.value = false },
+//                             options = options,
+//                             onOptionSelected = { selectedIndex ->
+//                                 callback(selectedIndex)
+//                                 SingleSelectionHelper.showOptionsDropdownMenu.value = false // Dismiss after selection
+//                             }
+//                             // modifier = Modifier.dropdownModifier() // You'd need to position it based on anchor
+//                         )
+//                     }
+//                 }
+//
+//                 // Add other dialogs (TextDisplayDialog) similarly if needed.
+//             }
+//         }
+//     }
+// }
