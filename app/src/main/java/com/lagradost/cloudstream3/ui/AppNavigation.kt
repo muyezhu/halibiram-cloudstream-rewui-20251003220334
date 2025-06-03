@@ -188,11 +188,11 @@ fun AppNavigation(
                 onPlayItem = { uiDownloadItem ->
                     val context = LocalContext.current
                     val fileInfoResult = VideoDownloadManager.getDownloadFileInfoAndUpdateSettings(context, uiDownloadItem.id)
-
+                    
                     fileInfoResult?.let { infoResult ->
                         val localFileUri = infoResult.path // This is the Uri
                         val title = uiDownloadItem.fileInfo.displayName.substringBeforeLast('.').ifEmpty { uiDownloadItem.fileInfo.displayName }
-
+                        
                         navController.navigate(Screen.Player.createPlayerRoute(localFileUri = localFileUri, title = title))
                     } ?: run {
                         Log.e("DownloadsScreen", "Could not find file info for ID: ${uiDownloadItem.id}")

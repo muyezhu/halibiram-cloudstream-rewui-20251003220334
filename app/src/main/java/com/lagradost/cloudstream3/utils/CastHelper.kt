@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.mediarouter.app.MediaRouteButton
 import com.google.android.gms.cast.framework.* // Wildcard import
 import com.google.android.gms.cast.* // Wildcard import
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import com.google.android.gms.cast.MediaInfo // Specific import, also covered by wildcard
 // import com.google.android.gms.cast.framework.CastButtonFactory // Covered by wildcard
 // import com.google.android.gms.cast.framework.CastContext // Covered by wildcard
@@ -19,7 +21,7 @@ data class CastStatus(
     val deviceName: String? = null
 )
 
-class CastHelper(private val context: Context) {
+class CastHelper @Inject constructor(@ApplicationContext private val context: Context) {
 
     private var castContext: CastContext? = null
     private var sessionManager: SessionManager? = null

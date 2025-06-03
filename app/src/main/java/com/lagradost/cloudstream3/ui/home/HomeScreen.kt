@@ -90,11 +90,11 @@ fun HomeScreen(
             )
         } else if (homeState.homeLists.isEmpty()) {
             val emptyMessage = if (networkStatus == ConnectivityObserver.Status.Unavailable || networkStatus == ConnectivityObserver.Status.Lost) {
-                stringResource(R.string.home_empty_offline_message)
+                stringResource(R.string.home_empty_offline_message) 
             } else {
-                stringResource(R.string.home_empty_online_message)
+                stringResource(R.string.home_empty_online_message) 
             }
-            EmptyStateView(
+            EmptyStateView( 
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 message = emptyMessage,
                 icon = if (networkStatus == ConnectivityObserver.Status.Unavailable || networkStatus == ConnectivityObserver.Status.Lost) Icons.Filled.WifiOff else Icons.Filled.MovieFilter

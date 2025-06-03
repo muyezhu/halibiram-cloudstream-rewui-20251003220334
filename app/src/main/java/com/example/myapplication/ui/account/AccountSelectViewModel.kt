@@ -1,33 +1,39 @@
 package com.example.myapplication.ui.account
 
-
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 // Placeholder data class for an account item
 data class AccountItem(val id: kotlin.String, val displayName: kotlin.String, val avatarUrl: kotlin.String? = null)
 
-class AccountSelectViewModel : androidx.lifecycle.ViewModel() {
-    private val _accounts = kotlinx.coroutines.flow.MutableStateFlow<kotlin.collections.List<AccountItem>>(emptyList())
-    val accounts: kotlinx.coroutines.flow.StateFlow<kotlin.collections.List<AccountItem>> = _accounts
+class AccountSelectViewModel : ViewModel() {
+    private val _accounts = MutableStateFlow<List<AccountItem>>(emptyList())
+    val accounts: StateFlow<List<AccountItem>> = _accounts
 
-    private val _selectedAccountId = kotlinx.coroutines.flow.MutableStateFlow<kotlin.String?>(null)
-    val selectedAccountId: kotlinx.coroutines.flow.StateFlow<kotlin.String?> = _selectedAccountId
+    private val _selectedAccountId = MutableStateFlow<String?>(null)
+    val selectedAccountId: StateFlow<String?> = _selectedAccountId
 
     init {
-        // kotlin.TODO: Load accounts from repository or data source
+        // Original kotlin.TODO: Load accounts from repository or data source
+        Log.w("AccountSelectViewModel", "Loading placeholder account data. Real data source implementation is pending.")
         // For now, using placeholder data
-        _accounts.value = kotlin.collections.listOf(
+        _accounts.value = listOf(
             AccountItem("1", "User Alpha", null),
             AccountItem("2", "User Beta", null),
-            AccountItem("3", "Add New Account", null) // Example for an "add account" action
+            AccountItem(AccountConstants.ADD_NEW_ACCOUNT_ID, "Add New Account", null) // Example for an "add account" action
         )
     }
 
     fun selectAccount(accountId: kotlin.String) {
-        // kotlin.TODO: Handle account selection logic (e.g., save selection, navigate)
+        // Original kotlin.TODO: Handle account selection logic (e.g., save selection, navigate)
+        Log.d("AccountSelectViewModel", "Account selected with ID: $accountId. Further selection logic (save/navigate) is a placeholder.")
         _selectedAccountId.value = accountId
         // If it's an "Add New Account" item, trigger a different flow
-        if (accountId == "3") {
+        if (accountId == AccountConstants.ADD_NEW_ACCOUNT_ID) {
             // Trigger navigation to account creation or login screen
+            Log.d("AccountSelectViewModel", "Attempting to navigate to account creation for ID '${AccountConstants.ADD_NEW_ACCOUNT_ID}'.")
         }
     }
 }

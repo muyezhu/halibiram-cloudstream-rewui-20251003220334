@@ -165,7 +165,7 @@ fun CloudstreamApp(castHelper: CastHelper? = null) { // Made castHelper optional
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .background(MaterialTheme.colorScheme.errorContainer) 
                         .padding(8.dp),
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
