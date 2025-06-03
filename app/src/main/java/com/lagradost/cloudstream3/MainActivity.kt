@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lagradost.cloudstream3.utils.SingleSelectionHelper
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -175,6 +177,76 @@ fun CloudstreamApp(castHelper: CastHelper? = null) { // Made castHelper optional
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+            }
+
+            // Dialog Observers from SingleSelectionHelper
+
+            // TvOptionSelectDialog
+            SingleSelectionHelper.tvOptionDialogData.value?.let { (poster, options, callback) ->
+                if (SingleSelectionHelper.showTvOptionDialog.value) {
+                    com.lagradost.cloudstream3.ui.compose.dialogs.TvOptionSelectDialog(
+                        poster = poster,
+                        options = options,
+                        onOptionSelected = callback,
+                        onDismissRequest = { SingleSelectionHelper.showTvOptionDialog.value = false }
+                    )
+                }
+            }
+
+            // SelectionDialog
+            SingleSelectionHelper.selectionDialogData.value?.let { data ->
+                if (SingleSelectionHelper.showSelectionDialog.value) {
+                    com.lagradost.cloudstream3.ui.compose.dialogs.SelectionDialog(
+                        dialogTitle = data.title,
+                        options = data.items,
+                        initialSelected = data.initialSelection,
+                        isMultiSelect = data.isMultiSelect,
+                        showApplyButton = data.showApplyButton,
+                        onDismissRequest = data.onDismissRequest,
+                        onItemSelected = data.onItemsSelected
+                    )
+                }
+            }
+
+            // InputDialog
+            SingleSelectionHelper.inputDialogData.value?.let { data ->
+                if (SingleSelectionHelper.showInputDialog.value) {
+                    com.lagradost.cloudstream3.ui.compose.dialogs.InputDialog(
+                        dialogTitle = data.title,
+                        initialValue = data.initialValue,
+                        label = data.label?.let { { androidx.compose.material3.Text(it) } },
+                        keyboardOptions = data.keyboardOptions,
+                        onDismissRequest = data.onDismissRequest,
+                        onInput = data.onValueEntered
+                    )
+                }
+            }
+
+            // TextDisplayDialog
+            SingleSelectionHelper.textDisplayDialogData.value?.let { (title, text) ->
+                if (SingleSelectionHelper.showTextDisplayDialog.value) {
+                    com.lagradost.cloudstream3.ui.compose.dialogs.TextDisplayDialog(
+                        dialogTitle = title,
+                        text = text,
+                        onDismissRequest = { SingleSelectionHelper.showTextDisplayDialog.value = false }
+                    )
+                }
+            }
+
+            // OptionsDropdownMenu
+            SingleSelectionHelper.optionsDropdownMenuData.value?.let { (options, callback) ->
+                if (SingleSelectionHelper.showOptionsDropdownMenu.value) {
+                     Box(
+                        modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center)
+                    ) {
+                        com.lagradost.cloudstream3.ui.compose.dialogs.OptionsDropdownMenu(
+                            expanded = true,
+                            onDismissRequest = { SingleSelectionHelper.showOptionsDropdownMenu.value = false },
+                            options = options,
+                            onOptionSelected = callback
+                        )
+                    }
                 }
             }
         }
