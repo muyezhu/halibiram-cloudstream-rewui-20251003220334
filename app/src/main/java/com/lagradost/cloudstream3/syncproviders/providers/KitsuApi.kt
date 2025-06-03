@@ -3,7 +3,8 @@ package com.lagradost.cloudstream3.syncproviders.providers
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.mvvm.logError
 // Ktor imports
-import com.lagradost.cloudstream3.APIHolder.ktorClient
+// import com.lagradost.cloudstream3.APIHolder.ktorClient // Removed
+import com.lagradost.cloudstream3.network.KtorClient // Added
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.request.*
@@ -17,7 +18,7 @@ import io.ktor.http.*
 // GNU General Public License v3.0 https://github.com/saikou-app/saikou/blob/main/LICENSE.md
 object Kitsu {
     private suspend fun getKitsuData(query: String): KitsuResponse {
-        return ktorClient.post("https://kitsu.io/api/graphql") {
+        return KtorClient.instance.post("https://kitsu.io/api/graphql") {
             headers {
                 append("Accept", "application/json")
                 //append("Connection", "keep-alive") // Ktor manages connections

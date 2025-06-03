@@ -12,7 +12,8 @@ import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.subtitles.AbstractSubApi
 import com.lagradost.cloudstream3.subtitles.AbstractSubtitleEntities
-import com.lagradost.cloudstream3.APIHolder.ktorClient
+// import com.lagradost.cloudstream3.APIHolder.ktorClient // Removed
+import com.lagradost.cloudstream3.network.KtorClient // Added
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.request.*
@@ -115,7 +116,7 @@ class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi 
     }
 
     private suspend fun initLogin(username: String, password: String): Boolean {
-        val response = ktorClient.post("$HOST/login") {
+        val response = KtorClient.instance.post("$HOST/login") {
             applyOpenSubtitleHeaders(this)
             contentType(ContentType.Application.Json)
             setBody(mapOf(
@@ -196,7 +197,7 @@ class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi 
             false -> "$HOST/subtitles?query=$queryText&languages=$fixedLang$yearQuery$epQuery$seasonQuery"
         }
 
-        val response = ktorClient.get(searchQueryUrl) {
+        val response = KtorClient.instance.get(searchQueryUrl) {
             applyOpenSubtitleHeaders(this)
             contentType(ContentType.Application.Json) // Usually not needed for GET, but doesn't hurt
         }
@@ -260,7 +261,7 @@ class OpenSubtitlesApi(index: Int) : InAppAuthAPIManager(index), AbstractSubApi 
         throwIfCantDoRequest()
         val accessToken = currentSession?.accessToken ?: throw ErrorLoadingException("No access token active in current session")
 
-        val response = ktorClient.post("$HOST/download") {
+        val response = KtorClient.instance.post("$HOST/download") {
             applyOpenSubtitleHeaders(this)
             headers {
                 append("Authorization", "Bearer $accessToken")

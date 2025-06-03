@@ -20,8 +20,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
         castHelper = com.lagradost.cloudstream3.utils.CastHelper(this) // Initialize com.lagradost.cloudstream3.utils.CastHelper
 
         androidx.activity.compose.setContent {
-            // Retrieve the singleton com.lagradost.cloudstream3.utils.ImageLoader
-            val imageLoader = coil.ImageLoader(androidx.compose.ui.platform.LocalContext.current) // Changed Coil.imageLoader to com.lagradost.cloudstream3.utils.ImageLoader
+            // Retrieve the singleton ImageLoader from AcraApplication
+            val imageLoader = AcraApplication.imageLoader // Use the globally defined ImageLoader
             androidx.compose.runtime.CompositionLocalProvider(coil.compose.LocalImageLoader provides imageLoader) {
                 CloudstreamApp(castHelper) // Pass com.lagradost.cloudstream3.utils.CastHelper to androidx.compose.runtime.Composable if needed, or use a androidx.lifecycle.ViewModel
             }
@@ -54,6 +54,22 @@ class MainActivity : androidx.activity.ComponentActivity() {
         android.util.Log.d("MainActivity", "android.content.res.Configuration changed: $newConfig")
         // Add any specific logic here that isn't handled by Compose recomposition.
         // For example, if you need to manually update non-Compose resources or services.
+    }
+
+    companion object {
+        // Placeholder events to resolve DataStoreHelper errors
+        // TODO: Implement actual event logic (e.g., using SingleLiveEvent or SharedFlow)
+        fun bookmarksUpdatedEvent(updated: Boolean) {
+            // Actual implementation needed
+        }
+
+        fun reloadLibraryEvent(updated: Boolean) {
+            // Actual implementation needed
+        }
+
+        fun reloadHomeEvent(updated: Boolean) {
+            // Actual implementation needed
+        }
     }
 }
 

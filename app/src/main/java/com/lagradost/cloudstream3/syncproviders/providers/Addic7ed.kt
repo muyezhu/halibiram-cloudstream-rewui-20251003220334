@@ -5,7 +5,8 @@ import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.subtitles.AbstractSubApi
 import com.lagradost.cloudstream3.subtitles.AbstractSubtitleEntities
 import com.lagradost.cloudstream3.utils.SubtitleHelper
-import com.lagradost.cloudstream3.APIHolder.ktorClient
+// import com.lagradost.cloudstream3.APIHolder.ktorClient // Removed
+import com.lagradost.cloudstream3.network.KtorClient // Added
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.request.*
@@ -74,7 +75,7 @@ class Addic7ed : AbstractSubApi {
         val title = queryText.substringBefore("(").trim()
         val url = "$HOST/search.php?search=${title}&Submit=Search"
 
-        val hostDocumentText = ktorClient.get(url).bodyAsText()
+        val hostDocumentText = KtorClient.instance.get(url).bodyAsText()
         val hostDocument = Jsoup.parse(hostDocumentText)
 
         var searchResult = ""
@@ -86,7 +87,7 @@ class Addic7ed : AbstractSubApi {
             val show = hostDocument.selectFirst("#sl button")?.attr("onmouseup")?.substringAfter("(")?.substringBefore(",")
             if (show != null) {
                 val ajaxUrl = "$HOST/ajax_loadShow.php?show=$show&season=$seasonNum&langs=&hd=undefined&hi=undefined"
-                val docText = ktorClient.get(ajaxUrl) {
+                val docText = KtorClient.instance.get(ajaxUrl) {
                     headers { append("Referer", "$HOST/") }
                 }.bodyAsText()
                 val doc = Jsoup.parse(docText)
@@ -103,7 +104,7 @@ class Addic7ed : AbstractSubApi {
         val results = mutableListOf<AbstractSubtitleEntities.SubtitleEntity>()
         if (searchResult.isBlank()) return results // Avoid trying to fetch an empty URL
 
-        val documentText = ktorClient.get(fixUrl(searchResult)).bodyAsText()
+        val documentText = KtorClient.instance.get(fixUrl(searchResult)).bodyAsText()
         val document = Jsoup.parse(documentText)
 
         document.select(".tabel95 .tabel95 tr:contains($queryLang)").mapNotNull { node ->

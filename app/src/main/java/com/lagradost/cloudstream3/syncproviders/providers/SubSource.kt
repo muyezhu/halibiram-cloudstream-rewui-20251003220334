@@ -9,7 +9,8 @@ import com.lagradost.cloudstream3.subtitles.SubtitleResource
 import com.lagradost.cloudstream3.utils.AppUtils.parseJson
 import com.lagradost.cloudstream3.utils.AppUtils.toJson
 import com.lagradost.cloudstream3.utils.SubtitleHelper
-import com.lagradost.cloudstream3.APIHolder.ktorClient
+// import com.lagradost.cloudstream3.APIHolder.ktorClient // Removed
+import com.lagradost.cloudstream3.network.KtorClient // Added
 import io.ktor.client.call.body
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -32,7 +33,7 @@ class SubSourceApi : AbstractSubProvider {
         val queryLang = SubtitleHelper.fromTwoLettersToLanguage(query.lang!!)
         val type = if ((query.seasonNumber ?: 0) > 0) TvType.TvSeries else TvType.Movie
 
-        val searchRes = ktorClient.post("$APIURL/searchMovie") {
+        val searchRes = KtorClient.instance.post("$APIURL/searchMovie") {
             contentType(ContentType.Application.Json) // Assuming JSON, though original used `data` which implies form or auto-detection
             setBody(mapOf("query" to query.imdbId!!))
         }.body<ApiSearch>() // Using .body<Type>() directly, add error handling if needed (e.g. bodyOrNull)
@@ -53,7 +54,7 @@ class SubSourceApi : AbstractSubProvider {
             )
         }
 
-        val apiResponse = ktorClient.post("$APIURL/getMovie") {
+        val apiResponse = KtorClient.instance.post("$APIURL/getMovie") {
             contentType(ContentType.Application.Json) // Assuming JSON
             setBody(postData)
         }.body<ApiResponse>()
@@ -102,7 +103,7 @@ class SubSourceApi : AbstractSubProvider {
 
         val parsedSub = parseJson<SubData>(data.data)
 
-        val subRes = ktorClient.post("$APIURL/getSub") {
+        val subRes = KtorClient.instance.post("$APIURL/getSub") {
             contentType(ContentType.Application.Json) // Assuming JSON
             setBody(mapOf(
                 "movie" to parsedSub.movie,
