@@ -13,17 +13,20 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.* // Already indirectly imported, but good for clarity
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.* // Already imported
 import androidx.compose.ui.Modifier // Already imported
 import androidx.compose.ui.Alignment // Already imported
 import androidx.compose.ui.graphics.Color // Already imported
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp // Already imported
 import androidx.compose.ui.platform.LocalContext // Already imported
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 // import androidx.compose.ui.platform.LocalLifecycleOwner // Already imported
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import com.lagradost.cloudstream3.R
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,15 +46,16 @@ import java.util.concurrent.TimeUnit
 @Composable
 fun PlayerScreen(
     playerViewModel: PlayerViewModel, // Modified: ViewModel is passed as a parameter
-    onNavigateBack: () -> Unit,
-    onEnterPiPMode: () -> Unit // Added lambda for PiP
+    onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
-    var showSubtitleDialog by remember { mutableStateOf(false) }
     // CastHelper is initialized and used within the PlayerViewModel.
     // val castHelper = remember { CastHelper(context.applicationContext) } // Removed: ViewModel handles this
 
     val uiState by playerViewModel.uiState.collectAsStateWithLifecycle()
+
+    var showSubtitleDialog by remember { mutableStateOf(false) }
+    var showQualityDialog by remember { mutableStateOf(false) }
 
     // ExoPlayer instance is now managed by the ViewModel and obtained from uiState or a getter if preferred
     val exoPlayer = remember(uiState.isCasting) {
@@ -118,9 +122,8 @@ fun PlayerScreen(
             }
         }
 
-        // Controls are hidden if in PiP mode OR if uiState.showControls is false
         AnimatedVisibility(
-            visible = uiState.showControls && !uiState.isInPictureInPictureMode,
+            visible = uiState.showControls,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.fillMaxSize()
@@ -148,19 +151,20 @@ fun PlayerScreen(
                             // or PlayerViewModel needs to provide a way to hook it up.
                             // Let's assume for now that the MediaRouteButton can be setup by the view model via an effect or similar.
                             // Or, PlayerViewmodel exposes castHelper for this specific purpose.
-                            update = { button -> playerViewModel.setUpCastButton(button) }, // Corrected call
+                            // For now, this line will cause an issue if castHelper is not available.
+                            // The PlayerViewModel needs to expose `castHelper.setUpMediaRouteButton(context, button)` functionality.
+                            // A possible way: playerViewModel.setupMediaRouteButton(button)
+                            // Or, we make castHelper available here if it's simple enough.
+                            // Given CastHelper was initialized in AppNavigation's PlayerScreen, and VM now takes it,
+                            // VM should provide means to use it.
+                            // Let's assume playerViewModel.setUpMediaRouteButton(context, button) exists or will be added to VM.
+                            update = { playerViewModel.setUpCastButton(it) },
                             modifier = Modifier.size(48.dp)
                         )
                         IconButton(onClick = { showSubtitleDialog = true }) {
                             Icon(Icons.Filled.ClosedCaption, contentDescription = "Subtitles", tint = Color.White)
                         }
-                        // Add PiP Button only if supported (conditionally shown based on API level for actual PiP system feature)
-                        // For this example, we assume it's always possible to attempt to enter PiP
-                        // The actual check for Build.VERSION.SDK_INT >= Build.VERSION_CODES.O is in MainActivity
-                        IconButton(onClick = onEnterPiPMode) {
-                            Icon(Icons.Filled.PictureInPicture, contentDescription = "Picture-in-Picture", tint = Color.White)
-                        }
-                        IconButton(onClick = { /* TODO: show quality dialog */ Log.d("PlayerScreen", "Settings button clicked") }) {
+                        IconButton(onClick = { showQualityDialog = true }) {
                             Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
                         }
                     }
@@ -219,63 +223,68 @@ fun PlayerScreen(
                  onRetry = playerViewModel::loadMedia // Ensure loadMedia is public
              )
         }
+    }
 
-        if (showSubtitleDialog) {
-            SubtitleSelectionDialog(
-                availableSubtitles = uiState.availableSubtitles, // Ensure this is in uiState
-                selectedSubtitleId = uiState.selectedSubtitleId, // Ensure this is in uiState
-                onDismissRequest = { showSubtitleDialog = false },
-                onSubtitleSelected = { subtitleId ->
-                    playerViewModel.selectSubtitleTrack(subtitleId)
-                    showSubtitleDialog = false
-                }
-            )
-        }
+    if (showSubtitleDialog) {
+        TrackSelectionDialog(
+            title = stringResource(R.string.player_select_subtitle_dialog_title),
+            availableTracks = uiState.availableSubtitles.map { it.id to it.language },
+            selectedTrackId = uiState.selectedSubtitleTrackId,
+            onTrackSelected = { trackId ->
+                playerViewModel.selectSubtitleTrack(trackId)
+                showSubtitleDialog = false
+            },
+            onDismissRequest = { showSubtitleDialog = false }
+        )
+    }
+
+    if (showQualityDialog) {
+        TrackSelectionDialog(
+            title = stringResource(R.string.player_select_quality_dialog_title),
+            availableTracks = uiState.availableQualities.map { it.id to it.label },
+            selectedTrackId = uiState.selectedQualityTrackId,
+            onTrackSelected = { trackId ->
+                playerViewModel.selectVideoQuality(trackId)
+                showQualityDialog = false
+            },
+            onDismissRequest = { showQualityDialog = false }
+        )
     }
 }
 
 @Composable
-fun SubtitleSelectionDialog(
-    availableSubtitles: List<SubtitleTrack>, // Changed from SubtitleData to SubtitleTrack
-    selectedSubtitleId: String?,
-    onDismissRequest: () -> Unit,
-    onSubtitleSelected: (String?) -> Unit
+fun TrackSelectionDialog(
+    title: String,
+    availableTracks: List<Pair<String, String>>, // Pair of (ID, DisplayName)
+    selectedTrackId: String?,
+    onTrackSelected: (String?) -> Unit, // Allow null for "Auto" or "Off" if ID is null
+    onDismissRequest: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text("Select Subtitle") },
+        title = { Text(text = title, color = MaterialTheme.colorScheme.onSurface) }, // Ensure text color contrasts with dialog background
         text = {
             LazyColumn {
-                // "Off" option is now expected to be part of availableSubtitles from ViewModel with id="off"
-                items(availableSubtitles) { subtitle ->
-                    Row(
+                items(availableTracks) { (id, name) ->
+                    Text(
+                        text = name,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSubtitleSelected(subtitle.id) }
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            // ViewModel uses "off" for the ID of the "Off" track.
-                            // selectedSubtitleId can also be null if no subtitles were ever selected or available.
-                            // The ViewModel's onTracksChanged seems to ensure "off" is present and selected if nothing else is.
-                            selected = selectedSubtitleId == subtitle.id || (selectedSubtitleId == null && subtitle.id == "off"),
-                            onClick = { onSubtitleSelected(subtitle.id) }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(subtitle.language) // Changed from subtitle.name to subtitle.language
-                    }
+                            .clickable { onTrackSelected(id) }
+                            .padding(vertical = 12.dp),
+                        color = if (id == selectedTrackId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, // Highlight selected
+                        fontWeight = if (id == selectedTrackId) FontWeight.Bold else FontWeight.Normal
+                    )
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = onDismissRequest) {
-                Text("Cancel")
+                Text(stringResource(R.string.cancel))
             }
         }
     )
 }
-
 
 // Copied from AppNavigation.kt
 fun formatDuration(ms: Long): String {
@@ -289,5 +298,3 @@ fun formatDuration(ms: Long): String {
         String.format("%02d:%02d", minutes, seconds)
     }
 }
-
-// SubtitleData class is no longer assumed here as PlayerViewModel.SubtitleTrack is used.

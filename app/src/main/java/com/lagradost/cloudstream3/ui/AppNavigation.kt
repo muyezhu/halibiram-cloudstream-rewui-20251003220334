@@ -140,6 +140,9 @@ fun AppNavigation(
                 },
                 onPlayMovie = { contentId ->
                      navController.navigate(Screen.Player.createPlayerRoute(contentId))
+                },
+                onRecommendationClick = { recommendation -> // New callback implementation
+                    navController.navigate(Screen.Details.createDetailsRoute(recommendation.id))
                 }
             )
         }
@@ -278,7 +281,7 @@ fun SelectionDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismissRequest) {
-                Text("Cancel") // TODO: stringResource
+                Text(stringResource(R.string.cancel))
             }
         }
     )

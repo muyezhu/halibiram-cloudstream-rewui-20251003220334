@@ -27,6 +27,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext // Added for ImageRequest
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.filled.Info // For EmptyStateView icon
+import com.lagradost.cloudstream3.ui.ErrorStateView
+import com.lagradost.cloudstream3.ui.EmptyStateView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -49,7 +52,8 @@ fun DetailsScreen(
     viewModel: DetailsViewModel,
     onNavigateBack: () -> Unit,
     onPlayEpisode: (contentId: String, episodeId: String) -> Unit,
-    onPlayMovie: (contentId: String) -> Unit
+    onPlayMovie: (contentId: String) -> Unit,
+    onRecommendationClick: (com.lagradost.cloudstream3.ui.home.ContentItem) -> Unit // Added
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val watchlistMessage by viewModel.watchlistMessage.collectAsStateWithLifecycle() // Collect message
@@ -86,10 +90,10 @@ fun DetailsScreen(
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
                 uiState.error != null -> {
-                    Text( // TODO: Replace with ErrorStateView from AppNavigation?
-                        text = "Error: ${uiState.error}",
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.align(Alignment.Center).padding(16.dp)
+                    ErrorStateView(
+                        modifier = Modifier.align(Alignment.Center).fillMaxSize(),
+                        errorMessage = uiState.error ?: stringResource(R.string.generic_error_message),
+                        onRetry = { viewModel.refresh() }
                     )
                 }
                 uiState.details != null -> {
@@ -220,7 +224,7 @@ fun DetailsScreen(
                                             modifier = Modifier
                                                 .padding(vertical = 4.dp)
                                                 .clickable {
-                                                    // TODO: Handle click on recommendation
+                                                    onRecommendationClick(recommendation) // Changed
                                                 }
                                         )
                                     }
@@ -230,9 +234,10 @@ fun DetailsScreen(
                     }
                 }
                 else -> {
-                     Text( // TODO: Replace with EmptyStateView from AppNavigation?
-                        text = "No details available.",
-                        modifier = Modifier.align(Alignment.Center).padding(16.dp)
+                    EmptyStateView(
+                        modifier = Modifier.align(Alignment.Center).fillMaxSize(),
+                        message = stringResource(R.string.details_no_info_available),
+                        icon = Icons.Filled.Info
                     )
                 }
             }
@@ -254,7 +259,7 @@ fun SeasonTabs(
             Tab(
                 selected = season.seasonNumber == selectedSeasonNumber,
                 onClick = { onSeasonSelected(season.seasonNumber) },
-                text = { Text(text = "Season ${season.seasonNumber}") } // TODO: stringResource
+                text = { Text(text = "${stringResource(R.string.season)} ${season.seasonNumber}") }
             )
         }
     }
@@ -276,7 +281,7 @@ fun EpisodeItem(episode: Episode, onClick: () -> Unit) { // Assuming Episode is 
         ) {
             Column {
                 Text(
-                    text = episode.title ?: "Episode ${episode.episodeNumber}", // TODO: stringResource
+                    text = episode.title ?: "${stringResource(R.string.episode)} ${episode.episodeNumber}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
