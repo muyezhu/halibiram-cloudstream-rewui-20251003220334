@@ -4,7 +4,7 @@ package com.lagradost.cloudstream3.core
 import android.content.Context
 import android.content.Intent
 import com.lagradost.cloudstream3.di.ExceptionHandlerConfig // Ensure this import is correct
-//import com.lagradost.cloudstream3.ExceptionHandler // Will be created later
+import com.lagradost.cloudstream3.FileCrashLogger
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,7 +22,7 @@ class CrashHandlerFactoryImpl @Inject constructor(
 
     override fun create(config: ExceptionHandlerConfig): Thread.UncaughtExceptionHandler {
         // Forward declaration for ExceptionHandler
-return com.lagradost.cloudstream3.ExceptionHandler(
+return com.lagradost.cloudstream3.FileCrashLogger(
     logFile = File(context.filesDir, config.logDirectory),
     onCrash = if (config.enableRestart) ::restartApplication else null
 )

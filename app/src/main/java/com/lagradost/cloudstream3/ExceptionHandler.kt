@@ -8,7 +8,7 @@ import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.*
 
-class ExceptionHandler(
+class FileCrashLogger(
     private val logFile: File,
     private val onCrash: (() -> Unit)? = null
 ) : Thread.UncaughtExceptionHandler {
@@ -20,7 +20,7 @@ class ExceptionHandler(
             logException(thread, exception)
             onCrash?.invoke()
         } catch (e: Exception) {
-            Log.e("ExceptionHandler", "Failed to handle exception", e)
+            Log.e("FileCrashLogger", "Failed to handle exception", e)
         } finally {
             // Let the system handle the crash
             val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
@@ -55,7 +55,7 @@ class ExceptionHandler(
             logFile.parentFile?.mkdirs()
             logFile.writeText(logMessage)
         } catch (e: Exception) {
-            Log.e("ExceptionHandler", "Failed to write crash log", e)
+            Log.e("FileCrashLogger", "Failed to write crash log", e)
         }
     }
 }
