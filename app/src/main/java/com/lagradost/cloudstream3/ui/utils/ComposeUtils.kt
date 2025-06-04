@@ -1,11 +1,8 @@
 package com.lagradost.cloudstream3.ui.utils
 
 import android.widget.Toast
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue // Added for 'by' delegate
+import androidx.compose.runtime.* // Wildcard for runtime
+// Specific runtime imports (Composable, LaunchedEffect, State, collectAsState, getValue) are covered by wildcard
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.StateFlow
 

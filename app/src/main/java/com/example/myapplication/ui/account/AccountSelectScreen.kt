@@ -1,5 +1,10 @@
 package com.example.myapplication.ui.account
 
+import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.items
 
 
 @kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)

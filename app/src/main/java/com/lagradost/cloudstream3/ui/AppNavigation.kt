@@ -65,6 +65,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavGraph.Companion.findStartDestination
 // import coil.compose.AsyncImage // No longer used by AppNavigation directly (moved with ContentCard)
 // import coil.compose.AsyncImagePainter // No longer used by AppNavigation directly (moved with ContentCard)
 // import coil.request.ImageRequest // No longer used by AppNavigation directly (moved with ContentCard)

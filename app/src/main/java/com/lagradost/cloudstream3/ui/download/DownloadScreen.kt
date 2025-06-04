@@ -12,14 +12,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+// Specific Material3 imports are covered by wildcard below
+// Specific runtime imports are covered by wildcard below
+import androidx.compose.foundation.layout.* // Wildcard for foundation layout
+import androidx.compose.material3.* // Wildcard for Material3
+import androidx.compose.runtime.* // Wildcard for runtime
 import androidx.compose.ui.Alignment
+// Specific layout imports (Column, Row, Spacer, etc.) are covered by wildcard above
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle

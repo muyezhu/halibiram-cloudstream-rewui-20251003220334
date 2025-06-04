@@ -13,12 +13,11 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Info // Added for EmptyStateView
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import com.lagradost.cloudstream3.ui.EmptyStateView // Added import
 import com.lagradost.cloudstream3.ui.ErrorStateView
 // import androidx.compose.runtime.collectAsState // Replaced by collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember // Added for FocusRequester
+// Removed specific androidx.compose.runtime.Composable, getValue, remember as they are covered by wildcard
 import androidx.compose.ui.focus.FocusRequester // Added
 import androidx.compose.ui.focus.focusRequester // Added
 import androidx.compose.ui.focus.focusOrder // Added
