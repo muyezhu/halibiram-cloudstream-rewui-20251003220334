@@ -81,6 +81,11 @@ torrentserver = "7861970e038b35cd8c6918384e49caf26903e09e"
 tvprovider = "1.0.0"
 workRuntime = "2.10.0"
 workRuntimeKtx = "2.10.0"
+hilt = "2.48"
+ksp = "2.0.0-1.0.22"
+firebaseCrashlyticsPlugin = "3.0.1"
+firebaseBom = "33.1.1"
+firebaseCrashlytics = "19.0.2"
 
 # playServicesCastFramework = "22.1.0" # Removed as requested, castFramework = "21.4.0" is kept
 
@@ -164,6 +169,9 @@ tvprovider = { module = "androidx.tvprovider:tvprovider", version.ref = "tvprovi
 work-runtime = { module = "androidx.work:work-runtime", version.ref = "workRuntime" }
 work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntimeKtx" }
 play-services-cast-framework = { group = "com.google.android.gms", name = "play-services-cast-framework", version.ref = "castFramework" }
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics-ktx", version.ref = "firebaseCrashlytics" }
+
 # play-services-cast-framework-new = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "castFramework" } # Removed
 
 # Ktor
@@ -193,8 +201,11 @@ android-application = { id = "com.android.application", version.ref = "androidGr
 android-library = { id = "com.android.library", version.ref = "androidGradlePlugin" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 org-jetbrains-kotlin-plugin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokkaGradlePlugin" }
 buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfigGradlePlugin" }
+google-firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebaseCrashlyticsPlugin" }
 
 [bundles]
 media3 = ["media3-cast", "media3-common", "media3-datasource-okhttp", "media3-exoplayer", "media3-exoplayer-dash", "media3-exoplayer-hls", "media3-session", "media3-ui"]
