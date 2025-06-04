@@ -28,9 +28,7 @@ import kotlinx.coroutines.sync.withLock
 // No change needed if app.get is already fun AppUtils.get(url): HttpResponse or similar.
 // The import for `app` might come from `com.lagradost.cloudstream3.utils.AppUtils.app` or similar.
 // For now, let's ensure `com.lagradost.cloudstream3.app` is present if it refers to a global Ktor client accessor.
-// import com.lagradost.cloudstream3.app // Ensure this provides Ktor client access or Ktor-compatible methods
-// Replaced with KtorClient.instance
-import com.lagradost.cloudstream3.network.KtorClient // Added import
+import com.lagradost.cloudstream3.app // Ensure this provides Ktor client access or Ktor-compatible methods
 
 object VotingApi { // please do not cheat the votes lol
     private const val LOGKEY = "VotingApi"
@@ -76,7 +74,7 @@ object VotingApi { // please do not cheat the votes lol
         // For this exercise, we trust the existing comment that app.get is Ktor-compatible.
         // Example if direct Ktor client is used:
         // return APIHolder.ktorClient.get(url).body<Result>().value ?: 0
-        return KtorClient.instance.get(url).body<Result>().value ?: 0 // Replaced app.get
+        return app.get(url).body<Result>().value ?: 0 // No change if app.get is Ktor-compatible
     }
 
     private suspend fun writeVote(pluginUrl: String): Boolean {
@@ -86,7 +84,7 @@ object VotingApi { // please do not cheat the votes lol
         // Example if direct Ktor client is used:
         // val response = APIHolder.ktorClient.get(url)
         // return response.body<Result>().value != null
-        return KtorClient.instance.get(url).body<Result>().value != null // Replaced app.get
+        return app.get(url).body<Result>().value != null // No change if app.get is Ktor-compatible
     }
 
     suspend fun getVotes(pluginUrl: String): Int =

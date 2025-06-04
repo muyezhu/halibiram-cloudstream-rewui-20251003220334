@@ -80,7 +80,7 @@ buildkonfig {
     exposeObjectWithName = "BuildConfig"
 
     defaultConfigs {
-        val isDebug = kotlin.runCatching { extra.get("isDebug") }.getOrNull() == true
+        val isDebug = (project.extra.get("isDebug") as? Boolean) ?: project.properties["isDebug"]?.toString()?.toBoolean() ?: false
         if (isDebug) {
             logger.quiet("Compiling library with debug flag")
         } else {
@@ -133,6 +133,9 @@ android {
     // composeOptions {
     //     kotlinCompilerExtensionVersion = libs.versions.compose.compiler.get() // This property was removed
     // }
+}
+dependencies {
+    implementation(libs.firebase.crashlytics)
 }
 
 publishing {

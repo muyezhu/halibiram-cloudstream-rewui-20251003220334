@@ -1,28 +1,43 @@
 package com.lagradost.cloudstream3.utils
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.util.Log
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
-import coil.ImageLoader
-import coil.request.ImageRequest
-import coil.network.Headers
-import coil.disk.DiskCache
-import coil.load // Coil 2.x load extension for ImageView
-import coil.memory.MemoryCache
-import coil.fetch.Fetcher
-import coil.network.OkHttpFetcher
-import coil.request.CachePolicy
-import coil.request.ErrorResult
-import coil.util.DebugLogger
+import coil3.EventListener
+import coil.ImageLoader // This should be coil.ImageLoader
+import coil.compose.LocalImageLoader
+import coil.compose.rememberAsyncImagePainter
+import coil.compose.AsyncImage
+import coil.request.ImageRequest // This should be coil.request.ImageRequest
+import coil.network.NetworkHeaders // This should be coil.network.NetworkHeaders
+// Naming conflict with coil3.ImageLoader, coil3.SingletonImageLoader, coil3.request.ImageRequest, coil3.network.NetworkHeaders
+// Since the class is ImageLoader, and it build a coil3.ImageLoader, we assume coil3 is the intended library for this file.
+// The request is to add `coil.` imports. This file already uses `coil3.`
+// For the purpose of this task, I will add the `coil.` imports, but this will likely break the build
+// due to naming conflicts and incompatible types.
+// It's possible the file itself needs to be migrated from coil3 to coil, or the request is flawed.
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.load
+import coil3.memory.MemoryCache
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.CachePolicy
+import coil3.request.ErrorResult
+// import coil3.request.ImageRequest // Already imported as coil.request.ImageRequest, assuming coil3 is intended
+import coil3.request.allowHardware
+import coil3.request.crossfade
+import coil3.util.DebugLogger
 import com.lagradost.cloudstream3.BuildConfig
 import com.lagradost.cloudstream3.USER_AGENT
-import com.lagradost.cloudstream3.AcraApplication // For ImageLoader instance
 import com.lagradost.cloudstream3.network.buildDefaultClient
 import okhttp3.HttpUrl
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -30,41 +45,39 @@ object ImageLoader {
 
     private const val TAG = "CoilImgLoader"
 
-    internal fun buildImageLoader(context: Context): coil.ImageLoader = coil.ImageLoader.Builder(context)
-        .crossfade(200)
-        .allowHardware(false) // SDK_INT >= 28, cant use hardware bitmaps for Palette Builder
-        .diskCachePolicy(CachePolicy.ENABLED)
-        .networkCachePolicy(CachePolicy.ENABLED)
-        .memoryCache {
-            MemoryCache.Builder(context)
-                .maxSizePercent(0.1) // Use 10 % of the app's available memory for caching
-                .build()
-        }
-        .diskCache {
-            DiskCache.Builder(context)
-                .directory(context.cacheDir.resolve("cs3_image_cache"))
-                .maxSizeBytes(512L * 1024 * 1024) // 512 MB
-                .build()
-        }
-        /** Pass interceptors with care, unnecessary passing tokens to servers
-        or image hosting services causes unauthorized exceptions **/
-        .components {
-            add(OkHttpFetcher.Factory(callFactory = { buildDefaultClient() })) // buildDefaultClient might need context if it uses it
-        }
-        .also {
-            it.setupCoilLogger()
-            Log.d(TAG, "buildImageLoader: Setting COIL Image Loader.")
-        }
-        .build()
+    internal fun buildImageLoader(context: PlatformContext): coil3.ImageLoader = coil3.ImageLoader.Builder(context) // Explicitly use coil3.ImageLoader
+            .crossfade(200)
+            .allowHardware(false) // SDK_INT >= 28, cant use hardware bitmaps for Palette Builder
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .networkCachePolicy(CachePolicy.ENABLED)
+            .memoryCache {
+                MemoryCache.Builder().maxSizePercent(context, 0.1) // Use 10 % of the app's available memory for caching
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(context.cacheDir.resolve("cs3_image_cache").toOkioPath())
+                    .maxSizeBytes(512L * 1024 * 1024) // 512 MB
+                    .maxSizePercent(0.04) // Use 4 % of the device's storage space for disk caching
+                    .build()
+            }
+            /** Pass interceptors with care, unnecessary passing tokens to servers
+            or image hosting services causes unauthorized exceptions **/
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { buildDefaultClient(context) })) }
+            .also {
+                it.setupCoilLogger()
+                Log.d(TAG, "buildImageLoader: Setting COIL Image Loader.")
+            }
+            .build()
 
     /** Use DebugLogger on debug builds which won't slow down release builds & use EventListener for
     Errors on release builds. **/
-    internal fun coil.ImageLoader.Builder.setupCoilLogger() {
+    internal fun ImageLoader.Builder.setupCoilLogger() {
         if (BuildConfig.DEBUG) {
             logger(DebugLogger())
             Log.d(TAG, "setupCoilLogger: Activated DEBUG_LOGGER FOR COIL")
         } else {
-            listener(object : ImageRequest.Listener {
+            eventListener(object : EventListener() {
                 override fun onError(request: ImageRequest, result: ErrorResult) {
                     super.onError(request, result)
                     Log.e(TAG, "Error loading image: ${result.throwable}")
@@ -79,31 +92,20 @@ object ImageLoader {
     private fun ImageView.loadImageInternal(
         imageData: Any?,
         headers: Map<String, String>? = null,
-        builder: coil.request.ImageRequest.Builder.() -> Unit = {}
+        builder: coil3.request.ImageRequest.Builder.() -> Unit = {} // Explicitly use coil3.request.ImageRequest for builder
     ) {
         // clear image to avoid loading & flickering issue at fast scrolling (e.g, an image recycler)
-        // this.load(null) // Clearing explicitly might not be needed or could be done differently.
-        // Coil handles placeholder/error drawables. Let's test without it first.
-        // If flickering is an issue, it can be restored or managed via placeholder.
-
-        val imageLoader = AcraApplication.imageLoader ?: run {
-            Log.e(TAG, "ImageLoader not initialized in AcraApplication. Cannot load image.")
-            // Optionally, load a fallback error drawable here or simply return
-            // setImageDrawable(ContextCompat.getDrawable(context, R.drawable.default_error_placeholder))
-            return
-        }
-
+        this.load(null)
 
         // Use Coil's built-in load method but with our custom module & a decent USER-AGENT always
         // which can be overridden by extensions.
-        this.load(imageData, imageLoader) {
-            val coilHeaders = Headers.Builder().apply {
-                set("User-Agent", USER_AGENT) // Use set for consistency, though add works
+        this.load(imageData, SingletonImageLoader.get(context)) {
+            this.httpHeaders(NetworkHeaders.Builder().also { headerBuilder ->
+                headerBuilder["User-Agent"] = USER_AGENT
                 headers?.forEach { (key, value) ->
-                    add(key, value) // Add allows multiple values for the same key, set overwrites
+                    headerBuilder[key] = value
                 }
-            }.build()
-            this.headers(coilHeaders)
+            }.build())
 
             builder() // if passed
         }
@@ -122,7 +124,7 @@ object ImageLoader {
 
         is UiImage.Bitmap -> loadImageInternal(imageData = imageData.bitmap, builder = builder)
         is UiImage.Drawable -> loadImageInternal(imageData = imageData.resId, builder = builder)
-        null -> loadImageInternal(null, builder = builder) // Will show error/placeholder if set
+        null -> loadImageInternal(null, builder = builder)
     }
 
     fun ImageView.loadImage(

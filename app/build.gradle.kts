@@ -2,17 +2,13 @@ import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
 import org.jetbrains.dokka.gradle.engine.parameters.KotlinPlatform
 import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile // Changed KotlinJvmCompile to KotlinCompile
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
-    id("kotlin-kapt")
-    id("dagger.hilt.android.plugin")
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
     alias(libs.plugins.org.jetbrains.kotlin.plugin.compose)
-    alias(libs.plugins.hilt)
-    alias(libs.plugins.ksp)
 
     id("com.google.gms.google-services")
 }
@@ -86,12 +82,12 @@ android {
         buildConfigField(
             "String",
             "SIMKL_CLIENT_ID",
-            """ + (System.getenv("SIMKL_CLIENT_ID") ?: localProperties["simkl.id"]) + """
+            "\"" + (System.getenv("SIMKL_CLIENT_ID") ?: localProperties["simkl.id"]) + "\""
         )
         buildConfigField(
             "String",
             "SIMKL_CLIENT_SECRET",
-            """ + (System.getenv("SIMKL_CLIENT_SECRET") ?: localProperties["simkl.secret"]) + """
+            "\"" + (System.getenv("SIMKL_CLIENT_SECRET") ?: localProperties["simkl.secret"]) + "\""
         )
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -143,8 +139,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // kotlinOptions removed from here
-    // jvmTarget will be set in tasks.withType<KotlinCompile>
+    kotlinOptions {
+        jvmTarget = libs.versions.jvmTarget.get()
+    }
 
     lint {
         abortOnError = false
@@ -159,16 +156,7 @@ android {
     namespace = "com.lagradost.cloudstream3"
 }
 
-kotlin {
-    jvmToolchain(17)
-}
-
 dependencies {
-    implementation("com.google.dagger:hilt-android:2.48")
-    kapt("com.google.dagger:hilt-compiler:2.48")
-    implementation("javax.inject:javax.inject:1")
-    implementation("androidx.hilt:hilt-work:1.1.0")
-    kapt("androidx.hilt:hilt-compiler:1.1.0")
     implementation(platform(libs.androidx.compose.bom))
     // Compose
     implementation(libs.androidx.compose.ui)
@@ -181,18 +169,12 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.accompanist.navigation.animation)
 
-    // Hilt
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
-
     // Material Components (for older XML themes/styles if still used or by transitive dependencies)
     implementation(libs.material)
 
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.json)
-    testImplementation(libs.mockito.kotlin) // Added for Mockito
-    testImplementation(libs.kotlinx.coroutines.test) // Added for coroutines testing
     androidTestImplementation(platform(libs.androidx.compose.bom)) // Added
     androidTestImplementation(libs.androidTestCore) // Using new simpler alias
     implementation(libs.junit.ktx)
@@ -343,10 +325,10 @@ tasks.register<Jar>("makeJar") {
     archiveBaseName = "classes"
 }
 
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-    kotlinOptions {
-        jvmTarget = "17"
-        freeCompilerArgs.addAll(listOf("-Xjvm-default=all", "-Xuse-experimental=kotlin.ExperimentalStdlibApi", "-Xopt-in=kotlin.RequiresOptIn"))
+tasks.withType<KotlinJvmCompile> {
+    compilerOptions {
+        // jvmTarget is now set in android.kotlinOptions
+        freeCompilerArgs.add("-Xjvm-default=all-compatibility")
     }
 }
 
@@ -367,8 +349,4 @@ dokka {
             }
         }
     }
-}
-
-kapt {
-    correctErrorTypes = true
 }
