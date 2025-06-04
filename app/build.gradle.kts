@@ -2,7 +2,7 @@ import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
 import org.jetbrains.dokka.gradle.engine.parameters.KotlinPlatform
 import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile // Changed KotlinJvmCompile to KotlinCompile
 
 plugins {
     id("kotlin-kapt")
@@ -143,9 +143,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = libs.versions.jvmTarget.get()
-    }
+    // kotlinOptions removed from here
+    // jvmTarget will be set in tasks.withType<KotlinCompile>
 
     lint {
         abortOnError = false
@@ -158,6 +157,10 @@ android {
     }
 
     namespace = "com.lagradost.cloudstream3"
+}
+
+kotlin {
+    jvmToolchain(17)
 }
 
 dependencies {
@@ -340,10 +343,10 @@ tasks.register<Jar>("makeJar") {
     archiveBaseName = "classes"
 }
 
-tasks.withType<KotlinJvmCompile> {
-    compilerOptions {
-        // jvmTarget is now set in android.kotlinOptions
-        freeCompilerArgs.add("-Xjvm-default=all-compatibility")
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
+    kotlinOptions {
+        jvmTarget = "17"
+        freeCompilerArgs.addAll(listOf("-Xjvm-default=all", "-Xuse-experimental=kotlin.ExperimentalStdlibApi", "-Xopt-in=kotlin.RequiresOptIn"))
     }
 }
 
