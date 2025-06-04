@@ -5,7 +5,7 @@ import com.codingfeline.buildkonfig.compiler.FieldSpec
 import org.jetbrains.dokka.gradle.engine.parameters.KotlinPlatform
 import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile // Changed KotlinJvmCompile to KotlinCompile
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 
 plugins {
@@ -18,15 +18,16 @@ plugins {
 }
 
 kotlin {
+    jvmToolchain(17) // Added jvmToolchain
     version = "1.0.0"
     androidTarget {
         compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget("17")) // Updated jvmTarget
         }
     }
     jvm {
         compilerOptions {
-            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.fromTarget("17")) // Updated jvmTarget
         }
         // Optional: If you want to specify a main class for the JVM target
         // testRuns.named("test") {
@@ -60,12 +61,19 @@ kotlin {
     }
 }
 
-// This is now handled by setting jvmTarget in androidTarget and jvm blocks
+// Removed commented out tasks.withType<KotlinJvmCompile>
 // tasks.withType<KotlinJvmCompile> {
 //    compilerOptions {
 //        jvmTarget.set(javaTarget)
 //    }
 // }
+
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
+    kotlinOptions {
+        jvmTarget = "17"
+        freeCompilerArgs += listOf("-Xjvm-default=all", "-Xuse-experimental=kotlin.ExperimentalStdlibApi", "-Xopt-in=kotlin.RequiresOptIn")
+    }
+}
 
 buildkonfig {
     packageName = "com.lagradost.api"
