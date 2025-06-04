@@ -81,7 +81,11 @@ torrentserver = "7861970e038b35cd8c6918384e49caf26903e09e"
 tvprovider = "1.0.0"
 workRuntime = "2.10.0"
 workRuntimeKtx = "2.10.0"
-hilt = "2.48"
+hilt = "2.51.1"
+lifecycleRuntimeCompose = "2.8.0"
+hiltWork = "1.2.0"
+androidxHiltCompiler = "1.2.0"
+# coilNetworkKtor = "2.6.0" // Using existing coilVersion = "2.6.0"
 ksp = "2.0.0-1.0.22"
 firebaseCrashlyticsPlugin = "3.0.1"
 firebaseBom = "33.1.1"
@@ -190,6 +194,17 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 # Jsoup
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 
+# Hilt
+hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
+androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "hiltWork" }
+androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "androidxHiltCompiler" }
+
+# Coil
+coil-network-ktor = { module = "io.coil-kt:coil-network-ktor", version.ref = "coilVersion" }
+
+# Lifecycle
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycleRuntimeCompose" }
 
 # Test libraries
 # androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" } # Old name

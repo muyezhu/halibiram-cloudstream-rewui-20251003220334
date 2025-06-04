@@ -9,6 +9,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.dokka)
     alias(libs.plugins.org.jetbrains.kotlin.plugin.compose)
+    alias(libs.plugins.hilt)
+    id("org.jetbrains.kotlin.kapt")
 
     id("com.google.gms.google-services")
 }
@@ -167,7 +169,14 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose) // Added
     implementation(libs.accompanist.navigation.animation)
+
+    // Dagger/Hilt
+    implementation(libs.hilt.android)
+    kapt(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.work)
+    kapt(libs.androidx.hilt.compiler)
 
     // Material Components (for older XML themes/styles if still used or by transitive dependencies)
     implementation(libs.material)
@@ -197,6 +206,7 @@ dependencies {
     implementation(libs.coil.core) // Changed from libs.coil
     implementation(libs.coil.compose)
     implementation(libs.coil.svg) // Added
+    implementation(libs.coil.network.ktor) // Added
 
     // Compose Material Icons
     implementation(libs.compose.material.icons.extended)
