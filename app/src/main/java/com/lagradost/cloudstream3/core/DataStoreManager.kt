@@ -8,6 +8,18 @@ import java.lang.ref.WeakReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
+// Moved object
+object DataStore {
+    fun <T : Any> getKey(context: Context, path: String, default: T?): T? = default
+    fun <T : Any> getKey(context: Context, folder: String, path: String, default: T?): T? = default
+    fun <T> setKey(context: Context, path: String, value: T) {}
+    fun <T> setKey(context: Context, folder: String, path: String, value: T) {}
+    fun removeKey(context: Context, path: String) {}
+    fun removeKey(context: Context, folder: String, path: String) {}
+    fun getKeys(context: Context, folder: String): List<String> = emptyList()
+    fun removeKeys(context: Context, folder: String): Int = 0
+}
+
 @Singleton
 class DataStoreManager @Inject constructor() {
 
@@ -54,19 +66,5 @@ class DataStoreManager @Inject constructor() {
     fun removeKeys(folder: String): Int? {
         // return context?.let { DataStore.removeKeys(it, folder) }
         return 0
-    }
-}
-
-// Dummy DataStore to avoid immediate compilation errors
-package com.lagradost.cloudstream3.utils {
-    object DataStore {
-        fun <T : Any> getKey(context: Context, path: String, default: T?): T? = default
-        fun <T : Any> getKey(context: Context, folder: String, path: String, default: T?): T? = default
-        fun <T> setKey(context: Context, path: String, value: T) {}
-        fun <T> setKey(context: Context, folder: String, path: String, value: T) {}
-        fun removeKey(context: Context, path: String) {}
-        fun removeKey(context: Context, folder: String, path: String) {}
-        fun getKeys(context: Context, folder: String): List<String> = emptyList()
-        fun removeKeys(context: Context, folder: String): Int = 0
     }
 }
