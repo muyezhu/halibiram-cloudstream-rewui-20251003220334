@@ -6,6 +6,14 @@ import com.lagradost.cloudstream3.syncproviders.providers.*
 import javax.inject.Inject
 import javax.inject.Singleton
 
+// Moved interfaces
+interface MALApi
+interface AniListApi
+interface SimklApi
+interface OpenSubtitlesApi
+interface SubDlApi
+interface LocalListApi // Corrected from LocalList
+
 @Singleton
 class ApiProviderManager @Inject constructor(
     val malApi: MALApi,
@@ -26,15 +34,4 @@ class ApiProviderManager @Inject constructor(
     }
 
     inline fun <reified T> getProvider(): T? = getProvider(T::class.java)
-}
-
-// Dummy declarations for syncproviders to avoid immediate compilation errors
-// These should be replaced by actual implementations or imports
-package com.lagradost.cloudstream3.syncproviders.providers {
-    interface MALApi
-    interface AniListApi
-    interface SimklApi
-    interface OpenSubtitlesApi
-    interface SubDlApi
-    interface LocalListApi // Corrected from LocalList
 }
