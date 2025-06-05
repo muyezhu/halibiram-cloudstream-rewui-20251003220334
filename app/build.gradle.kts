@@ -182,6 +182,9 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose) // Added
     implementation(libs.accompanist.navigation.animation)
+    implementation(libs.androidx.compose.material3.windowSizeClass)
+    implementation(libs.compose.material.icons.core)
+    implementation(libs.androidx.compose.material3.adaptiveNavigationSuite)
 
     // Dagger/Hilt
     implementation(libs.hilt.android)

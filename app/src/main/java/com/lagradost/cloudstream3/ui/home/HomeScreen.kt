@@ -223,7 +223,7 @@ fun ContentCard(
         label = "ContentCardScale"
     )
 
-    Card(
+    ElevatedCard(
         onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()

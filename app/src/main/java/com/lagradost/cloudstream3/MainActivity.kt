@@ -20,10 +20,12 @@ class MainActivity : androidx.activity.ComponentActivity() {
         castHelper = com.lagradost.cloudstream3.utils.CastHelper(this) // Initialize com.lagradost.cloudstream3.utils.CastHelper
 
         androidx.activity.compose.setContent {
-            // Retrieve the singleton com.lagradost.cloudstream3.utils.ImageLoader
-            val imageLoader = coil.ImageLoader(androidx.compose.ui.platform.LocalContext.current) // Changed Coil.imageLoader to com.lagradost.cloudstream3.utils.ImageLoader
-            androidx.compose.runtime.CompositionLocalProvider(coil.compose.LocalImageLoader provides imageLoader) {
-                CloudstreamApp(castHelper) // Pass com.lagradost.cloudstream3.utils.CastHelper to androidx.compose.runtime.Composable if needed, or use a androidx.lifecycle.ViewModel
+            com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
+                // Retrieve the singleton com.lagradost.cloudstream3.utils.ImageLoader
+                val imageLoader = coil.ImageLoader(androidx.compose.ui.platform.LocalContext.current) // Changed Coil.imageLoader to com.lagradost.cloudstream3.utils.ImageLoader
+                androidx.compose.runtime.CompositionLocalProvider(coil.compose.LocalImageLoader provides imageLoader) {
+                    CloudstreamApp(castHelper) // Pass com.lagradost.cloudstream3.utils.CastHelper to androidx.compose.runtime.Composable if needed, or use a androidx.lifecycle.ViewModel
+                }
             }
         }
     }
@@ -62,52 +64,54 @@ class MainActivity : androidx.activity.ComponentActivity() {
 // Updated CloudstreamApp to accept com.lagradost.cloudstream3.utils.CastHelper, though it might not directly use it here.
 // This is more for showing how it could be passed down if UI elements need cast status.
 fun CloudstreamApp(castHelper: com.lagradost.cloudstream3.utils.CastHelper? = null) { // Made castHelper optional for previews
-    com.lagradost.cloudstream3.ui.theme.CloudstreamTheme {
-        val navController = com.google.accompanist.navigation.animation.rememberAnimatedNavController()
+    val navController = com.google.accompanist.navigation.animation.rememberAnimatedNavController()
 
-        // Example: Collect cast status if your UI needs to react to it
-        // val castStatus by castHelper?.castStatus?.collectAsStateWithLifecycle() ?: androidx.compose.runtime.mutableStateOf(CastStatus())
+    // Example: Collect cast status if your UI needs to react to it
+    // val castStatus by castHelper?.castStatus?.collectAsStateWithLifecycle() ?: androidx.compose.runtime.mutableStateOf(CastStatus())
 
-        androidx.compose.material3.Scaffold(
-            topBar = {
-                androidx.compose.material3.TopAppBar(
-                    title = { androidx.compose.material3.Text("Cloudstream") }, // Keeping original simple title
-                    actions = {
-                        androidx.compose.ui.viewinterop.AndroidView(factory = { ctx ->
-                            androidx.mediarouter.app.MediaRouteButton(ctx).apply {
-                                // Styling or tinting if necessary
-                                // Example: Apply tint based on MaterialTheme colors
-                                // setRemoteIndicatorDrawable(MediaRouterThemeHelper.getRemoteIndicatorDrawable(ctx, R.attr.mediaRouteButtonTint))
-                            }
-                        })
-                    }
-                )
-            },
-            bottomBar = {
-                androidx.compose.material3.NavigationBar {
-                    val navBackStackEntry by navController.currentBackStackEntryAsState()
-                    val currentDestination = navBackStackEntry?.destination
-                    com.lagradost.cloudstream3.ui.bottomNavItems.forEach { screen -> // com.lagradost.cloudstream3.ui.bottomNavItems would be defined elsewhere (e.g., ui.Screen)
-                        androidx.compose.material3.NavigationBarItem(
-                            icon = { androidx.compose.material3.Icon(screen.icon, contentDescription = screen.label) },
-                            label = { androidx.compose.material3.Text(screen.label) },
-                            selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
-                            onClick = {
-                                navController.navigate(screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
+    androidx.compose.material3.Scaffold(
+        topBar = {
+            androidx.compose.material3.TopAppBar(
+                title = { androidx.compose.material3.Text("Cloudstream") }, // Keeping original simple title
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer
+                ),
+                actions = {
+                    androidx.compose.ui.viewinterop.AndroidView(factory = { ctx ->
+                        androidx.mediarouter.app.MediaRouteButton(ctx).apply {
+                            // Styling or tinting if necessary
+                            // Example: Apply tint based on MaterialTheme colors
+                            // setRemoteIndicatorDrawable(MediaRouterThemeHelper.getRemoteIndicatorDrawable(ctx, R.attr.mediaRouteButtonTint))
+                        }
+                    })
+                }
+            )
+        },
+        bottomBar = {
+            androidx.compose.material3.NavigationBar {
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentDestination = navBackStackEntry?.destination
+                com.lagradost.cloudstream3.ui.bottomNavItems.forEach { screen -> // com.lagradost.cloudstream3.ui.bottomNavItems would be defined elsewhere (e.g., ui.Screen)
+                    androidx.compose.material3.NavigationBarItem(
+                        icon = { androidx.compose.material3.Icon(screen.icon, contentDescription = screen.label) },
+                        label = { androidx.compose.material3.Text(screen.label) },
+                        selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
+                        onClick = {
+                            navController.navigate(screen.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
                                 }
+                                launchSingleTop = true
+                                restoreState = true
                             }
-                        )
-                    }
+                        }
+                    )
                 }
             }
-        ) { innerPadding ->
-            com.lagradost.cloudstream3.ui.AppNavigation(navController = navController, modifier = androidx.compose.ui.Modifier.padding(innerPadding))
         }
+    ) { innerPadding ->
+        com.lagradost.cloudstream3.ui.AppNavigation(navController = navController, modifier = androidx.compose.ui.Modifier.padding(innerPadding))
     }
 }
 

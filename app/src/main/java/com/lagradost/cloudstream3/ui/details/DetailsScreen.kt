@@ -300,6 +300,7 @@ fun DetailsScreen(
 
                                         Text(
                                             text = recommendation.name,
+                                            style = MaterialTheme.typography.labelLarge, // Added style
                                             modifier = recommendationItemModifier
                                         )
                                     }
@@ -373,7 +374,7 @@ fun EpisodeItem(
     modifier: Modifier = Modifier // Added modifier for focus
 ) {
     val haptic = LocalHapticFeedback.current // Haptic feedback for EpisodeItem
-    Card(
+    ElevatedCard(
         modifier = modifier // Apply the modifier here
             .fillMaxWidth()
             .padding(vertical = 4.dp)
@@ -382,7 +383,6 @@ fun EpisodeItem(
                 onClick()
             }
             .semantics(mergeDescendants = true) { role = Role.Button },
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
