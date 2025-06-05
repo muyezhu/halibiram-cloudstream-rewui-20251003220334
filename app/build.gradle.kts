@@ -11,7 +11,7 @@ plugins {
     alias(libs.plugins.dokka)
     alias(libs.plugins.org.jetbrains.kotlin.plugin.compose)
     alias(libs.plugins.hilt)
-    id("org.jetbrains.kotlin.kapt")
+    alias(libs.plugins.ksp)
 
     id("com.google.gms.google-services")
 }
@@ -185,9 +185,9 @@ dependencies {
 
     // Dagger/Hilt
     implementation(libs.hilt.android)
-    kapt(libs.hilt.compiler)
+    ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.work)
-    kapt(libs.androidx.hilt.compiler)
+    ksp(libs.androidx.hilt.compiler)
 
     // Material Components (for older XML themes/styles if still used or by transitive dependencies)
     implementation(libs.material)
