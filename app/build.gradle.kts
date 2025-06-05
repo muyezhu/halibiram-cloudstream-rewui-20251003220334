@@ -185,9 +185,9 @@ dependencies {
 
     // Dagger/Hilt
     implementation(libs.hilt.android)
-    kapt(libs.hilt.compiler)
+    kapt(libs.hilt.compiler) // This line was already kapt, no change needed here.
     implementation(libs.androidx.hilt.work)
-    kapt(libs.androidx.hilt.compiler)
+    kapt(libs.androidx.hilt.compiler) // This line was already kapt, no change needed here.
 
     // Material Components (for older XML themes/styles if still used or by transitive dependencies)
     implementation(libs.material)
