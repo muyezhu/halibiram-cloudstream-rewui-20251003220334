@@ -61,7 +61,7 @@ val AppTypography = Typography(
     ),
     titleLarge = TextStyle(
         fontFamily = GoogleSansFontFamily, // Using Google Sans
-        fontWeight = FontWeight.Normal, // Or FontWeight.Medium
+        fontWeight = FontWeight.Medium,
         fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = 0.sp

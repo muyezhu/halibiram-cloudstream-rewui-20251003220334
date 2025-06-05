@@ -22,48 +22,31 @@ fun InputDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-    ) {
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
-                OutlinedTextField(
-                    value = textState,
-                    onValueChange = { textState = it },
-                    label = { label?.let { Text(it) } },
-                    singleLine = true,
-                    keyboardOptions = keyboardOptions,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismissRequest) {
-                        Text("Cancel")
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    TextButton(
-                        onClick = {
-                            onValueEntered(textState)
-                            onDismissRequest()
-                        }
-                    ) {
-                        Text("Apply")
-                    }
+        title = { Text(text = title, style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            OutlinedTextField(
+                value = textState,
+                onValueChange = { textState = it },
+                label = { label?.let { Text(it) } },
+                singleLine = true,
+                keyboardOptions = keyboardOptions,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onValueEntered(textState)
+                    onDismissRequest()
                 }
+            ) {
+                Text("Apply")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text("Cancel")
             }
         }
-    }
+    )
 }
