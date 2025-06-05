@@ -1,8 +1,9 @@
-import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
 import org.jetbrains.dokka.gradle.engine.parameters.KotlinPlatform
 import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import java.util.Properties
+import java.io.FileInputStream
 
 plugins {
     alias(libs.plugins.android.application)
@@ -36,6 +37,18 @@ fun getGitCommitHash(): String {
     } catch (_: Throwable) {
         "" // Just return an empty string if any exception occurs
     }
+}
+
+fun getLocalProperty(key: String, project: Project): String? {
+    val localPropertiesFile = project.rootProject.file("local.properties")
+    if (localPropertiesFile.exists()) {
+        val properties = Properties()
+        FileInputStream(localPropertiesFile).use { input ->
+            properties.load(input)
+        }
+        return properties.getProperty(key)
+    }
+    return null
 }
 
 android {
@@ -73,9 +86,6 @@ android {
         resValue("string", "commit_hash", getGitCommitHash())
         resValue("bool", "is_prerelease", "false")
 
-        // Reads local.properties
-        val localProperties = gradleLocalProperties(rootDir, project.providers)
-
         buildConfigField(
             "long",
             "BUILD_DATE",
@@ -84,12 +94,12 @@ android {
         buildConfigField(
             "String",
             "SIMKL_CLIENT_ID",
-            "\"" + (System.getenv("SIMKL_CLIENT_ID") ?: localProperties["simkl.id"]) + "\""
+            "\"" + (System.getenv("SIMKL_CLIENT_ID") ?: getLocalProperty("simkl.id", project) ?: "") + "\""
         )
         buildConfigField(
             "String",
             "SIMKL_CLIENT_SECRET",
-            "\"" + (System.getenv("SIMKL_CLIENT_SECRET") ?: localProperties["simkl.secret"]) + "\""
+            "\"" + (System.getenv("SIMKL_CLIENT_SECRET") ?: getLocalProperty("simkl.secret", project) ?: "") + "\""
         )
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -143,6 +153,7 @@ android {
 
     kotlinOptions {
         jvmTarget = libs.versions.jvmTarget.get()
+        languageVersion = "1.9"
     }
 
     lint {
