@@ -10,9 +10,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModel // Changed from AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel // Added HiltViewModel
+import javax.inject.Inject // Added Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -86,7 +87,8 @@ sealed class ShareContentState {
  * playing content in external apps, copying links, and sharing content.
  * @param application The application instance.
  */
-class HomeViewModel(application: Application) : AndroidViewModel(application) {
+@HiltViewModel
+class HomeViewModel @Inject constructor(private val application: Application) : ViewModel() { // Changed to ViewModel and injected Application
     private val _uiState = MutableStateFlow(HomeState())
     /**
      * StateFlow emitting the current [HomeState], observed by the UI to update itself.
@@ -156,7 +158,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun playInExternalApp(contentUriString: String) {
         viewModelScope.launch {
             try {
-                val context = getApplication<Application>().applicationContext
+                val context = application.applicationContext // Use injected application
                 val contentUri = Uri.parse(contentUriString)
                 val intent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(contentUri, "video/*") // Adjust mime type if necessary
@@ -189,7 +191,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun copyLinkToClipboard(link: String) {
         viewModelScope.launch {
             try {
-                val context = getApplication<Application>().applicationContext
+                val context = application.applicationContext // Use injected application
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager // Safe cast
                 if (clipboard != null) {
                     val clip = ClipData.newPlainText("Copied Link", link)
@@ -226,7 +228,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun shareContentLink(link: String) {
         viewModelScope.launch {
             try {
-                val context = getApplication<Application>().applicationContext
+                val context = application.applicationContext // Use injected application
                 val sendIntent: Intent = Intent().apply {
                     action = Intent.ACTION_SEND
                     putExtra(Intent.EXTRA_TEXT, link)

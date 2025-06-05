@@ -46,14 +46,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lagradost.cloudstream3.AcraApplication
 import com.lagradost.cloudstream3.utils.ConnectivityObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.ImageLoader
-import coil.compose.LocalImageLoader
-import coil.compose.rememberAsyncImagePainter
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import coil.network.NetworkHeaders
+import coil3.ImageLoader
+import coil3.compose.LocalImageLoader
+import coil3.compose.rememberAsyncImagePainter
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.network.Headers // Changed from coil.network.NetworkHeaders
 // import coil.compose.AsyncImage // Already imported
-import coil.compose.AsyncImagePainter
+import coil3.compose.AsyncImagePainter
 // import coil.request.ImageRequest // Already imported
 import com.lagradost.cloudstream3.R // For R.drawable.default_cover
 import com.lagradost.cloudstream3.ui.EmptyStateView // Assuming this will be available from ui package
@@ -261,10 +261,10 @@ fun ContentCard(
                 contentScale = ContentScale.Crop
             ) { state ->
                 when (state) {
-                    is AsyncImagePainter.State.Loading -> {
+                    is coil3.compose.AsyncImagePainter.State.Loading -> { // Explicitly coil3
                         ShimmerPlaceholder(modifier = Modifier.fillMaxSize())
                     }
-                    is AsyncImagePainter.State.Error -> {
+                    is coil3.compose.AsyncImagePainter.State.Error -> { // Explicitly coil3
                         Image(
                             painter = painterResource(id = R.drawable.default_cover),
                             contentDescription = item.title,

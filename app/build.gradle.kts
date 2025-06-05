@@ -166,11 +166,15 @@ android {
         compose = true
     }
 
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.10"
+    }
+
     namespace = "com.lagradost.cloudstream3"
 }
 
 dependencies {
-    implementation(platform(libs.androidx.compose.bom))
+    implementation(platform("androidx.compose:compose-bom:2024.05.00"))
     // Compose
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
@@ -180,7 +184,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.lifecycle.runtime.compose) // Added
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.accompanist.navigation.animation)
 
     // Dagger/Hilt

@@ -8,7 +8,7 @@ package com.lagradost.cloudstream3
 // import com.google.android.gms.cast.framework.CastSession //Covered by wildcard
 // import androidx.compose.runtime.CompositionLocalProvider // Covered by wildcard
 
-
+@dagger.hilt.android.AndroidEntryPoint
 class MainActivity : androidx.activity.ComponentActivity() {
     // private lateinit var castContext: CastContext // Managed by com.lagradost.cloudstream3.utils.CastHelper
     // private val sessionManagerListener = CastSessionManagerListener() // Replaced by com.lagradost.cloudstream3.utils.CastHelper
@@ -20,11 +20,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
         castHelper = com.lagradost.cloudstream3.utils.CastHelper(this) // Initialize com.lagradost.cloudstream3.utils.CastHelper
 
         androidx.activity.compose.setContent {
-            // Retrieve the singleton com.lagradost.cloudstream3.utils.ImageLoader
-            val imageLoader = coil.ImageLoader(androidx.compose.ui.platform.LocalContext.current) // Changed Coil.imageLoader to com.lagradost.cloudstream3.utils.ImageLoader
-            androidx.compose.runtime.CompositionLocalProvider(coil.compose.LocalImageLoader provides imageLoader) {
-                CloudstreamApp(castHelper) // Pass com.lagradost.cloudstream3.utils.CastHelper to androidx.compose.runtime.Composable if needed, or use a androidx.lifecycle.ViewModel
-            }
+            // Coil 3 uses a SingletonImageLoader. Set in AcraApplication.kt by implementing ImageLoaderFactory.
+            // No explicit CompositionLocalProvider for LocalImageLoader is needed here if AcraApplication
+            // is correctly registered in AndroidManifest.xml and sets up the Coil singleton.
+            // AsyncImage and other Coil3 components will use LocalImageLoader.current by default.
+            CloudstreamApp(castHelper)
         }
     }
 

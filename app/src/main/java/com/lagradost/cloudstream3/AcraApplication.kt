@@ -6,9 +6,13 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import coil.ImageLoader
-import coil.ImageLoaderFactory // Added
-// import coil3.PlatformContext // Removed
+import coil3.ImageLoader
+import coil3.ImageLoaderFactory
+import coil3.PlatformContext
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import coil3.request.CachePolicy
+import coil3.request.crossfade
 // import coil3.SingletonImageLoader // Removed
 import com.lagradost.api.setContext
 import com.lagradost.cloudstream3.plugins.PluginManager
@@ -76,30 +80,25 @@ class AcraApplication : Application(), ImageLoaderFactory { // Changed from Sing
         super.attachBaseContext(base)
         context = base
 
-        initAcra {
-            //core configuration:
-            buildConfigClass = com.lagradost.cloudstream3.BuildConfig::class.java
-            reportFormat = StringFormat.JSON
-
-            reportContent = listOf(
-                ReportField.BUILD_CONFIG, ReportField.USER_CRASH_DATE,
-                ReportField.ANDROID_VERSION, ReportField.PHONE_MODEL,
-                ReportField.STACK_TRACE,
-            )
-
-            // removed this due to bug when starting the app, moved it to when it actually crashes
-            //each plugin you chose above can be configured in a block like this:
-        }
+        // ACRA initialization is now handled by AcraConfigurator via ApplicationInitializer
     }
 
-    override fun newImageLoader(): ImageLoader { // Signature updated
-        return ImageLoader.Builder(applicationContext)
+    // To be called by Coil when initializing its Singleton an ImageLoader instance is required.
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        return ImageLoader.Builder(context.applicationContext) // Use applicationContext from PlatformContext
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizePercent(context.applicationContext, 0.25)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(context.applicationContext.cacheDir.resolve("image_cache"))
+                    .maxSizeBytes(512L * 1024 * 1024) // 512MB
+                    .build()
+            }
             .crossfade(true)
-            // .placeholder(R.drawable.placeholder) // Example
-            // .error(R.drawable.error) // Example
-            // .okHttpClient {} // If using a custom OkHttpClient
-            // .memoryCache { MemoryCache.Builder(applicationContext).maxSizePercent(0.25).build() } // Example
-            // .diskCache { DiskCache.Builder(applicationContext).directory(applicationContext.cacheDir.resolve("image_cache")).maxSizePercent(0.02).build() } // Example
+            .defaults(coil3.request.RequestDefaults.Builder().memoryCachePolicy(CachePolicy.ENABLED).diskCachePolicy(CachePolicy.ENABLED).build())
             .build()
     }
 
