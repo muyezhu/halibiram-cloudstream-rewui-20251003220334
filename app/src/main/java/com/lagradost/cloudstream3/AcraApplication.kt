@@ -17,6 +17,7 @@ import com.lagradost.cloudstream3.utils.DataStore.getKeys
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.utils.DataStore.setKey
+import dagger.hilt.android.HiltAndroidApp
 import org.acra.ACRA
 import org.acra.ReportField
 import org.acra.data.StringFormat
@@ -48,6 +49,7 @@ class ExceptionHandler(val errorFile: File, val onError: (() -> Unit)) :
 
 }
 
+@HiltAndroidApp
 class AcraApplication : Application(), ImageLoaderFactory { // Changed from SingletonImageLoader.Factory
 
     override fun onCreate() {
