@@ -326,7 +326,7 @@ tasks.register<Copy>("copyJar") {
         "build/intermediates/compile_app_classes_jar/prereleaseDebug/bundlePrereleaseDebugClassesToCompileJar",
         "../library/build/libs"
     )
-    into("build/app-classes")
+    into(layout.buildDirectory.dir("app-classes"))
     include("classes.jar", "library-jvm*.jar")
     // Remove the version
     rename("library-jvm.*.jar", "library-jvm.jar")
@@ -342,7 +342,7 @@ tasks.register<Jar>("makeJar") {
         zipTree("build/app-classes/library-jvm.jar")
     )
     destinationDirectory.set(layout.buildDirectory)
-    archiveBaseName = "classes"
+    archiveBaseName.set("classes")
 }
 
 tasks.withType<KotlinJvmCompile> {
