@@ -20,23 +20,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.ui.utils.ShowBooleanToast
 import com.lagradost.cloudstream3.ui.utils.ShowToastOnStateChange
 import android.widget.Toast // Keep for Toast.LENGTH_LONG etc.
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.lagradost.cloudstream3.HomePageList // Assuming this is the type for homeLists items
 import com.lagradost.cloudstream3.SearchResponse // Assuming this is the type for contentItem
+import com.lagradost.cloudstream3.ui.components.listitems.MediaListItem
 
 // Dummy data classes if they are not found - replace with actual imports if they exist
 // Removed dummy data class comments, assuming actual imports are correct
@@ -173,37 +170,19 @@ fun HomeScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     items(homePageList.items, key = { it.id }) { contentItem ->
-                                        Column(
+                                        MediaListItem(
+                                            title = contentItem.title,
+                                            posterUrl = contentItem.posterUrl,
                                             modifier = Modifier
-                                                .width(100.dp)
-                                                .clickable { onContentItemClick(contentItem.id) }
-                                                .testTag("ContentItem_${contentItem.id}")
-                                        ) {
-                                            AsyncImage(
-                                                model = ImageRequest.Builder(LocalContext.current)
-                                                    .data(contentItem.posterUrl)
-                                                    .crossfade(true)
-                                                    // .placeholder(R.drawable.default_cover) // Add if available
-                                                    // .error(R.drawable.default_cover)       // Add if available
-                                                    .build(),
-                                                contentDescription = contentItem.title, // Or a more descriptive string
-                                                modifier = Modifier
-                                                    .height(150.dp)
-                                                    .fillMaxWidth()
-                                                    .testTag("ContentItem_Image_${contentItem.id}"), // Keep existing testTag
-                                                contentScale = ContentScale.Crop
-                                                // Add .background(Color.Gray) if no placeholder/error drawable and want a background
-                                            )
-                                            Text(
-                                                text = contentItem.title,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier
-                                                    .padding(top = 4.dp)
-                                                    .testTag("ContentItem_Title_${contentItem.id}")
-                                            )
-                                        }
+                                                .testTag("ContentItem_${contentItem.id}"),
+                                            onClick = { onContentItemClick(contentItem.id) },
+                                            year = contentItem.year,
+                                            rating = contentItem.rating?.toFloat(),
+                                            quality = contentItem.quality?.toString(),
+                                            isHorizontal = false,
+                                            imageWidth = 100,
+                                            imageHeight = 150
+                                        )
                                     }
                                 }
                             }
