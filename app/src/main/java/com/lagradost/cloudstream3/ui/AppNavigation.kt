@@ -48,8 +48,7 @@ import com.lagradost.cloudstream3.R // Already imported
 import com.lagradost.cloudstream3.ui.details.DetailsViewModel // Already imported
 import com.lagradost.cloudstream3.ui.details.Episode // Already imported
 import com.lagradost.cloudstream3.ui.home.ContentItem // Already imported
-import com.lagradost.cloudstream3.ui.home.HomePageList // Already imported
-import com.lagradost.cloudstream3.ui.home.HomeViewModel // Already imported
+import com.lagradost.cloudstream3.ui.home.HomeScreen
 import com.lagradost.cloudstream3.ui.player.PlayerViewModel
 import com.lagradost.cloudstream3.ui.search.SearchViewModel // Already imported
 import com.lagradost.cloudstream3.utils.ShareUtils // Import new ShareUtils
@@ -98,102 +97,6 @@ fun AppNavigation(navController: NavHostController, modifier: Modifier = Modifie
         }
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun HomeScreen(
-    homeViewModel: HomeViewModel = viewModel(),
-    onContentClick: (ContentItem) -> Unit
-) {
-    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("Cloudstream") })
-        }
-    ) { paddingValues ->
-        if (homeState.isLoading) {
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else if (homeState.error != null) {
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                Text("Error: ${homeState.error}")
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                items(homeState.homeLists) { list ->
-                    HomePageCategory(homePageList = list, onContentClick = onContentClick)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun HomePageCategory(
-    homePageList: HomePageList,
-    onContentClick: (ContentItem) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier.padding(vertical = 8.dp)) {
-        Text(
-            text = homePageList.title,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(homePageList.items) { item ->
-                ContentCard(item = item, onClick = { onContentClick(item) })
-            }
-        }
-    }
-}
-
-@Composable
-fun ContentCard(
-    item: ContentItem,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .width(150.dp) // Example width
-            .clickable(onClick = onClick)
-    ) {
-        Column {
-            Image(
-                painter = rememberAsyncImagePainter(
-                    ImageRequest.Builder(LocalContext.current)
-                        .data(item.posterUrl)
-                        .placeholder(R.drawable.default_cover)
-                        .error(R.drawable.default_cover)
-                        .crossfade(true)
-                        .build()
-                ),
-                contentDescription = item.title,
-                modifier = Modifier
-                    .height(200.dp)
-                    .fillMaxWidth(),
-                contentScale = ContentScale.Crop
-            )
-            Text(
-                text = item.title,
-                modifier = Modifier.padding(8.dp),
-                maxLines = 2
-            )
-        }
-    }
-}
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
