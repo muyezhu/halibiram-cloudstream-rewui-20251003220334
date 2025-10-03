@@ -30,35 +30,48 @@ class HomeViewModel : ViewModel() {
     val uiState: StateFlow<HomeState> = _uiState.asStateFlow()
 
     init {
-        loadHomeScreenData()
+        loadHomeScreenData(false) // Initial load
     }
 
-    private fun loadHomeScreenData() {
+    private fun loadHomeScreenData(isRefreshing: Boolean) {
+        // Don't set isLoading to true if we are already loading, unless it's a refresh.
+        if (_uiState.value.isLoading && !isRefreshing) return
+
+        _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+
         viewModelScope.launch {
             // Simulate network delay
-            kotlinx.coroutines.delay(1000)
+            kotlinx.coroutines.delay(1500)
 
-            // Placeholder data
-            val placeholderLists = listOf(
-                HomePageList(
-                    "Trending Movies",
-                    (1..10).map { ContentItem("movie$it", "Movie Title $it", "https://example.com/poster.jpg") }
-                ),
-                HomePageList(
-                    "Popular TV Shows",
-                    (1..10).map { ContentItem("tv$it", "TV Show Title $it", "https://example.com/poster.jpg") }
-                ),
-                HomePageList(
-                    "Continue Watching",
-                    (1..3).map { ContentItem("continue$it", "Continued Show $it", "https://example.com/poster.jpg") }
+            // Simulate a random error
+            if (isRefreshing && Math.random() > 0.7) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = "Failed to refresh data. Please try again."
                 )
-            )
-            _uiState.value = HomeState(isLoading = false, homeLists = placeholderLists)
+            } else {
+                // Generate new "randomized" data on each load/refresh
+                val refreshCount = (0..100).random()
+                val placeholderLists = listOf(
+                    HomePageList(
+                        "Trending Movies",
+                        (1..10).map { ContentItem("movie$it", "Movie Title $it (v$refreshCount)", "https://picsum.photos/seed/${it}m/300/500") }
+                    ),
+                    HomePageList(
+                        "Popular TV Shows",
+                        (1..10).map { ContentItem("tv$it", "TV Show Title $it (v$refreshCount)", "https://picsum.photos/seed/${it}t/300/500") }
+                    ),
+                    HomePageList(
+                        "Continue Watching",
+                        (1..3).map { ContentItem("continue$it", "Continued Show $it (v$refreshCount)", "https://picsum.photos/seed/${it}c/300/500") }
+                    )
+                )
+                _uiState.value = HomeState(isLoading = false, homeLists = placeholderLists)
+            }
         }
     }
 
     fun refresh() {
-        _uiState.value = HomeState(isLoading = true)
-        loadHomeScreenData()
+        loadHomeScreenData(true) // This is a refresh action
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Brightness6
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert // For an overflow menu icon
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,30 +107,59 @@ fun HomeScreen(
     onContentClick: (ContentItem) -> Unit
 ) {
     val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val pullToRefreshState = rememberPullToRefreshState()
+
+    if (pullToRefreshState.isRefreshing) {
+        LaunchedEffect(true) {
+            homeViewModel.refresh()
+        }
+    }
+
+    // Update the refreshing state based on the ViewModel's isLoading state
+    // This stops the indicator when data is loaded
+    LaunchedEffect(homeState.isLoading) {
+        if (!homeState.isLoading) {
+            pullToRefreshState.endRefresh()
+        }
+    }
+
 
     Scaffold(
         topBar = {
             TopAppBar(title = { Text("Cloudstream") })
         }
     ) { paddingValues ->
-        if (homeState.isLoading) {
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else if (homeState.error != null) {
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                Text("Error: ${homeState.error}")
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                items(homeState.homeLists) { list ->
-                    HomePageCategory(homePageList = list, onContentClick = onContentClick)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .nestedScroll(pullToRefreshState.nestedScrollConnection)
+        ) {
+            if (homeState.error != null && homeState.homeLists.isEmpty()) {
+                // Show error only if there's no data to display
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Error: ${homeState.error}")
+                }
+            } else if (homeState.isLoading && homeState.homeLists.isEmpty()) {
+                // Show loading indicator only on initial load
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp)
+                ) {
+                    items(homeState.homeLists) { list ->
+                        HomePageCategory(homePageList = list, onContentClick = onContentClick)
+                    }
                 }
             }
+
+            PullToRefreshContainer(
+                state = pullToRefreshState,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
         }
     }
 }
@@ -143,8 +173,7 @@ fun HomePageCategory(
     Column(modifier = modifier.padding(vertical = 8.dp)) {
         Text(
             text = homePageList.title,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
         LazyRow(
@@ -164,9 +193,9 @@ fun ContentCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    ElevatedCard(
         modifier = modifier
-            .width(150.dp) // Example width
+            .width(150.dp)
             .clickable(onClick = onClick)
     ) {
         Column {
@@ -181,14 +210,17 @@ fun ContentCard(
                 ),
                 contentDescription = item.title,
                 modifier = Modifier
-                    .height(200.dp)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .aspectRatio(2f / 3f) // Standard poster aspect ratio
+                    .clip(MaterialTheme.shapes.medium),
                 contentScale = ContentScale.Crop
             )
             Text(
                 text = item.title,
-                modifier = Modifier.padding(8.dp),
-                maxLines = 2
+                modifier = Modifier.padding(12.dp), // Increased padding for better spacing
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                minLines = 2 // Ensures consistent height
             )
         }
     }

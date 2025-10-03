@@ -54,6 +54,7 @@ targetSdk = "35"
 composeBom = "2023.08.00"
 activityCompose = "1.7.0"
 lifecycleViewmodelCompose = "2.6.2"
+material3PullRefresh = "1.0.0-beta02"
 
 
 [libraries]
@@ -65,6 +66,7 @@ androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "u
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycleViewmodelCompose" }
+androidx-compose-material3-pull-refresh = { group = "androidx.compose.material3", name = "material3-pull-to-refresh", version.ref = "material3PullRefresh" }
 acra-core = { module = "ch.acra:acra-core", version.ref = "acraCore" }
 acra-toast = { module = "ch.acra:acra-toast", version.ref = "acraCore" }
 appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
