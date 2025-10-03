@@ -24,7 +24,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.oxygenupdater.R
-import com.oxygenupdater.ui.search.SearchScreen // Assuming SearchScreen is available
+import com.lagradost.cloudstream3.ui.search.SearchScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,7 +88,14 @@ fun AppScaffold() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Home.route) { HomeScreen(navController) } // Assuming HomeScreen is available
-            composable(Screen.Search.route) { SearchScreen() } // Assuming SearchScreen is available
+            composable(Screen.Search.route) { 
+                SearchScreen(
+                    onItemClick = { item ->
+                        // Navigate to details screen when implemented
+                        println("Clicked on: ${item.title}")
+                    }
+                )
+            }
         }
     }
 }
