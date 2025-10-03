@@ -105,33 +105,11 @@ fun HomeScreen(
     homeViewModel: HomeViewModel = viewModel(),
     onContentClick: (ContentItem) -> Unit
 ) {
-    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
-
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("Cloudstream") })
-        }
-    ) { paddingValues ->
-        if (homeState.isLoading) {
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else if (homeState.error != null) {
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                Text("Error: ${homeState.error}")
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                items(homeState.homeLists) { list ->
-                    HomePageCategory(homePageList = list, onContentClick = onContentClick)
-                }
-            }
-        }
-    }
+    // Use the new Material 3 enhanced home screen
+    HomeScreenM3(
+        homeViewModel = homeViewModel,
+        onContentClick = onContentClick
+    )
 }
 
 @Composable
