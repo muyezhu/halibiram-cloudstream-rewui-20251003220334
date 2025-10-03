@@ -2,4 +2,10 @@
     <string name="app_name">Oxygen Updater</string>
     <string name="screen_home">Home</string>
     <string name="screen_search">Search</string>
+    <string name="cancel">Cancel</string>
+    <string name="retry">Retry</string>
+    <string name="search_hint">Search…</string>
+    <string name="suggestions_label">Suggestions</string>
+    <string name="search_no_results">No results found for &quot;%1$s&quot;</string>
+    <string name="search_start_typing_hint">Start typing to discover something to watch.</string>
 </resources>

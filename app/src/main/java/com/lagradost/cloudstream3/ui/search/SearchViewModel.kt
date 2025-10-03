@@ -52,18 +52,35 @@ class SearchViewModel : ViewModel() {
     }
 
     private fun performSearch(query: String) {
-        _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+        val sanitizedQuery = query.trim()
+        if (sanitizedQuery.isBlank()) {
+            _uiState.value = _uiState.value.copy(
+                isLoading = false,
+                searchResults = emptyList(),
+                error = null
+            )
+            return
+        }
+
+        _uiState.value = _uiState.value.copy(
+            isLoading = true,
+            error = null,
+            searchQuery = sanitizedQuery
+        )
         viewModelScope.launch {
             // Simulate network delay for search
             delay(1000)
             // Placeholder search results
-            if (query.equals("error", ignoreCase = true)) {
-                 _uiState.value = _uiState.value.copy(isLoading = false, error = "Failed to fetch results for '$query'")
+            if (sanitizedQuery.equals("error", ignoreCase = true)) {
+                 _uiState.value = _uiState.value.copy(
+                     isLoading = false,
+                     error = "Failed to fetch results for '$sanitizedQuery'"
+                 )
             } else {
                 val results = (1..15).map {
                     ContentItem(
                         id = "searchResult$it",
-                        title = "$query Result $it",
+                        title = "$sanitizedQuery Result $it",
                         posterUrl = "https://example.com/poster_search.jpg"
                     )
                 }
@@ -74,5 +91,20 @@ class SearchViewModel : ViewModel() {
 
     fun clearSearch() {
         _uiState.value = SearchScreenState()
+    }
+
+    fun executeSearch() {
+        val currentQuery = _uiState.value.searchQuery
+        if (currentQuery.isBlank()) {
+            clearSearch()
+            return
+        }
+
+        searchJob?.cancel()
+        performSearch(currentQuery)
+    }
+
+    fun retrySearch() {
+        executeSearch()
     }
 }
